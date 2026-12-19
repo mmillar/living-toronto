@@ -29,6 +29,12 @@ void main(){
   else { wall=pick(vec3(.56,.55,.53),vec3(.64,.60,.55),vec3(.40,.38,.37),vec3(.58,.40,.31),r); roof=vec3(.52,.51,.49); fh=3.4; ww=2.1; wf=.6; wfh=.62; glass=.35; }
   if(tint==2){ wall=vec3(.13,.21,.30); fh=3.8; ww=1.5; wf=.97; wfh=.9; glass=1.; }
   if(tint==9){ wall=vec3(.84,.84,.82); roof=vec3(.80,.80,.78); }
+  ${'' /* materials from OSM parts and hand-built landmarks (tools/bake/solids.py TINT): 10 gold glass, 11 titanium,
+        12 bright metal, 13 dark glass, 14 concrete, 15 stadium */}
+  if(tint==10){ wall=vec3(.72,.53,.19); fh=3.8; ww=1.5; wf=.97; wfh=.9; glass=1.; }
+  if(tint==13){ wall=vec3(.055,.065,.08); roof=vec3(.16,.16,.17); fh=3.8; ww=1.5; wf=.97; wfh=.9; glass=1.; }
+  if(tint==14){ wall=vec3(.74,.72,.67); roof=vec3(.62,.61,.58); wf=0.; }
+  if(tint==15){ wall=vec3(.80,.80,.78); roof=vec3(.82,.83,.84); wf=0.; }
   wall=mix(vec3(dot(wall,vec3(.333))),wall,.92); wall*=.92+.18*r3;
   float up=N.y, spec=0.; vec3 alb; vec3 emit=vec3(0.); float ao=1.;
   if(up>.32){ alb=roof*(.9+.2*r3); float pitched=1.-smoothstep(.93,.985,up); alb*=.94+.1*noise(vP.xz*.07+r);
@@ -65,6 +71,10 @@ void main(){
   if(tint==1&&H>40.&&up>.12&&up<.93&&vH>H*.72){ alb=vec3(.93,.66,.17); spec=.6; emit+=vec3(1.,.72,.28)*uLamps*.3; } ${'' /* only the curved dome is gilded */}
   if(tint==3&&vH>H*.6){ alb=vec3(.88,.87,.83); emit*=0.; spec=0.; }
   if(tint==5&&up<=.32) alb=mix(alb,vec3(.09,.23,.16),.85);
+  if(tint==10){ alb*=vec3(1.06,.96,.74); spec=max(spec,.55); }
+  if(tint==11){ alb=vec3(.26,.40,.58)*(.88+.18*noise(vP.xz*.35+vP.y*.4)); spec=.5; emit*=.15; }
+  if(tint==12){ alb=vec3(.72,.74,.76)*(.9+.14*noise(vP.xz*.3+vP.y*.5)); spec=.65; emit*=.12; }
+  if(tint==13) spec=max(spec,.45);
   if(tint==6){ alb=vec3(.92,.92,.94); emit=mix(vec3(1.,.96,.92),vec3(1.,.12,.08),smoothstep(.22,.3,abs(vH/max(H,1.)-.55)))*uLamps*1.4; }
   if(st==8){ ao=.95; if(up>.93){ alb=mix(alb,vec3(.235,.235,.24),.72); emit+=vec3(1.,.72,.42)*uLamps*.12*(.6+.8*noise(vP.xz*.02)); } else emit+=vec3(1.,.8,.55)*uLamps*(tint==9?.09:.03); }
   if(uPlain>0.){ vec3 pc=up>.32?vec3(.80,.78,.73):vec3(.72,.70,.65); alb=mix(alb,pc,uPlain); spec*=1.-uPlain; }
@@ -74,7 +84,7 @@ void main(){
     c=mix(c,s*(.75+.25*r3),spec*fr*(st==5?.95:.6)); c+=uSunCol*pow(max(dot(R,uSunDir),0.),90.)*spec*.55*(1.-uCloud); }
   c+=emit*1.15;
   ${'' /* aviation beacons on the tallest roofs */}
-  if(H>120.&&vH>H-3.5&&up<.5) c+=vec3(1.,.05,.02)*uLamps*.22*(.35+.65*smoothstep(-.2,.8,sin(uTime*1.6+r*20.)));
+  if(H>120.&&vH>H-1.6&&up<.5&&fract((vP.x+vP.z)*.06+r)>.93) c+=vec3(1.,.05,.02)*uLamps*.9*(.35+.65*smoothstep(-.2,.8,sin(uTime*1.6+r*20.)));
   if(uXray>.01){ c=mix(c,c*.28+vec3(.012,.018,.026),uXray); }
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;
