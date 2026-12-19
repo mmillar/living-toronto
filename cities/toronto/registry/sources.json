@@ -70,5 +70,29 @@
   },
   "limitations": "Where the timetable puts each train, not where it is; stops once METROLINX_KEY is set and the live feed runs.",
   "adapter": "server/src/adapters/transit/schedule.ts"
+ },
+ {
+  "id": "toronto-road-restrictions",
+  "name": "Road restrictions (RODARS)",
+  "provider": "City of Toronto, Transportation Services",
+  "category": "roads",
+  "docs": "https://open.toronto.ca/dataset/road-restrictions/",
+  "endpoint": "https://secure.toronto.ca/opendata/cart/road_restrictions/v3?format=json",
+  "dataType": "JSON, closures and lane restrictions with polylines",
+  "coverage": "City of Toronto",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 5 minutes",
+  "updateFrequency": "real-time",
+  "observedLatency": null,
+  "license": "Open Government Licence – Toronto",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-19",
+   "result": "1,415 restrictions (171 full closures), every one with its stretch of road as a polyline"
+  },
+  "limitations": "Kept only when on now or starting within 12 hours. Daily schedules are shown but a restriction is drawn for its whole start-to-end span.",
+  "adapter": "cities/toronto/adapters/roads/road-restrictions.ts"
  }
 ]
