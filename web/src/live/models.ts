@@ -33,6 +33,26 @@ function railcar(l: number, w: number, h: number, body: string, band: 'full' | '
   b.box(0, h * 0.46, -l / 2 - 0.04, w * 0.8, h * 0.3, 0.1, glass); b.box(-w * 0.3, 1.2, -l / 2 - 0.06, 0.4, 0.3, 0.14, '#fff', { glow: 2 }).box(w * 0.3, 1.2, -l / 2 - 0.06, 0.4, 0.3, 0.14, '#fff', { glow: 2 }); b.box(-w * 0.3, 1.2, l / 2 + 0.06, 0.4, 0.3, 0.14, '#a00', { glow: 3 }).box(w * 0.3, 1.2, l / 2 + 0.06, 0.4, 0.3, 0.14, '#a00', { glow: 3 });
   for (const z of [-0.28, 0, 0.28]) b.box(0, h + 0.12, z * l, w * 0.5, 0.28, l * 0.12, '#73777a'); return b;
 }
+/** One fifth of a TTC Flexity Outlook (30.2 m, 2.54 m wide): red, a white band under a black window band, grey roof.
+ *  `end`: a cab at the front with headlamps and the destination sign, or at the back with tail lamps. */
+export const FLEX = { len: 6.04, modules: 5 };
+function flexity(end: 'front' | 'rear' | 'none', pan = false) {
+  const b = new B(), L = FLEX.len, W = 2.54, red = '#c8201b', z0 = end === 'front' ? -0.5 : end === 'rear' ? 0.5 : 0, l = end === 'none' ? L - 0.1 : L - 1.1;
+  b.box(0, 0.22, z0, W * 0.86, 0.45, l, '#3a3c3f');                                  // skirt
+  b.box(0, 0.62, z0, W, 0.68, l, red).box(0, 1.3, z0, W + 0.02, 0.18, l, white);      // lower body, white band
+  b.box(0, 1.48, z0, W + 0.04, 1.42, l, glass, { glow: 1 }).box(0, 2.9, z0, W, 0.45, l, red); // windows, upper body
+  b.box(0, 3.35, z0, W, 0.28, l, '#9a9d9f', { tx: 0.25 });                           // roof
+  if (end === 'none') b.box(0, 3.63, 0, 1.4, 0.32, L * 0.55, '#6f7376');            // roof equipment
+  if (pan) { b.box(0, 3.63, 0, 1.2, 0.2, 1.6, dark); b.fin([[-0.6, 3.83, 0.5], [0.6, 3.83, 0.5], [0, 5.3, -0.4]], '#2a2c2e'); b.box(0, 5.3, -0.4, 1.6, 0.06, 0.12, '#2a2c2e'); }
+  if (end !== 'none') {
+    const s = end === 'front' ? -1 : 1, f = s * (L / 2 - 1.05);                       // the nose: 1 m, tapered, with a raked windscreen
+    b.box(0, 0.22, f + s * 0.5, W * 0.8, 0.45, 1, '#3a3c3f').box(0, 0.62, f + s * 0.5, W, 0.86, 1, red, { tz: 0.1 });
+    b.box(0, 1.48, f + s * 0.45, W - 0.06, 1.5, 0.9, glass, { tz: 0.28, dz: -s * 0.2, glow: end === 'front' ? 0 : 1 });
+    b.box(0, 2.98, f + s * 0.25, W - 0.1, 0.5, 0.5, red).box(0, 3.05, f + s * 0.52, 1.7, 0.32, 0.06, '#1a1a1a', { glow: 7 }); // destination sign
+    for (const x of [-0.85, 0.85]) b.box(x, 0.85, f + s * 1.02, 0.36, 0.2, 0.08, end === 'front' ? '#fff' : '#a00', { glow: end === 'front' ? 2 : 3 });
+  }
+  return b;
+}
 function bus(l: number, artic: boolean, tint: number) {
   const b = new B(), seg = artic ? [[-l * 0.21, l * 0.56], [l * 0.295, l * 0.39]] : [[0, l]]; if (artic) b.box(0, 0.6, l * 0.085, 2.3, 2.4, 1.2, '#333');
   for (const [z, L] of seg) { b.box(0, 0.25, z, 2.45, 0.75, L * 0.98, dark); b.box(0, 0.7, z, 2.55, 2.25, L, white, { tint: 0 }); b.box(0, 0.75, z, 2.6, 0.62, L * 1.002, '#ffffff', { tint }); b.box(0, 1.55, z, 2.6, 0.95, L * 0.96, glass, { glow: 1 }); b.box(0, 2.95, z, 2.4, 0.22, L * 0.94, '#ffffff', { tint: tint * 0.8, tx: 0.15 }); b.box(0, 3.15, z + L * 0.12, 1.5, 0.28, L * 0.2, '#8a8d8f'); }
@@ -61,6 +81,7 @@ function ga() { const b = new B(); b.tube(0, [[-4, 0.25, 1.4], [-3.6, 0.6, 1.5],
 export const MODELS: Record<string, { geo: THREE.BufferGeometry; len: number }> = Object.fromEntries(Object.entries({
   subway: [railcar(20, 3, 3.7, '#c9cccd', 'stripe'), 20], trolley: [railcar(21, 2.65, 3.6, '#ffffff', 'full', '#dfe0dc'), 21], coach: [railcar(25.5, 3.1, 4.7, '#b4b8ba', 'stripe'), 25.5],
   loco: [(() => { const b = new B(); b.box(0, 0.4, 0, 2.7, 1, 17.5, dark); b.box(0, 1.3, 0.8, 3.05, 3.1, 16, '#b9b6c2', { tint: 0.55 }); b.box(0, 1.3, -8.2, 3.05, 2.4, 2.4, '#80276C', { tint: 0.6, tz: 0.5, dz: 0.5 }); b.box(0, 3, -7.2, 2.8, 0.9, 1.2, glass); b.box(0, 4.4, 2, 1.8, 0.4, 8, '#6f6f73'); for (const s of [-0.9, 0.9]) b.box(s, 1.6, -9.4, 0.4, 0.3, 0.2, '#fff', { glow: 2 }); return b; })(), 18.5],
+  flexcab: [flexity('front'), FLEX.len], flexity: [flexity('none'), FLEX.len], flexpan: [flexity('none', true), FLEX.len], flextail: [flexity('rear'), FLEX.len],
   bus: [bus(12.2, false, 1), 12.2], artic: [bus(18.3, true, 1), 18.3], shuttle: [bus(8, false, 0.9), 8], ferry: [ferry(), 30],
   narrow: [airliner(39, 35, 1.95, 2), 39], wide: [airliner(64, 60, 3, 2), 64], quad: [airliner(71, 66, 3.1, 4, { hump: true }), 71], regional: [airliner(32, 27, 1.4, 2, { tTail: true }), 32], prop: [airliner(22, 27, 1.2, 2, { tProp: true }), 22], bizjet: [airliner(20, 19, 1.05, 2, { tTail: true }), 20], ga: [ga(), 9], heli: [heli(), 13],
   container: [container(), 100], tanker: [tanker(), 100], cruise: [cruise(), 100], tug: [tug(), 28], sail: [sail(), 14], boat: [boat(), 20], fishing: [fishing(), 24],
