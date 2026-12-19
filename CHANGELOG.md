@@ -13,7 +13,8 @@ and Seattle are unchanged unless noted.
 ## The city
 
 - **Toronto, as a city folder**, `cities/toronto/`. It uses metric units and a 24-hour clock, covers Pearson's five
-  runways, and runs from **Brampton and Mississauga to Whitby** (43.45–43.95 N, 79.85–78.90 W).
+  runways, and runs from **Burlington to Oshawa**, taking in Brampton, Mississauga, Oakville and Whitby
+  (43.29–43.97 N, 79.97–78.77 W).
 - **Words for Toronto**: Streetcar rather than Trolley, and separate Subway, Streetcars, Buses and "GO trains &
   UP Express" layers. Cities may now rename vehicle kinds (`text.kinds`) and add a note beside a layer (`text.layerNotes`).
 
@@ -148,7 +149,7 @@ and Seattle are unchanged unless noted.
   water outside stands at the lowest point of the edge: Lake Ontario's surface, not the sea (`web/src/engine/beyond.ts`).
   The ring of land starts at the city's bounds, where the ground is clipped, so no strip of water is left.
 - **No labels past the edge.** Places outside the bounds are no longer labelled. A "Northglen" in north Oshawa had been
-  floating on that water just past Whitby.
+  floating on that water just past Whitby (Oshawa is now on the map).
 
 ## Roads and airports
 
