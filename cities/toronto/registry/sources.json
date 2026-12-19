@@ -1,0 +1,26 @@
+[
+ {
+  "id": "transit-ttc",
+  "name": "TTC buses, streetcars and subway",
+  "provider": "Toronto Transit Commission",
+  "category": "transit",
+  "docs": "https://open.toronto.ca/dataset/ttc-routes-and-schedules/",
+  "endpoint": "https://bustime.ttc.ca/gtfsrt/vehicles",
+  "dataType": "GTFS-realtime vehicle positions",
+  "coverage": "City of Toronto",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 15 s",
+  "updateFrequency": "seconds",
+  "observedLatency": null,
+  "license": "Open Government Licence – Toronto for the static schedules (realtime feed terms not yet read; read them before going public)",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-18",
+   "result": "HTTP 200, 76 kB of protobuf; trip updates (468 kB) and alerts (4 kB) also answer at /gtfsrt/trips and /gtfsrt/alerts"
+  },
+  "limitations": "Not yet checked which modes the vehicle feed carries.",
+  "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+ }
+]
