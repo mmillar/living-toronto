@@ -37,6 +37,12 @@ describe('the floating legend', () => {
     expect(r.rows.some((x) => x.startsWith('Seen'))).toBe(false);
     expect(r.foot).toBe('From the timetable: live GO data is not connected yet.');
   });
+  it('footnotes a simulated subway train with the note it carries, and says nothing of when it was seen', () => {
+    const r = legendRows(e({ kind: 'subway', basis: 'simulated', label: 'Line 1 Yonge-University', props: { route: '1', routeName: 'Line 1 Yonge-University', to: 'Finch Station', next: 'Union Station', note: 'Simulated: no live subway positions.' } }), { now: T, kind: 'Subway' });
+    expect(r.rows).toContain('→ Finch Station');
+    expect(r.rows.some((x) => x.startsWith('Seen'))).toBe(false);
+    expect(r.foot).toBe('Simulated: no live subway positions.');
+  });
 });
 
 describe('the model in the legend', () => {

@@ -41,6 +41,16 @@ and Seattle are unchanged unless noted.
     layer and legend say so. They step aside by themselves once `METROLINX_KEY` is set.
   - **Engine support.** A feed may now take an access key (`transit[].key`), several timetables (`gtfs` as a list),
     a timetable fallback (`schedule`, `note`) and a trip-updates feed (`trips`).
+- **The subway, simulated.** The TTC publishes no live subway positions: its GTFS-realtime vehicle and trip feeds
+  carry buses and streetcars only (checked 19 December 2026). Lines 1, 2 and 4 are therefore simulated from typical
+  service:
+  - `cities/toronto/bake/subway.py` boils the TTC timetable down to a 42 kB file: each line's way and stations, its
+    average speed (31–38 km/h, stops included) and how many trains leave each terminal in each hour of a weekday, a
+    Saturday and a Sunday.
+  - The server runs trains from it, spread evenly through each hour, waiting 25 s at each station, with no service
+    overnight and Sunday service on Christmas and New Year's Day.
+  - They are marked *simulated* on the layer, their cards and the floating legend.
+  - Buses and streetcars stay live only.
 - **Destinations and next stops.** These are named from the timetable only where a feed's trip and stop ids really
   are the timetable's. The TTC's live ids are not (vehicles were a median 13 km from the stop their id named), so
   TTC vehicles show neither rather than show a wrong one.
@@ -129,7 +139,7 @@ and Seattle are unchanged unless noted.
 ## Reviews and tests
 
 Every change was built test-first and checked in a real browser. Three whole-branch reviews found 16 serious
-issues, all of them fixed. Tests: 162 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
+issues, all of them fixed. Tests: 171 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
 trees).
 
 ## Known and left for later

@@ -123,6 +123,7 @@
       "commuter": "Train"
     },
     "layerNotes": {
+      "subway": "simulated",
       "commuter": "timetable"
     },
     "form": "City form is from OpenStreetMap and Overture, with landmarks modelled by hand from published dimensions; street trees are the City's inventory, drawn by species. Colours and windows are stylized.",
