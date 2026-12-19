@@ -33,23 +33,66 @@ function railcar(l: number, w: number, h: number, body: string, band: 'full' | '
   b.box(0, h * 0.46, -l / 2 - 0.04, w * 0.8, h * 0.3, 0.1, glass); b.box(-w * 0.3, 1.2, -l / 2 - 0.06, 0.4, 0.3, 0.14, '#fff', { glow: 2 }).box(w * 0.3, 1.2, -l / 2 - 0.06, 0.4, 0.3, 0.14, '#fff', { glow: 2 }); b.box(-w * 0.3, 1.2, l / 2 + 0.06, 0.4, 0.3, 0.14, '#a00', { glow: 3 }).box(w * 0.3, 1.2, l / 2 + 0.06, 0.4, 0.3, 0.14, '#a00', { glow: 3 });
   for (const z of [-0.28, 0, 0.28]) b.box(0, h + 0.12, z * l, w * 0.5, 0.28, l * 0.12, '#73777a'); return b;
 }
-/** One fifth of a TTC Flexity Outlook (30.2 m, 2.54 m wide): red, a white band under a black window band, grey roof.
- *  `end`: a cab at the front with headlamps and the destination sign, or at the back with tail lamps. */
-export const FLEX = { len: 6.04, modules: 5 };
-function flexity(end: 'front' | 'rear' | 'none', pan = false) {
-  const b = new B(), L = FLEX.len, W = 2.54, red = '#c8201b', z0 = end === 'front' ? 0.5 : end === 'rear' ? -0.5 : 0, l = end === 'none' ? L - 0.1 : L - 1.1;
-  b.box(0, 0.22, z0, W * 0.86, 0.45, l, '#3a3c3f');                                  // skirt
-  b.box(0, 0.62, z0, W, 0.68, l, red).box(0, 1.3, z0, W + 0.02, 0.18, l, white);      // lower body, white band
-  b.box(0, 1.48, z0, W + 0.04, 1.42, l, glass, { glow: 1 }).box(0, 2.9, z0, W, 0.45, l, red); // windows, upper body
-  b.box(0, 3.35, z0, W, 0.28, l, '#9a9d9f', { tx: 0.25 });                           // roof
-  if (end === 'none') b.box(0, 3.63, 0, 1.4, 0.32, L * 0.55, '#6f7376');            // roof equipment
-  if (pan) { b.box(0, 3.63, 0, 1.2, 0.2, 1.6, dark); b.fin([[-0.6, 3.83, 0.5], [0.6, 3.83, 0.5], [0, 5.3, -0.4]], '#2a2c2e'); b.box(0, 5.3, -0.4, 1.6, 0.06, 0.12, '#2a2c2e'); }
-  if (end !== 'none') {
-    const s = end === 'front' ? -1 : 1, f = s * (L / 2 - 1.05);                       // the nose: 1 m, tapered, with a raked windscreen
-    b.box(0, 0.22, f + s * 0.5, W * 0.8, 0.45, 1, '#3a3c3f').box(0, 0.62, f + s * 0.5, W, 0.86, 1, red, { tz: 0.1 });
-    b.box(0, 1.48, f + s * 0.45, W - 0.06, 1.5, 0.9, glass, { tz: 0.28, dz: -s * 0.2, glow: end === 'front' ? 0 : 1 });
-    b.box(0, 2.98, f + s * 0.25, W - 0.1, 0.5, 0.5, red).box(0, 3.05, f + s * 0.52, 1.7, 0.32, 0.06, '#1a1a1a', { glow: 7 }); // destination sign
-    for (const x of [-0.85, 0.85]) b.box(x, 0.85, f + s * 1.02, 0.36, 0.2, 0.08, end === 'front' ? '#fff' : '#a00', { glow: end === 'front' ? 2 : 3 });
+/** TTC Flexity Outlook (Bombardier, 2014–): 30.2 m in five modules, 2.54 m wide, single-ended with doors on the right.
+ *  A and E carry the cabs and bogies, C the pantograph and the middle bogie; B and D hang between them. Forward is -Z. */
+export const FLEX = { len: 30.2, modules: [['flexA', 7.6], ['flexB', 4.3], ['flexC', 6.4], ['flexD', 4.3], ['flexE', 7.6]] as [string, number][] };
+const TTC = { red: '#d1261d', black: '#141516', skirt: '#2b2d30', roof: '#a6aaad', pod: '#8f9396', frame: '#55595d' };
+type P3 = [number, number, number];
+/** a straight bar of square section between two points */
+function rod(b: B, a: P3, c: P3, r: number, hex: string) {
+  const k = new THREE.Color(hex), col = [k.r, k.g, k.b], d = new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]).normalize();
+  const u = new THREE.Vector3().crossVectors(d, Math.abs(d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(r), v = new THREE.Vector3().crossVectors(d, u).normalize().multiplyScalar(r);
+  const ring = (p: P3) => [u.clone().add(v), u.clone().sub(v), u.clone().negate().sub(v), u.clone().negate().add(v)].map((o) => [p[0] + o.x, p[1] + o.y, p[2] + o.z]);
+  const A = ring(a), C = ring(c); for (let i = 0; i < 4; i++) b.quad(A[i], A[(i + 1) % 4], C[(i + 1) % 4], C[i], col);
+}
+/** walls between two rings of plan points (same count, ordered as B.box orders its sides), and a lid on the upper one */
+function loft(b: B, lo: number[][], hi: number[][], hex: string, o: { glow?: number; lid?: boolean } = {}) {
+  const k = new THREE.Color(hex), col = [k.r, k.g, k.b], n = lo.length;
+  for (let i = 0; i < n; i++) b.quad(lo[i], hi[i], hi[(i + 1) % n], lo[(i + 1) % n], col, 0, o.glow ?? 0);
+  if (o.lid) for (let i = 1; i < n - 1; i++) b.quad(hi[0], hi[i + 1], hi[i + 1], hi[i], col);
+}
+/** The common body from z0 to z1: skirt, red flanks, a window band broken by black pillars, red cantrail, grey roof, and
+ *  a black bellows at the rear end. `doors` are door centres on the right (+X) side. */
+function flexBody(b: B, z0: number, z1: number, o: { doors?: number[]; bogie?: number[]; bellows?: boolean; pod?: boolean }) {
+  const L = z1 - z0, zc = (z0 + z1) / 2, W = 2.54;
+  b.box(0, 0.2, zc, W - 0.1, 0.38, L, TTC.skirt).box(0, 0.58, zc, W, 0.72, L, TTC.red);
+  b.box(0, 1.3, zc, W - 0.02, 1.5, L, '#1d2328', { glow: 1 });                                // glazing, lit from inside
+  for (let z = z0 + 0.15; z < z1 - 0.1; z += 1.32) b.box(0, 1.3, z, W + 0.02, 1.5, 0.16, TTC.black); // pillars
+  b.box(0, 1.22, zc, W + 0.03, 0.1, L, TTC.black).box(0, 2.78, zc, W + 0.03, 0.08, L, TTC.black); // sill and header
+  b.box(0, 2.8, zc, W, 0.42, L, TTC.red).box(0, 3.22, zc, W - 0.06, 0.16, L, TTC.roof, { tx: 0.22 });
+  for (const d of o.doors ?? []) { b.box(W / 2 + 0.02, 0.32, d, 0.05, 2.42, 1.36, TTC.frame).box(W / 2 + 0.05, 0.5, d - 0.33, 0.03, 2.0, 0.56, '#1d2328', { glow: 1 }).box(W / 2 + 0.05, 0.5, d + 0.33, 0.03, 2.0, 0.56, '#1d2328', { glow: 1 }); }
+  for (const z of o.bogie ?? []) { b.box(0, 0.02, z, 2.0, 0.3, 2.3, '#1b1c1e'); for (const s of [-0.8, 0.8]) b.box(s * 1.05, 0.05, z + s, 0.28, 0.62, 0.62, '#3c3f42'); }
+  if (o.pod) b.box(0, 3.38, zc, 1.6, 0.34, Math.min(3.2, L - 0.8), TTC.pod, { tx: 0.12, tz: 0.12 });
+  if (o.bellows) b.box(0, 0.35, z1 - 0.12, 2.3, 3.0, 0.24, '#0d0e0f');
+}
+/** The nose, from z = -L/2 (the very front) back 1.4 m: tapered in plan, a raked black windscreen, a destination sign. */
+function flexNose(b: B, zf: number, lamp: 'head' | 'tail') {
+  const zb = zf + 1.4, plan = (dz: number, s: number): number[][] => [[-0.62 * s, zf + dz], [0.62 * s, zf + dz], [1.0 * s, zf + 0.16 + dz], [1.27, zf + 0.62 + dz * 0.6], [1.27, zb], [-1.27, zb], [-1.27, zf + 0.62 + dz * 0.6], [-1.0 * s, zf + 0.16 + dz]];
+  const at = (pl: number[][], y: number) => pl.map(([x, z]) => [x, y, z]);
+  loft(b, at(plan(0.08, 0.95), 0.2), at(plan(0.05, 0.97), 0.58), TTC.skirt);
+  loft(b, at(plan(0.05, 0.97), 0.58), at(plan(0, 1), 1.3), TTC.red);
+  loft(b, at(plan(0, 1), 1.3), at(plan(0.42, 0.92), 2.78), '#0b0d10');                         // windscreen: both cabs dark, nobody drives from the back
+  loft(b, at(plan(0.42, 0.92), 2.78), at(plan(0.62, 0.86), 3.26), TTC.red, { lid: true });
+  b.box(0, 2.84, zf + 0.5, 1.6, 0.3, 0.06, '#101010', { glow: lamp === 'head' ? 7 : 0 });          // destination sign
+  for (const s of [-1, 1]) b.box(s * 0.82, 0.78, zf + 0.12, 0.3, 0.16, 0.06, lamp === 'head' ? '#fff' : '#a00', { glow: lamp === 'head' ? 2 : 3 });
+  b.box(0, 0.28, zf + 0.02, 0.7, 0.3, 0.12, TTC.black);                                          // coupler cover
+}
+/** mirror a module front to back (for the rear cab), keeping faces outward */
+function mirrorZ(b: B): B {
+  for (let i = 2; i < b.p.length; i += 3) { b.p[i] = -b.p[i]; b.n[i] = -b.n[i]; }
+  for (let t = 0; t < b.p.length / 9; t++) for (const [arr, w] of [[b.p, 3], [b.n, 3], [b.c, 4], [b.g, 1]] as [number[], number][]) {
+    const i = (t * 3 + 1) * w, j = (t * 3 + 2) * w; for (let k = 0; k < w; k++) [arr[i + k], arr[j + k]] = [arr[j + k], arr[i + k]];
+  }
+  return b;
+}
+function flexity(k: string): B {
+  const b = new B(), L = FLEX.modules.find(([m]) => m === k)![1], h = L / 2;
+  if (k === 'flexA' || k === 'flexE') { flexBody(b, -h + 1.4, h, { doors: [k === 'flexA' ? -h + 2.5 : -h + 2.7], bogie: [-0.4], bellows: k === 'flexA', pod: true }); flexNose(b, -h, k === 'flexA' ? 'head' : 'tail'); return k === 'flexE' ? mirrorZ(b) : b; }
+  flexBody(b, -h, h, { doors: k === 'flexC' ? [] : [0], bogie: k === 'flexC' ? [0] : [], bellows: true, pod: k !== 'flexC' });
+  if (k === 'flexC') {                                                                              // pantograph, raised to the wire
+    b.box(0, 3.38, 0, 1.3, 0.22, 2.0, TTC.pod);
+    for (const s of [-0.45, 0.45]) { rod(b, [s, 3.6, 0.7], [s * 0.3, 4.55, -0.45], 0.05, '#222'); rod(b, [s * 0.3, 4.55, -0.45], [s * 0.5, 5.45, 0.2], 0.04, '#222'); }
+    b.box(0, 5.42, 0.2, 1.8, 0.08, 0.22, '#1a1a1a');
   }
   return b;
 }
@@ -81,7 +124,7 @@ function ga() { const b = new B(); b.tube(0, [[-4, 0.25, 1.4], [-3.6, 0.6, 1.5],
 export const MODELS: Record<string, { geo: THREE.BufferGeometry; len: number }> = Object.fromEntries(Object.entries({
   subway: [railcar(20, 3, 3.7, '#c9cccd', 'stripe'), 20], trolley: [railcar(21, 2.65, 3.6, '#ffffff', 'full', '#dfe0dc'), 21], coach: [railcar(25.5, 3.1, 4.7, '#b4b8ba', 'stripe'), 25.5],
   loco: [(() => { const b = new B(); b.box(0, 0.4, 0, 2.7, 1, 17.5, dark); b.box(0, 1.3, 0.8, 3.05, 3.1, 16, '#b9b6c2', { tint: 0.55 }); b.box(0, 1.3, -8.2, 3.05, 2.4, 2.4, '#80276C', { tint: 0.6, tz: 0.5, dz: 0.5 }); b.box(0, 3, -7.2, 2.8, 0.9, 1.2, glass); b.box(0, 4.4, 2, 1.8, 0.4, 8, '#6f6f73'); for (const s of [-0.9, 0.9]) b.box(s, 1.6, -9.4, 0.4, 0.3, 0.2, '#fff', { glow: 2 }); return b; })(), 18.5],
-  flexcab: [flexity('front'), FLEX.len], flexity: [flexity('none'), FLEX.len], flexpan: [flexity('none', true), FLEX.len], flextail: [flexity('rear'), FLEX.len],
+  ...Object.fromEntries(FLEX.modules.map(([k, l]) => [k, [flexity(k), l]])),
   bus: [bus(12.2, false, 1), 12.2], artic: [bus(18.3, true, 1), 18.3], shuttle: [bus(8, false, 0.9), 8], ferry: [ferry(), 30],
   narrow: [airliner(39, 35, 1.95, 2), 39], wide: [airliner(64, 60, 3, 2), 64], quad: [airliner(71, 66, 3.1, 4, { hump: true }), 71], regional: [airliner(32, 27, 1.4, 2, { tTail: true }), 32], prop: [airliner(22, 27, 1.2, 2, { tProp: true }), 22], bizjet: [airliner(20, 19, 1.05, 2, { tTail: true }), 20], ga: [ga(), 9], heli: [heli(), 13],
   container: [container(), 100], tanker: [tanker(), 100], cruise: [cruise(), 100], tug: [tug(), 28], sail: [sail(), 14], boat: [boat(), 20], fishing: [fishing(), 24],

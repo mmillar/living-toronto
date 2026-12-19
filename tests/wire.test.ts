@@ -21,6 +21,12 @@ describe('overhead wire', () => {
     expect(g.poles.length / 3).toBe(3);                 // at 0, 35 and 70 m
     for (let i = 0; i < g.poles.length; i += 3) { expect(Math.abs(g.poles[i + 2])).toBeCloseTo(WIRE.offset, 3); expect(g.poles[i + 1]).toBeCloseTo(ground(g.poles[i]), 3); }
   });
+  it('keeps poles apart where many tracks meet, as at a junction', () => {
+    // four tracks leaving one corner close together
+    const j: TracksFile = { v: 1, nodes: [[0, 0], [100, 0], [100, 3], [100, -3], [100, 6]], edges: [[0, 1, 0, 0, 0, 0, 100, 0], [0, 2, 0, 0, 0, 0, 100, 3], [0, 3, 0, 0, 0, 0, 100, -3], [0, 4, 0, 0, 0, 0, 100, 6]] };
+    const p = wireGeometry(j, () => 0).poles, n = p.length / 3;
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) expect(Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 2] - p[b * 3 + 2])).toBeGreaterThanOrEqual(WIRE.apart);
+  });
   it('skips track in tunnels', () => {
     const t = wireGeometry({ ...NET, edges: [[0, 1, 0, 1, 0, 0, 100, 0]] }, ground);
     expect(t.wire.length + t.poles.length).toBe(0);

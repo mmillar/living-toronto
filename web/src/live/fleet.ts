@@ -16,7 +16,7 @@ export interface Track { e: Entity; kind: EntityKind; x: number; y: number; z: n
 const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
 /** Feeds whose streetcars run on their rails, replayed behind the present (city.json transit[].rails). */
 const RAILS = new Map<string, Rails>((CITY.transit ?? []).filter((f) => f.rails).map((f) => ['transit-' + f.id, f.rails!]));
-const FLEXITY = ['flexcab', 'flexity', 'flexpan', 'flexity', 'flextail'];
+
 const ICAO_W = /^(B76|B77|B78|A33|A34|A35|A30|A31[0]|MD11|DC10|B74|A38|IL96)/, ICAO_R = /^(E1[0-9]|E7|E9[0]|CRJ|E45|E135|E145|E170|E75)/, ICAO_P = /^(DH8|AT[4-7]|DHC|SF34|C402|TECN|P212|PC12|C208|B190|BE[129]|SW4|JS|E120)/, ICAO_B = /^(GL|CL[36]|C25|C5[0-9]|C6[0-9]|C7[0-9]|LJ|F2T|F9|FA|E5|H25|G[A1-9]|GA|ASTR|BE40|HDJT|PRM|PC24|SF50|EA50)/;
 export function aircraftModel(type = '', cat = ''): string { if (/^B74|A38|A34/.test(type)) return 'quad'; if (ICAO_W.test(type) || cat === 'A5') return 'wide'; if (ICAO_R.test(type)) return 'regional'; if (ICAO_P.test(type)) return 'prop'; if (ICAO_B.test(type)) return 'bizjet'; if (cat === 'A7' || /^(H60|EC|AS3|B40|B06|R44|R22|S76|A109|A139|B429)/.test(type)) return 'heli'; if (cat === 'A1' || /^(C1|P28|SR2|DA|BE3|M20|PA|C82)/.test(type)) return 'ga'; return cat === 'A2' ? 'bizjet' : 'narrow'; }
 /** Compress altitude so cruising traffic stays inside the diorama while approaches remain true. */
@@ -83,7 +83,7 @@ export class Fleet {
   }
   private style(t: Track) {
     const e = t.e, p = e.props, cs = String(p.callsign ?? ''); let c = String(p.color ?? '');
-    switch (e.kind) { case 'subway': t.model = 'subway'; break; case 'lightrail': { const m = RAILS.get(e.source)?.model; t.model = m === 'flexity' ? 'flexcab' : m && MODELS[m] ? m : 'trolley'; break; } case 'commuter': t.model = 'coach'; c ||= '#80276C'; break; case 'amtrak': t.model = 'coach'; c ||= '#1c5c8c'; break; case 'bus': t.model = 'bus'; c ||= '#FFC72C'; break; case 'silverline': t.model = 'artic'; c = '#8a959c'; break; case 'shuttle': t.model = 'shuttle'; c ||= '#b5653a'; break; case 'ferry': t.model = 'ferry'; c = '#2f86a6'; break; case 'helicopter': t.model = 'heli'; c ||= '#c25b3a'; break; case 'aircraft': t.model = aircraftModel(String(p.type ?? ''), String(p.category ?? '')); c = AIRLINE.find(([r]) => r.test(cs))?.[1] ?? c; c ||= '#7d8a94'; break;
+    switch (e.kind) { case 'subway': t.model = 'subway'; break; case 'lightrail': { const m = RAILS.get(e.source)?.model; t.model = m === 'flexity' ? 'flexA' : m && MODELS[m] ? m : 'trolley'; break; } case 'commuter': t.model = 'coach'; c ||= '#80276C'; break; case 'amtrak': t.model = 'coach'; c ||= '#1c5c8c'; break; case 'bus': t.model = 'bus'; c ||= '#FFC72C'; break; case 'silverline': t.model = 'artic'; c = '#8a959c'; break; case 'shuttle': t.model = 'shuttle'; c ||= '#b5653a'; break; case 'ferry': t.model = 'ferry'; c = '#2f86a6'; break; case 'helicopter': t.model = 'heli'; c ||= '#c25b3a'; break; case 'aircraft': t.model = aircraftModel(String(p.type ?? ''), String(p.category ?? '')); c = AIRLINE.find(([r]) => r.test(cs))?.[1] ?? c; c ||= '#7d8a94'; break;
       case 'vessel': t.model = ({ cargo: 'container', container: 'container', tanker: 'tanker', tug: 'tug', pilot: 'boat', passenger: 'ferry', ferry: 'ferry', cruise: 'cruise', sailing: 'sail', fishing: 'fishing', research: 'fishing' } as any)[String(p.class)] ?? 'boat'; c ||= ({ cargo: '#3a5a7a', container: '#3a5a7a', tanker: '#9a4a38', tug: '#c98a2b', cruise: '#2f6da8', sailing: '#e8dcc0', fishing: '#3d7d78' } as any)[String(p.class)] ?? '#56707f'; break; }
     if (c) t.color.set(c);
   }
@@ -92,7 +92,7 @@ export class Fleet {
   pos(id: string): THREE.Vector3 | null { const t = this.tracks.get(id); return t ? new THREE.Vector3(t.x, t.y, t.z) : null; }
   private b(k: string, ghost: boolean) { const key = k + (ghost ? '!' : ''); let b = this.batch.get(key); if (!b) this.batch.set(key, (b = new Batch(MODELS[k].geo, ghost, this.group, (o) => this.en.casters.push(o)))); return b; }
   /** visual exaggeration so miniatures stay legible as the view widens */
-  scaleOf(t: Track, mpp: number): number { const L = t.kind === 'vessel' ? Math.max(8, Number(t.e.props.length) || 20) : t.model === 'flexcab' ? FLEX.len * FLEX.modules : MODELS[t.model].len, air = t.kind === 'aircraft' || t.kind === 'helicopter'; const px = air ? (t.model === 'ga' || t.model === 'heli' ? 14 : 22) : t.kind === 'ferry' ? 20 : t.kind === 'vessel' ? 15 : t.kind === 'bus' || t.kind === 'shuttle' ? 9.5 : t.kind === 'commuter' || t.kind === 'amtrak' ? 11 : 10; return Math.max(1, Math.min((px * mpp) / L, air ? 46 : 16)); }
+  scaleOf(t: Track, mpp: number): number { const L = t.kind === 'vessel' ? Math.max(8, Number(t.e.props.length) || 20) : t.model === 'flexA' ? FLEX.len : MODELS[t.model].len, air = t.kind === 'aircraft' || t.kind === 'helicopter'; const px = air ? (t.model === 'ga' || t.model === 'heli' ? 14 : 22) : t.kind === 'ferry' ? 20 : t.kind === 'vessel' ? 15 : t.kind === 'bus' || t.kind === 'shuttle' ? 9.5 : t.kind === 'commuter' || t.kind === 'amtrak' ? 11 : 10; return Math.max(1, Math.min((px * mpp) / L, air ? 46 : 16)); }
   update(now: number, dt: number, skew: number) {
     const mpp = this.en.mpp, city = this.en.city, o = this.o, fr = this.en.frustum, sph = new THREE.Sphere(); this.visible.length = 0; this.dotN = 0; this.wakeN = 0; const dp = this.dots.geometry.getAttribute('position') as THREE.BufferAttribute, dc = this.dots.geometry.getAttribute('col') as THREE.BufferAttribute, dotA = Math.min(1, Math.max(0, (mpp - 4.5) / 6)), srv = Date.now() + skew, tide = U.uTide.value;
     const tp = this.trailMesh.geometry.getAttribute('position') as THREE.BufferAttribute, tc = this.trailMesh.geometry.getAttribute('col') as THREE.BufferAttribute; let tn = 0;
@@ -104,7 +104,7 @@ export class Fleet {
         if (this.dying.has(t.e.id) && rp.ended(at)) { this.tracks.delete(t.e.id); this.replays.delete(t.e.id); this.dying.delete(t.e.id); continue; }
         const a = this.net ? rp.at(at, this.net) : null; if (!a) continue;
         if ('path' in a) { t.path = a.path; t.s0 = t.s1 = a.s; t.sgn = a.sgn; }
-        else { const h = ((t.e.heading ?? t.hd) * Math.PI) / 180, L = FLEX.len * FLEX.modules; t.path = new Path(Float32Array.from([a.x - Math.sin(h) * L, a.z + Math.cos(h) * L, -1, 0, a.x, a.z, -1, 0])); t.s0 = t.s1 = t.path.len; t.sgn = 1; }
+        else { const h = ((t.e.heading ?? t.hd) * Math.PI) / 180, L = FLEX.len; t.path = new Path(Float32Array.from([a.x - Math.sin(h) * L, a.z + Math.cos(h) * L, -1, 0, a.x, a.z, -1, 0])); t.s0 = t.s1 = t.path.len; t.sgn = 1; }
         t.t0 = now - 1; t.T = 1;
       }
       const k = Math.min(1, (now - t.t0) / t.T), px = t.x, pz = t.z; let pitch = 0, bank = 0;
@@ -127,7 +127,11 @@ export class Fleet {
   }
   /** Multi-car trains bend along the track. */
   private consist(t: Track, sc: number, sel: number, ghost: boolean) {
-    if (t.model === 'flexcab') { const p = t.path!, o = this.o, step = (FLEX.len + 0.04) * sc, mid = sc > 3 ? 2 : 0; for (let i = 0; i < FLEXITY.length; i++) { const s = t.s - t.sgn * step * (i - mid); p.at(s, o); let { x, y, z } = o; const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; if (y === -1) y = this.en.city.height(x, z) + 0.25; this.E.set(0, Math.atan2(-o.tx * t.sgn, -o.tz * t.sgn), 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(FLEXITY[i], ghost || o.u === 1).add(this.M, t.color, t.seed, sel); } return; }
+    if (t.model === 'flexA') { // five modules of their own lengths, the car's middle at the reported place, each module on the curve
+      const p = t.path!, o = this.o; let from = -FLEX.len / 2;
+      for (const [k, l] of FLEX.modules) { const s = t.s - t.sgn * (from + l / 2) * sc; from += l; p.at(s, o); let { x, y, z } = o; const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; if (y === -1) y = this.en.city.height(x, z) + 0.25; this.E.set(0, Math.atan2(-o.tx * t.sgn, -o.tz * t.sgn), 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(k, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
+      return;
+    }
     const p = t.path!, o = this.o, rawCars = Number(t.e.props.cars) || 1, cars = t.kind === 'subway' ? Math.max(rawCars, t.e.props.route === 'Blue' || t.e.props.route === 'Red' || t.e.props.route === 'Orange' ? 6 : 1) : t.kind === 'lightrail' ? Math.min(2, Math.max(1, rawCars)) : 6, shown = sc > 3 ? Math.min(cars, t.kind === 'lightrail' ? 2 : 4) : cars, M = t.kind === 'commuter' || t.kind === 'amtrak' ? 'coach' : t.model, step = (MODELS[M].len + 0.8) * sc;
     for (let i = 0; i < shown; i++) { const s = t.s - t.sgn * step * (i - (sc > 3 ? (shown - 1) / 2 : 0)); p.at(s, o); let { x, y, z } = o; const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; const sl = t.sgn; this.E.set(0, Math.atan2(-o.tx * sl, -o.tz * sl) + 0, 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(i === 0 && M === 'coach' ? 'loco' : M, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
   }

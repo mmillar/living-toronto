@@ -3,11 +3,13 @@ import type { Engine } from '../engine/engine.ts';
 import type { TracksFile } from './rails.ts';
 
 /** Overhead wire over tram track: a contact wire 5.5 m up and a pole every 35 m beside the rail, shown close up only. */
-export const WIRE = { height: 5.5, span: 20, every: 35, offset: 2.6, pole: 7, near: 0.6 };
+export const WIRE = { height: 5.5, span: 20, every: 35, offset: 2.6, pole: 7, near: 0.6, /** no two poles closer than this, so junctions are not a forest */ apart: 12 };
 
 /** Wire segments (pairs of x, y, z) and pole feet (x, y, z) for every edge above ground. */
 export function wireGeometry(net: TracksFile, ground: (x: number, z: number) => number): { wire: Float32Array; poles: Float32Array } {
-  const wire: number[] = [], poles: number[] = [];
+  const wire: number[] = [], poles: number[] = [], grid = new Map<string, number[]>(), G = WIRE.apart;
+  const free = (x: number, z: number) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of grid.get(`${Math.floor(x / G) + i},${Math.floor(z / G) + j}`) ?? []) if (Math.hypot(poles[k] - x, poles[k + 2] - z) < G) return false; return true; };
+  const pole = (x: number, z: number) => { if (!free(x, z)) return; const key = `${Math.floor(x / G)},${Math.floor(z / G)}`; (grid.get(key) ?? grid.set(key, []).get(key)!).push(poles.length); poles.push(x, ground(x, z), z); };
   for (const e of net.edges) {
     if (e[3]) continue;
     const c = e.slice(4); let along = 0, next = 0;
@@ -18,7 +20,7 @@ export function wireGeometry(net: TracksFile, ground: (x: number, z: number) => 
         const xa = x0 + ((x1 - x0) * j) / n, za = z0 + ((z1 - z0) * j) / n, xb = x0 + ((x1 - x0) * (j + 1)) / n, zb = z0 + ((z1 - z0) * (j + 1)) / n;
         wire.push(xa, ground(xa, za) + WIRE.height, za, xb, ground(xb, zb) + WIRE.height, zb);
       }
-      while (next < along + L) { const k = (next - along) / L, x = x0 + (x1 - x0) * k + nx * WIRE.offset, z = z0 + (z1 - z0) * k + nz * WIRE.offset; poles.push(x, ground(x, z), z); next += WIRE.every; }
+      while (next < along + L) { const k = (next - along) / L, x = x0 + (x1 - x0) * k + nx * WIRE.offset, z = z0 + (z1 - z0) * k + nz * WIRE.offset; pole(x, z); next += WIRE.every; }
       along += L;
     }
   }
@@ -37,7 +39,7 @@ export class Wire {
     this.built = true; const g = wireGeometry(this.net, (x, z) => Math.max(0, this.en.city.height(x, z)));
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(g.wire, 3));
     const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x2a2c2e })); lines.frustumCulled = false; this.group.add(lines);
-    const pg = new THREE.BoxGeometry(0.22, WIRE.pole, 0.22); pg.translate(0, WIRE.pole / 2, 0);
+    const pg = new THREE.BoxGeometry(0.16, WIRE.pole, 0.16); pg.translate(0, WIRE.pole / 2, 0);
     const n = g.poles.length / 3, poles = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ color: 0x3a3d40 }), n), m = new THREE.Matrix4();
     for (let i = 0; i < n; i++) poles.setMatrixAt(i, m.makeTranslation(g.poles[i * 3], g.poles[i * 3 + 1], g.poles[i * 3 + 2]));
     poles.frustumCulled = false; this.group.add(poles);
