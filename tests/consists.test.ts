@@ -48,6 +48,8 @@ describe('TTC subway trains', () => {
     expect(consistOf('2', ttc.consists)).toEqual({ model: 't1', cars: 6 });
     expect(consistOf('4', ttc.consists)).toEqual({ model: 'rocket', cars: 4 });
     expect(consistOf('504', ttc.consists)).toBeUndefined();   // a streetcar route: not a subway train
+    expect(consistOf('5', ttc.consists)).toEqual({ model: 'freedom', cars: 2 });
+    expect(consistOf('6', ttc.consists)).toEqual({ model: 'citadis', cars: 1 });
   });
   it('makes up each train with a cab car at each end, facing out', () => {
     expect(trainOf('rocket', 6)).toEqual([['rocketcab', false], ...Array(4).fill(['rocket', false]), ['rocketcab', true]]);
@@ -61,6 +63,15 @@ describe('TTC subway trains', () => {
       expect(red, `${k} red`).toBeGreaterThan(0); expect(green, `${k} green`).toBe(0); expect(tinted, `${k} tinted`).toBe(0);
     }
     expect(MODELS.rocketcab.geo.boundingBox!.max.y).toBeGreaterThan(3.5); expect(MODELS.rocketcab.geo.boundingBox!.max.y).toBeLessThan(3.9);
+  });
+  it('has the light rail vehicles of Lines 5 and 6, cabs at both ends, not in a line colour', () => {
+    expect([MODELS.freedom.len, MODELS.citadis.len]).toEqual([20, 30]);
+    expect(trainOf('freedom', 2)).toEqual([['freedom', false], ['freedom', false]]);
+    for (const k of ['freedom', 'citadis']) {
+      const c = MODELS[k].geo.getAttribute('col'); let tinted = 0; for (let i = 0; i < c.count; i++) if (c.getW(i) > 0) tinted++;
+      expect(tinted, k).toBe(0);
+      const bb = MODELS[k].geo.boundingBox!; expect(bb.max.z - bb.min.z).toBeCloseTo(MODELS[k].len, 0); expect(bb.max.y).toBeLessThan(3.9);
+    }
   });
   it('applies a feed’s consists to its live, timetabled and simulated vehicles', () => {
     expect(consistSources('ttc')).toEqual(['transit-ttc', 'schedule-ttc', 'subway-ttc']);

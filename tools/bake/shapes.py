@@ -1,5 +1,6 @@
 """Transit lines with elevation, from the GTFS files the city lists in bake.json -> city/shapes.json
-Rail routes run in the tunnels and over the bridges OpenStreetMap maps for them (levels.py).
+Rail routes run in the tunnels and over the bridges OpenStreetMap maps for them, and a numbered line ("Line 5 ...") on
+the track mapped for it (levels.py).
 
 bake.json:  "gtfs": ["https://.../gtfs.zip", ...]   (tools/bake/world.sh downloads them to .geo/<city>/misc/gtfs_<n>.zip)
 Rail, metro and tram routes are keyed by route_id, buses by their short name: a vehicle feed that reports the same
@@ -9,7 +10,7 @@ from shapely.geometry import box
 from scipy import ndimage
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-from levels import levels
+from levels import levels, snap
 
 GEO, OUT = sys.argv[1:3]
 # the city's railways from OpenStreetMap, with their tunnels and bridges: where each rail route runs below or above the ground
@@ -95,7 +96,10 @@ def load_gtfs(zip_path):
                 if mode != 'bus':
                     m = max(2, int(g.length / 40) + 1)
                     p = shapely.get_coordinates(shapely.line_interpolate_point(g, np.linspace(0, g.length, m)))
-                    yy, uu = levels(p, height(p[:, 0], p[:, 1]), mode, RAILS, line=r.get('route_short_name') if mode == 'subway' else None)
+                    # a numbered line ("Line 5 Eglinton") runs on the track OSM maps for it, not down the road its timetable traces
+                    line = r.get('route_short_name') if re.match(r'Line\s', r.get('route_long_name') or '') or mode == 'subway' else None
+                    p = snap(p, mode, RAILS, line)
+                    yy, uu = levels(p, height(p[:, 0], p[:, 1]), mode, RAILS, line=line)
                     col = '#' + r['route_color'] if re.fullmatch(r'[0-9A-Fa-f]{6}', r.get('route_color') or '') else DEFAULT[mode]
                     # keyed without a timetable version ("11260127-LW" → "LW"), as live feeds are read (server routeKey)
                     R = rail.setdefault(re.sub(r'^\d{6,}-', '', rid), dict(color=col, name=r.get('route_long_name') or r.get('route_short_name') or rid, type=mode, lines=[]))

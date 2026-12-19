@@ -1,7 +1,7 @@
 """
-The TTC subway, boiled down from the TTC timetable to what it takes to simulate it: each line's way in each direction,
+The TTC subway and light rail (Lines 1, 2, 4, 5 and 6), boiled down from the TTC timetable to what it takes to simulate it: each line's way in each direction,
 its stations along it, its average speed, and how many trains leave the terminal in each hour of a weekday, a Saturday
-and a Sunday. The TTC publishes no live subway positions; adapters/transit/subway.ts runs trains from this.
+and a Sunday. The TTC publishes no live positions for them; adapters/transit/subway.ts runs trains from this.
 
   python3 cities/toronto/bake/subway.py path/to/opendata_ttc_schedules.zip
 
@@ -10,7 +10,9 @@ writes cities/toronto/adapters/transit/subway.json (a few tens of kB). Run it ag
 import csv, io, json, math, os, re, statistics, sys, zipfile
 from collections import Counter, defaultdict
 
-LINES = {'1': 'Line 1 Yonge-University', '2': 'Line 2 Bloor-Danforth', '4': 'Line 4 Sheppard'}
+LINES = {'1': 'Line 1 Yonge-University', '2': 'Line 2 Bloor-Danforth', '4': 'Line 4 Sheppard', '5': 'Line 5 Eglinton', '6': 'Line 6 Finch West'}
+# light rail, drawn as such (the TTC reports no live positions for these either)
+LIGHT = {'5', '6'}
 DAYS = {'1': 'weekday', '2': 'saturday', '3': 'sunday'}   # the TTC's service ids
 OUT = os.path.join(os.path.dirname(__file__), '..', 'adapters', 'transit', 'subway.json')
 
@@ -47,7 +49,7 @@ def along(line, cum, p):
 
 
 def station(name):
-    return re.sub(r'\s*-\s*[\w ]*Platform( Towards .*)?$', '', name).strip()
+    return re.sub(r'\s*(-\s*)?(\w+bound |LRT |Subway )?Platform( Towards .*)?$', '', name).strip()   # "Union Station - Northbound Platform Towards Finch", "Keelesdale Station Eastbound Platform"
 
 
 def main(path):
@@ -98,7 +100,7 @@ def main(path):
             keep.append(pts[-1])
             dirs.append({'to': st[-1][0], 'kmh': round(kmh, 1), 'line': [[round(a, 5), round(b, 5)] for a, b in keep],
                          'stations': [[n, m] for n, m in st], 'departures': per})
-        out.append({'id': lid, 'name': name, 'color': colors[lid], 'dirs': dirs})
+        out.append({'id': lid, 'name': name, 'color': colors[lid], **({'kind': 'lightrail'} if lid in LIGHT else {}), 'dirs': dirs})
     with open(OUT, 'w') as f:
         json.dump({'source': 'TTC Routes and Schedules (GTFS), City of Toronto Open Data, Open Government Licence – Toronto', 'lines': out}, f, separators=(',', ':'))
     print(OUT, os.path.getsize(OUT), 'bytes')

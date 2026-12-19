@@ -2,7 +2,7 @@ import type { Entity } from '../../../../shared/model.ts';
 import { pointAt, positionAt, serviceDays, type Stop } from '../../../../server/src/adapters/transit/_schedule.ts';
 
 /**
- * The TTC subway, simulated: the TTC publishes no live subway positions. Trains leave each terminal as often as the
+ * The TTC subway and light rail (Lines 5 and 6), simulated: the TTC publishes no live positions for them. Trains leave each terminal as often as the
  * timetable has them in that hour, spread evenly through it, and run at the line's average speed, waiting DWELL seconds
  * at each station between the ends. subway.json holds each line's way, stations, speed and trains per hour
  * (bake/subway.py makes it from the TTC timetable). Every train is marked "simulated".
@@ -10,7 +10,7 @@ import { pointAt, positionAt, serviceDays, type Stop } from '../../../../server/
 export const DWELL = 25;
 export type DayType = 'weekday' | 'saturday' | 'sunday';
 export interface SubwayDir { to: string; kmh: number; line: [number, number][]; stations: [string, number][]; departures: Record<DayType, number[]> }
-export interface SubwayLine { id: string; name: string; color: string; dirs: SubwayDir[] }
+export interface SubwayLine { id: string; name: string; color: string; /** light rail (Lines 5 and 6); subway when not given */ kind?: 'subway' | 'lightrail'; dirs: SubwayDir[] }
 
 /** Departure times (seconds after the service day's midnight) from trains per hour, spread evenly through each hour. */
 export function departures(perHour: number[]): number[] {
@@ -40,7 +40,7 @@ export function dayType(ymd: string): DayType {
   return w === 0 ? 'sunday' : w === 6 ? 'saturday' : 'weekday';
 }
 
-const NOTE = 'Simulated: the TTC publishes no live subway positions, so trains run at the timetable’s frequency and average speed.';
+const NOTE = 'Simulated: the TTC publishes no live positions for its subway and light rail, so trains run at the timetable’s frequency and average speed.';
 const prepared = new WeakMap<SubwayDir, { stops: Stop[]; line: [number, number][]; cum: number[]; deps: Partial<Record<DayType, number[]>> }>();
 function prep(d: SubwayDir) {
   let p = prepared.get(d);
@@ -64,7 +64,7 @@ export function subwayTrains(lines: SubwayLine[], now: number): Entity[] {
         const at = positionAt(p.stops, t - dep); if (!at) return;
         const q = pointAt(p, d.stations[0][1] + at.d);
         out.push({
-          id: `subway-ttc:${L.id}-${k}-${day}-${n}`, kind: 'subway', source: 'subway-ttc', basis: 'simulated', label: L.name,
+          id: `subway-ttc:${L.id}-${k}-${day}-${n}`, kind: L.kind ?? 'subway', source: 'subway-ttc', basis: 'simulated', label: L.name,
           lat: q.lat, lon: q.lon, heading: q.heading, t: now, expires: now + 60e3,
           props: { route: L.id, routeName: L.name, color: L.color, agency: 'TTC', to: d.to, next: at.stopped ? undefined : d.stations[at.next][0], status: at.stopped ? 'stopped' : 'moving', note: NOTE },
         });

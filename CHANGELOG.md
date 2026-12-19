@@ -52,6 +52,14 @@ and Seattle are unchanged unless noted.
     overnight and Sunday service on Christmas and New Year's Day.
   - They are marked *simulated* on the layer, their cards and the floating legend.
   - Buses and streetcars stay live only.
+- **Lines 5 Eglinton and 6 Finch West**, the new light rail lines. The TTC's live feeds don't report them either, so
+  they're simulated from the timetable in the same way, as light rail on the Streetcars & LRT layer:
+  - **Line 5:** two coupled Flexity Freedoms (about 20 m each), 24 stations, about 25 km/h.
+  - **Line 6:** one Citadis Spirit (about 30 m), 18 stations, about 17 km/h.
+  - **Track:** their route lines now come from OpenStreetMap's mapped light rail track. Every numbered line
+    ("Line 5 ...") is moved onto the track named for it within 60 m. That also pulls the subway lines onto their
+    track: Line 1 was a median 14 m off, and up to 55 m off at stations. Line 5 runs underground through its central
+    tunnel.
 - **The TTC's own trains.** Lines 1 and 4 run Toronto Rockets (six cars and four) and Line 2 runs T1s (six), each
   with a cab car at either end. Rockets are stainless with a red band and a red cab; T1s are stainless with a red
   stripe round a flatter cab. Neither takes the line colour. Set with `transit[].consists`, which now applies to a
@@ -197,7 +205,7 @@ and Seattle are unchanged unless noted.
 ## Reviews and tests
 
 Every change was built test-first and checked in a real browser. Three whole-branch reviews found 16 serious
-issues, all of them fixed. Tests: 192 in Vitest, plus the bake's own Python suites (geometry, track, tunnel levels,
+issues, all of them fixed. Tests: 194 in Vitest, plus the bake's own Python suites (geometry, track, tunnel levels,
 landmarks and trees).
 
 ## Known and left for later

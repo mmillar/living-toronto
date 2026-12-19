@@ -42,3 +42,22 @@ def levels(p, z, mode, rails, line=None):
         k = e + 1
     z = np.where(u, z - DEPTH, z + 0.4)
     return ndimage.gaussian_filter1d(z, 2.2, mode='nearest'), u
+
+
+def snap(p, mode, rails, line):
+    """Move each point of a route named for a line onto the nearest OSM track named for that line within OWN metres (a
+    timetable's line often follows the road, not the track in its median), then smooth a little so it does not step
+    between the two directions' tracks. Points with no such track nearby, and routes with no line, are left as they are."""
+    p = np.asarray(p, float)
+    if not line or not len(p): return p
+    own = re.compile(rf'\bLine {re.escape(str(line))}\b')
+    src = [r[0] for r in rails if r[1] in FAM.get(mode, ()) and len(r) > 5 and own.search(r[5] or '')]
+    if not src: return p
+    pts = shapely.points(p); idx = STRtree(src).query_nearest(pts, max_distance=OWN, all_matches=False)
+    q = p.copy(); moved = np.zeros(len(p), bool)
+    for i, k in idx.T:
+        g = src[k]; c = g.interpolate(g.project(pts[i])); q[i] = (c.x, c.y); moved[i] = True
+    if moved.any():
+        s = np.column_stack([ndimage.gaussian_filter1d(q[:, j], 1.0, mode='nearest') for j in (0, 1)])
+        q[moved] = s[moved]
+    return q

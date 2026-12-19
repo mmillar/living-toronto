@@ -114,7 +114,7 @@
     "standing": "A personal, non-commercial project built with AI-assisted development. Not affiliated with or endorsed by the TTC, Metrolinx, the City of Toronto or any data provider. Not for navigation, safety or travel decisions. No accounts, no tracking.",
     "layers": {
       "subway": "Subway",
-      "lightrail": "Streetcars",
+      "lightrail": "Streetcars & LRT",
       "bus": "Buses",
       "commuter": "GO trains & UP Express"
     },
@@ -193,7 +193,9 @@
       "consists": [
         ["^1$", "rocket", 6],
         ["^4$", "rocket", 4],
-        ["^2$", "t1", 6]
+        ["^2$", "t1", 6],
+        ["^5$", "freedom", 2],
+        ["^6$", "citadis", 1]
       ],
       "rails": {
         "model": "flexity",

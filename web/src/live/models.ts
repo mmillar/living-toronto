@@ -129,6 +129,28 @@ function ttcCar(L: number, cab: boolean, rocket: boolean) {
   }
   return b;
 }
+/** Light rail vehicles of Lines 5 and 6, double-ended with a cab at each end. Line 5 runs two Bombardier Flexity Freedoms
+ *  coupled (about 20 m each, white and grey with a black window band); Line 6 one Alstom Citadis Spirit (about 30 m, in
+ *  three sections). 2.65 m wide, low floor. Neither takes the line colour. Forward is -Z. */
+function lrv(L: number, sections: number, lower: string) {
+  const b = new B(), W = 2.65, H = 3.55, fl = 0.45, n = sections, gap = 0.5, sl = (L - gap * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    const z = -L / 2 + sl / 2 + i * (sl + gap);
+    b.box(0, fl, z, W, H - fl - 0.35, sl, '#eef0ef');                                            // white body
+    b.box(0, fl, z, W + 0.04, 0.7, sl * 0.995, lower);                                           // grey skirt
+    b.box(0, fl + 1.05, z, W + 0.05, 1.25, sl * 0.94, glass, { glow: 1 });                      // the black window band
+    b.box(0, H - 0.35, z, W * 0.8, 0.35, sl * 0.8, '#b7bbbd');                                   // roof equipment
+    for (const sx of [-1, 1]) for (const dz of [-0.25, 0.25]) b.box((sx * (W + 0.07)) / 2, fl + 0.05, z + dz * sl, 0.04, 2.0, 1.3, '#8e9396'); // doors
+    if (i < n - 1) b.box(0, fl + 0.2, z + sl / 2 + gap / 2, W * 0.9, H - fl - 0.7, gap + 0.1, dark); // articulation
+  }
+  for (const e of [-1, 1]) { // a cab at each end: sloped nose, windscreen, headlights and tail lights
+    const ze = e * L / 2; b.box(0, fl, ze - e * 0.35, W * 0.96, H - fl - 0.5, 0.7, '#eef0ef', { dz: -e * 0.25, tx: 0.1 });   // leaning back
+    b.box(0, fl + 1.15, ze - e * 0.3, W * 0.82, 1.1, 0.2, glass, { dz: -e * 0.2 });
+    for (const sx of [-1, 1]) { b.box(sx * W * 0.32, fl + 0.45, ze + e * 0.02, 0.28, 0.2, 0.08, '#fff', { glow: 2 }); b.box(sx * W * 0.42, fl + 0.45, ze + e * 0.02, 0.14, 0.2, 0.08, '#a00', { glow: 3 }); }
+  }
+  b.box(0, H - 0.05, -L * 0.2, 0.12, 0.25, 0.1, '#333').box(0, H + 0.2, -L * 0.2, 1.4, 0.06, 0.12, '#333'); // pantograph, folded
+  return b;
+}
 function mp40() {
   const b = new B(), L = 21.5, W = 3.15;
   b.box(0, 0.35, 0, W * 0.8, 0.9, L * 0.92, dark); for (const z of [-6.3, 6.3]) b.box(0, 0.05, z, 2.6, 0.75, 3.8, '#1c1d1f');
@@ -260,6 +282,7 @@ export const MODELS: Record<string, { geo: THREE.BufferGeometry; len: number }> 
   subway: [railcar(20, 3, 3.7, '#c9cccd', 'stripe'), 20], trolley: [railcar(21, 2.65, 3.6, '#ffffff', 'full', '#dfe0dc'), 21], coach: [railcar(25.5, 3.1, 4.7, '#b4b8ba', 'stripe'), 25.5],
   loco: [(() => { const b = new B(); b.box(0, 0.4, 0, 2.7, 1, 17.5, dark); b.box(0, 1.3, 0.8, 3.05, 3.1, 16, '#b9b6c2', { tint: 0.55 }); b.box(0, 1.3, -8.2, 3.05, 2.4, 2.4, '#80276C', { tint: 0.6, tz: 0.5, dz: 0.5 }); b.box(0, 3, -7.2, 2.8, 0.9, 1.2, glass); b.box(0, 4.4, 2, 1.8, 0.4, 8, '#6f6f73'); for (const s of [-0.9, 0.9]) b.box(s, 1.6, -9.4, 0.4, 0.3, 0.2, '#fff', { glow: 2 }); return b; })(), 18.5],
   ...Object.fromEntries(FLEX.modules.map(([k, l]) => [k, [flexity(k), l]])),
+  freedom: [lrv(20, 2, '#7d8286'), 20], citadis: [lrv(30, 3, '#9a9ea1'), 30],
   rocketcab: [ttcCar(23.2, true, true), 23.2], rocket: [ttcCar(22.4, false, true), 22.4], t1cab: [ttcCar(23, true, false), 23], t1: [ttcCar(23, false, false), 23],
   mp40: [mp40(), 21.5], bilevel: [bilevel(false), 25.9], bilevelcab: [bilevel(true), 25.9], updmu: [updmu(false), 26], updmucab: [updmu(true), 26],
   bus: [bus(12.2, false, 1), 12.2], artic: [bus(18.3, true, 1), 18.3], shuttle: [bus(8, false, 0.9), 8], ferry: [ferry(), 30],

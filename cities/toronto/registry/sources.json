@@ -25,13 +25,13 @@
  },
  {
   "id": "subway-ttc",
-  "name": "TTC subway, simulated from its typical service",
+  "name": "TTC subway and light rail, simulated from typical service",
   "provider": "Toronto Transit Commission (timetable via City of Toronto Open Data)",
   "category": "transit",
   "docs": "https://open.toronto.ca/dataset/ttc-routes-and-schedules/",
   "endpoint": null,
-  "dataType": "Each line's way, stations, average speed and trains per hour, boiled down from the TTC GTFS timetable (cities/toronto/bake/subway.py → adapters/transit/subway.json, 42 kB)",
-  "coverage": "Lines 1, 2 and 4",
+  "dataType": "Each line's way, stations, average speed and trains per hour, boiled down from the TTC GTFS timetable (cities/toronto/bake/subway.py → adapters/transit/subway.json, 61 kB)",
+  "coverage": "Lines 1, 2 and 4 (subway), Lines 5 Eglinton and 6 Finch West (light rail)",
   "auth": "none",
   "pricing": "free",
   "rateLimit": "none (computed on the server)",
@@ -42,9 +42,9 @@
   "status": "integrated",
   "tested": {
    "at": "2026-12-19",
-   "result": "Weekday 8:30: trains on all three lines at the timetable's frequency; Line 1 38 stations at 31 km/h, Line 2 31 at 33 km/h, Line 4 5 at 38 km/h; none overnight or before 8 on Sundays"
+   "result": "Weekday 8:30: trains on all three lines at the timetable's frequency; Line 1 38 stations at 31 km/h, Line 2 31 at 33 km/h, Line 4 5 at 38 km/h; none overnight or before 8 on Sundays; Lines 5 (24 stations, 25 km/h) and 6 (18 stations, 17 km/h) as light rail"
   },
-  "limitations": "Representative only: trains run at the timetable's typical frequency and average speed, not where real trains are. The TTC publishes no live subway positions (checked 19 Dec 2026: its GTFS-realtime vehicle and trip feeds carry buses and streetcars only).",
+  "limitations": "Representative only: trains run at the timetable's typical frequency and average speed, not where real trains are. The TTC publishes no live positions for its subway or for Lines 5 and 6 (checked 19 Dec 2026: its GTFS-realtime vehicle and trip feeds carry buses and streetcars only).",
   "adapter": "cities/toronto/adapters/transit/subway.ts"
  },
  {

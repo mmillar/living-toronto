@@ -7,7 +7,7 @@ route between x 0 and 300, which a subway must not take for its own."""
 import sys, numpy as np
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from shapely.geometry import LineString
-from levels import levels, DEPTH
+from levels import levels, snap, DEPTH
 
 def ground(x):
     return np.where((x > 1400) & (x < 1600), 70.0, 100.0)
@@ -56,6 +56,19 @@ def test_finds_its_own_line_further_off_than_a_yard_beside_it():
     assert u[at(1000)] and u[at(100)]
     _, u = levels(P, np.full(len(X), 100.0), 'subway', rails)      # not knowing its line: the nearer yard track
     assert not u[at(1000)]
+
+def test_moves_a_line_onto_its_own_mapped_track():
+    # the timetable's line runs down the road, 12 m off the light rail track in the median; another line's track is nearer
+    rails = [(LineString([(0, 12), (2000, 12)]), 'light_rail', False, False, '0', 'Line 9 Example'),
+             (LineString([(0, -5), (2000, -5)]), 'light_rail', False, False, '0', 'Line 8 Other')]
+    q = snap(P, 'lightrail', rails, '9')
+    assert abs(q[at(1000), 1] - 12) < 0.5 and abs(q[at(1000), 0] - 1000) < 20, q[at(1000)]
+
+def test_leaves_a_line_where_it_is_with_no_track_of_its_own_nearby():
+    rails = [(LineString([(0, 200), (2000, 200)]), 'light_rail', False, False, '0', 'Line 9 Example')]
+    q = snap(P, 'lightrail', rails, '9')
+    assert np.allclose(q, P)
+    assert np.allclose(snap(P, 'lightrail', RAILS, None), P)    # a route not named for a line is left alone
 
 if __name__ == '__main__':
     fails = 0
