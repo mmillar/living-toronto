@@ -108,7 +108,46 @@ def terminal(tj):
         return P
     return pieces
 
+# ------------------------------------------------------------------------------------------------------- Roy Thomson Hall
+def roy_thomson_hall(x, n, g):
+    """the round concert hall under a mirrored glass bowl that slopes in toward its top"""
+    P = []
+    v, t = lathe([(0, 0), (48, 0), (48, 4.5), (0, 4.5)], 64); P.append((_at(v, x, n, g), t, 'concrete', TINT['concrete']))
+    v, t = lathe([(0, 4.5), (46, 4.5), (44.5, 13), (39, 22), (30, 28.5), (16, 32), (0, 33)], 64); P.append((_at(v, x, n, g), t, 'glass', TINT['darkglass']))
+    return P
+
+# ------------------------------------------------------------------------------------------------------- One Bloor East
+def _ellipse(a, b, k=48, wave=0.0, phase=0.0):
+    th = np.linspace(0, 2 * math.pi, k, endpoint=False); r = 1 + wave * np.sin(4 * th + phase)
+    return np.column_stack([a * np.cos(th) * r, b * np.sin(th) * r])
+
+def one_bloor(x, n, g):
+    """257 m of glass, banded on every floor by balconies that bulge in and out, the wave shifting floor by floor"""
+    P = []
+    v, t = loft([_ellipse(34, 26), _ellipse(34, 26)], [0, 15]); P.append((_at(v, x, n, g), t, 'glass', 0))
+    v, t = loft([_ellipse(21, 15), _ellipse(21, 15), _ellipse(16, 11)], [15, 248, 257]); P.append((_at(v, x, n, g), t, 'glass', TINT['darkglass']))
+    for k, z in enumerate(np.arange(18.0, 246.0, 3.3)):
+        ring = _ellipse(23.5, 17.5, 48, 0.08, k * 0.42)
+        v, t = loft([ring, ring], [z, z + 0.35]); P.append((_at(v, x, n, g), t, 'concrete', TINT['stadium']))
+    return P
+
+# ------------------------------------------------------------------------------------------------------- Sankofa Square
+# the screens round Yonge & Dundas, relative to the intersection: [east, north, facing (degrees from east), width, height, base]
+SCREENS = [(17, 15, 225, 22, 20, 12), (62, 20, 270, 30, 12, 9), (-18, -10, 45, 18, 12, 8), (-26, 24, 315, 14, 10, 8), (16, -38, 180, 16, 10, 6)]
+def screens(x, n, g):
+    P = []
+    for ex, en, face, w, h, base in SCREENS:
+        a = math.radians(face); f = np.array([math.cos(a), math.sin(a)]); s = np.array([-f[1], f[0]]); c = np.array([ex, en])
+        q = [c - s * w / 2, c + s * w / 2, c + s * w / 2 - f * 0.8, c - s * w / 2 - f * 0.8]
+        v, t = extrude(Polygon(q), base, base + h, 0); P.append((_at(v, x, n, g), t, 'modern', TINT['screen']))
+    return P
+
+def _circle(r, k=48): return [[r * math.cos(a), r * math.sin(a)] for a in np.linspace(0, 2 * math.pi, k, endpoint=False)]
+
 MODELS = [
     dict(name='CN Tower', lat=43.64256, lon=-79.38706, radius=40.0, pieces=cn_tower),
     dict(name='Rogers Centre', lat=43.64140, lon=-79.38940, radius=112.0, pieces=rogers_centre),
+    dict(name='Roy Thomson Hall', lat=43.646629, lon=-79.386369, radius=10.0, outline=_circle(46), pieces=roy_thomson_hall),
+    dict(name='One Bloor East', lat=43.669906, lon=-79.386089, radius=10.0, outline=_circle(28), pieces=one_bloor),
+    dict(name='Sankofa Square screens', lat=43.65605, lon=-79.38072, radius=-1.0, pieces=screens),
 ] + [dict(name=tj['name'], lat=tj['lat'], lon=tj['lon'], radius=30.0, outline=tj['outline'], pieces=terminal(tj)) for tj in PJ['terminals']]

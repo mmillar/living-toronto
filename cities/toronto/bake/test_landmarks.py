@@ -44,6 +44,25 @@ def test_terminals():
     t1 = model(PJ['terminals'][0]['name'])['pieces'](0.0, 0.0, 0.0)
     assert any(abs(np.asarray(v)[:, 2].min() - 23.5) < 1 for v, _, _, _ in t1), 'a canopy over the departures curb'
 
+def test_roy_thomson_hall():
+    m = model('Roy Thomson Hall'); ps, V = build('Roy Thomson Hall')
+    assert V[:, 2].max() - 100 <= 34 and np.hypot(V[:, 0], V[:, 1]).max() <= 52
+    assert any(tint == LM.TINT['darkglass'] for _, _, _, tint in ps), 'a glass bowl'
+    assert abs(m['lat'] - 43.64663) < 0.0003 and abs(m['lon'] + 79.38637) < 0.0004
+
+def test_one_bloor():
+    ps, V = build('One Bloor East')
+    assert abs(V[:, 2].max() - 100 - 257) < 3
+    slabs = [v for v, _, _, tint in ps if tint == LM.TINT['stadium'] and np.ptp(np.asarray(v)[:, 2]) < 0.6]
+    assert len(slabs) > 60, 'a balcony band on each floor'
+    r = [np.hypot(np.asarray(v)[:, 0], np.asarray(v)[:, 1]) for v in slabs[:2]]
+    assert not np.allclose(r[0], r[1]), 'the bands bulge in and out from floor to floor'
+
+def test_sankofa_square_screens():
+    m = model('Sankofa Square screens'); ps, V = build('Sankofa Square screens')
+    assert len(ps) >= 4 and all(tint == LM.TINT['screen'] for _, _, _, tint in ps)
+    assert np.hypot(V[:, 0], V[:, 1]).max() < 120 and m['radius'] < 0, 'screens replace no building'
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):

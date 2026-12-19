@@ -20,5 +20,12 @@
       "^Union Station$",
       27
     ]
+  ],
+  "landmarks": [
+    [
+      "^Ontario Legislative Building$",
+      "stone",
+      16
+    ]
   ]
 }
