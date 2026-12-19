@@ -6,6 +6,71 @@ import solids as S
 def test_hbyte():
     assert [S.hbyte(h) for h in (0, 120, 200, 204, 292, 420, 900)] == [0, 120, 200, 201, 223, 255, 255]
 
+from shapely.geometry import Polygon, Point
+SQ = Polygon([(0, 0), (40, 0), (40, 20), (0, 20)])
+def inside(V, poly, tol=0.01):
+    b = poly.buffer(tol); return all(b.contains(Point(x, n)) for x, n, _ in V)
+
+def test_part_levels():
+    assert S.part_levels({'height': '120', 'min_height': '30 m'}) == (30.0, 120.0)
+    assert S.part_levels({'building:levels': '10', 'building:min_level': '2'}) == (6.4, 32.0)
+    assert S.part_levels({'building:part': 'yes'}) is None
+
+def test_flat_part_spans_base_to_top():
+    V, t = S.part_solid(SQ, 30, 120, 'flat')
+    assert abs(V[:, 2].min() - 30) < 1e-6 and abs(V[:, 2].max() - 120) < 1e-6 and inside(V, SQ) and len(t) % 3 == 0
+
+def test_pyramid_apex_over_centre():
+    V, t = S.part_solid(SQ, 0, 50, 'pyramidal')
+    i = int(np.argmax(V[:, 2])); assert abs(V[i, 2] - 50) < 1e-6 and abs(V[i, 0] - 20) < 0.5 and abs(V[i, 1] - 10) < 0.5 and inside(V, SQ)
+
+def test_dome_reaches_top_inside_footprint():
+    c = Point(0, 0).buffer(100, 32); V, t = S.part_solid(c, 0, 86, 'dome')
+    assert abs(V[:, 2].max() - 86) < 1e-6 and inside(V, c, 0.5)
+
+def test_skillion_slopes_within_part():
+    V, t = S.part_solid(SQ, 10, 40, 'skillion')
+    tops = V[V[:, 2] > 10.01]; assert abs(tops[:, 2].max() - 40) < 1e-6 and tops[:, 2].min() >= 10 and tops[:, 2].min() < 40 and inside(V, SQ)
+
+def test_raised_part_is_closed_underneath():
+    V, t = S.part_solid(SQ, 330, 370, 'flat')
+    T = V[np.asarray(t).reshape(-1, 3)]; under = [k for k in T if np.allclose(k[:, 2], 330)]
+    assert under, 'a part that starts high up needs a floor'
+
+def test_parts_usable():
+    P = [(SQ, 0, 100), (SQ, 100, 200)]
+    assert S.parts_usable(P, 210) and not S.parts_usable(P, 300) and not S.parts_usable(P + [(SQ, 0, None)], 200) and S.parts_usable(P, None)
+
+def test_part_material():
+    assert S.part_material({'building:material': 'glass', 'building:colour': '#FFD700'}) == ('glass', S.TINT['goldglass'])
+    assert S.part_material({'building:material': 'metal', 'building:colour': '#1e90ff'}) == ('structure', S.TINT['titanium'])
+    assert S.part_material({'building:material': 'metal', 'building:colour': '#c0c0c0'}) == ('structure', S.TINT['metal'])
+    assert S.part_material({'building:colour': 'black', 'building:material': 'glass'}) == ('glass', S.TINT['darkglass'])
+    assert S.part_material({}) is None
+
+def test_tints_are_new():
+    assert len(set(S.TINT.values())) == len(S.TINT) and not set(S.TINT.values()) & {0, 1, 2, 3, 5, 6, 9}
+
+def test_level_deck_ramps_to_the_ground():
+    s = np.linspace(0, 600, 121); g = np.zeros_like(s); z = S.level_profile(s, g, 3, 0.0, None)
+    assert abs(z[60] - 18) < 0.5 and abs(z[0]) < 0.5 and np.max(np.abs(np.diff(z) / np.diff(s))) <= 0.061
+
+def test_level_deck_without_lower_neighbours_stays_up():
+    s = np.linspace(0, 300, 61); z = S.level_profile(s, np.full_like(s, 80.0), 3, None, None)
+    assert np.allclose(z, 98.0)
+
+def test_short_ramp_climbs_as_high_as_it_can():
+    s = np.linspace(0, 100, 21); z = S.level_profile(s, np.zeros_like(s), 3, 0.0, 0.0)
+    assert abs(z[0]) < 0.5 and abs(z[-1]) < 0.5 and 2.5 < z.max() <= 3.05
+
+def test_ramp_climbs_to_a_higher_deck():
+    s = np.linspace(0, 400, 81); z = S.level_profile(s, np.zeros_like(s), 1, 0.0, 18.0)
+    assert abs(z[0]) < 0.5 and abs(z[-1] - 18) < 0.5 and np.max(np.abs(np.diff(z) / np.diff(s))) <= 0.061
+
+def test_model_replaces_only_buildings_centred_under_it():
+    M = [(0.0, 0.0, 110.0), (1000.0, 0.0, 40.0)]
+    assert S.replaces(M, 50, 50) and S.replaces(M, 1030, 0) and not S.replaces(M, 120, 0) and not S.replaces(M, 1000, 45)
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):

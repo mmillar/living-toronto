@@ -7,3 +7,124 @@ def hbyte(h):
     """A building's height in one byte: exact to 200 m, then 4 m steps to 420 m. The shader decodes it the same way."""
     h = max(0.0, float(h))
     return int(min(255, round(h if h <= 200 else 200 + (h - 200) / 4)))
+
+import re, shapely, mapbox_earcut as earcut
+from shapely.geometry.polygon import orient
+
+# ---------------------------------------------------------------------------------------------------- extrusion
+def extrude(p, z0, z1, below=4.0):
+    """walls and a lid for a polygon (holes kept), from z0 − below to z1"""
+    ext = [np.asarray(orient(p).exterior.coords)[:-1, :2]] + [np.asarray(r.coords)[:-1, :2] for r in orient(p).interiors]
+    V, I, n = [], [], 0
+    for r in ext:
+        k = len(r); V.append(np.column_stack([r, np.full(k, z0 - below)])); V.append(np.column_stack([r, np.full(k, z1)])); j = (np.arange(k) + 1) % k; a = np.arange(k)
+        I.append(np.column_stack([n + a, n + j, n + k + a, n + j, n + k + j, n + k + a])); n += 2 * k
+    v = np.concatenate(ext); t = earcut.triangulate_float64(v, np.cumsum([len(r) for r in ext]).astype('u4')).reshape(-1, 3)
+    if len(t):
+        A = v[t]; cr = (A[:, 1, 0] - A[:, 0, 0]) * (A[:, 2, 1] - A[:, 0, 1]) - (A[:, 1, 1] - A[:, 0, 1]) * (A[:, 2, 0] - A[:, 0, 0]); t = np.where((cr < 0)[:, None], t[:, ::-1], t)
+        V.append(np.column_stack([v, np.full(len(v), z1)])); I.append(t + n)
+    return np.concatenate(V), np.concatenate([x.reshape(-1) for x in I])
+
+# ---------------------------------------------------------------------------------------------------- building parts
+def num(v):
+    """'12', '12.5 m', '40 ft' -> metres, or None"""
+    m = re.match(r'\s*(-?\d+(?:\.\d+)?)\s*(m|ft|\')?\s*$', str(v or ''))
+    if not m: return None
+    x = float(m.group(1)); return x * 0.3048 if m.group(2) in ('ft', "'") else x
+
+FLOOR = 3.2
+def part_levels(tags):
+    """(base, top) in metres above the ground from height/min_height or levels, or None when the part has no height"""
+    top = num(tags.get('height'))
+    if top is None and num(tags.get('building:levels')) is not None: top = num(tags['building:levels']) * FLOOR
+    if top is None: return None
+    base = num(tags.get('min_height'))
+    if base is None: base = (num(tags.get('building:min_level')) or 0) * FLOOR
+    return (float(base), float(top)) if top > base else None
+
+def parts_usable(parts, h):
+    """draw a building as its parts only if every part has a height and together they reach most of the building's height"""
+    if not parts or any(t is None for _, _, t in parts): return False
+    return h is None or max(t for _, _, t in parts) >= 0.8 * h
+
+def _floor(poly, z):
+    """a downward-facing cap at height z"""
+    V, I = extrude(poly, z, z, 0.0); k = len(V); t = I.reshape(-1, 3)
+    lid = t[t.min(1) >= 0]; caps = [tri for tri in lid if np.allclose(V[tri][:, 2], z)]
+    return V, np.array([tri[::-1] for tri in caps]).reshape(-1)
+
+def _rings(outline, cx, cn, scales, zs):
+    """rings of the outline scaled toward the centre, joined, with a point at the top"""
+    k = len(outline); V, I = [], []
+    for s, z in zip(scales, zs): V.append(np.column_stack([cx + (outline[:, 0] - cx) * s, cn + (outline[:, 1] - cn) * s, np.full(k, z)]))
+    a = np.arange(k); j = (a + 1) % k
+    for r in range(len(scales) - 1): n = r * k; I.append(np.column_stack([n + a, n + j, n + k + a, n + j, n + k + j, n + k + a]).reshape(-1))
+    return np.concatenate(V), np.concatenate(I) if I else np.zeros(0, int)
+
+def part_solid(poly, base, top, roof='flat', roof_h=None, floor=None, below=None):
+    """A building part from base to top with its roof (flat, skillion, pyramidal, dome; others flat), inside its outline.
+    A part that starts above the ground gets a floor; one on the ground reaches a little below it."""
+    poly = orient(poly); floor = base > 1.0 if floor is None else floor; below = (0.0 if floor else 4.0) if below is None else below
+    height = top - base; o = np.asarray(poly.exterior.coords)[:-1, :2]; c = poly.representative_point() if not poly.centroid.within(poly) else poly.centroid
+    rh = roof_h if roof_h else min(height * 0.5, math.sqrt(poly.area) * 0.5)
+    Vs, Is = [], []
+    def put(V, I): Is.append(np.asarray(I).reshape(-1) + sum(len(v) for v in Vs)); Vs.append(V)
+    if roof in ('pyramidal', 'dome') and height > 1:
+        eave = top - rh
+        W, Iw = extrude(poly, base, eave, below); keep = [tri for tri in Iw.reshape(-1, 3) if not np.allclose(W[tri][:, 2], eave)]; put(W, np.array(keep).reshape(-1))
+        if roof == 'pyramidal': scales, zs = [1.0, 0.0], [eave, top]
+        else: u = np.linspace(0, 1, 7); scales, zs = list(np.cos(u * math.pi / 2)), list(eave + rh * np.sin(u * math.pi / 2))
+        put(*_rings(o, c.x, c.y, scales, zs))
+    elif roof == 'skillion' and height > 1:
+        r = shapely.minimum_rotated_rectangle(poly); rc = np.asarray(r.exterior.coords)[:4]; e1, e2 = rc[1] - rc[0], rc[2] - rc[1]
+        d = e1 if np.hypot(*e1) < np.hypot(*e2) else e2; d = d / np.hypot(*d); pr = o @ d; f = (pr - pr.min()) / max(pr.max() - pr.min(), 1e-6)
+        z = top - rh * f; k = len(o); a = np.arange(k); j = (a + 1) % k
+        V = np.vstack([np.column_stack([o, np.full(k, base - below)]), np.column_stack([o, z])])
+        I = [np.column_stack([a, j, k + a, j, k + j, k + a]).reshape(-1)]
+        t = earcut.triangulate_float64(o, np.array([k], 'u4')).reshape(-1, 3)
+        A = o[t]; cr = (A[:, 1, 0] - A[:, 0, 0]) * (A[:, 2, 1] - A[:, 0, 1]) - (A[:, 1, 1] - A[:, 0, 1]) * (A[:, 2, 0] - A[:, 0, 0]); t = np.where((cr < 0)[:, None], t[:, ::-1], t)
+        I.append((t + k).reshape(-1)); put(V, np.concatenate(I))
+    else:
+        put(*extrude(poly, base, top, below))
+    if floor: put(*_floor(poly, base))
+    return np.vstack(Vs), np.concatenate(Is)
+
+# ---------------------------------------------------------------------------------------------------- materials
+TINT = {'goldglass': 10, 'titanium': 11, 'metal': 12, 'darkglass': 13, 'concrete': 14, 'stadium': 15}
+NAMED = {'black': '#000000', 'white': '#ffffff', 'grey': '#808080', 'gray': '#808080', 'silver': '#c0c0c0', 'gold': '#ffd700',
+         'blue': '#0000ff', 'darkgrey': '#404040', 'darkgray': '#404040', 'lightgrey': '#d3d3d3', 'brown': '#8b4513', 'red': '#ff0000'}
+def _rgb(c):
+    c = NAMED.get(str(c).strip().lower(), str(c).strip())
+    m = re.fullmatch(r'#?([0-9a-fA-F]{6})', c)
+    return tuple(int(m.group(1)[i:i + 2], 16) / 255 for i in (0, 2, 4)) if m else None
+def part_material(tags):
+    """(style, tint) for a part from building:material and building:colour, or None to keep the building's own"""
+    mat = str(tags.get('building:material', '')).lower(); rgb = _rgb(tags.get('building:colour', ''))
+    if not mat and not rgb: return None
+    if rgb:
+        import colorsys; h, l, s = colorsys.rgb_to_hls(*rgb); h *= 360
+        if s > 0.5 and 35 <= h <= 60 and l > 0.3: return ('glass', TINT['goldglass'])
+        if s > 0.4 and 180 <= h <= 250: return ('glass' if mat == 'glass' else 'structure', TINT['titanium'])
+        if l < 0.22: return ('glass', TINT['darkglass'])
+    if mat == 'glass': return ('glass', 0)
+    if mat in ('metal', 'steel', 'aluminium', 'aluminum'): return ('structure', TINT['metal'])
+    if mat == 'concrete': return ('concrete', TINT['concrete'])
+    return None
+
+# ---------------------------------------------------------------------------------------------------- bridge levels
+LEVEL, GRADE = 6.0, 0.06
+def level_profile(s, ground, level, z_start=None, z_end=None):
+    """A bridge deck along its length s: `level` × 6 m above the ground, easing from or to the deck height of the road it
+    meets at either end (None: nothing to meet there), up or down, at no more than a 6 % grade."""
+    s, ground = np.asarray(s, float), np.asarray(ground, float); z = ground + level * LEVEL
+    ends = [(e, s - s[0], 0) for e in [z_start] if e is not None] + [(e, s[-1] - s, -1) for e in [z_end] if e is not None]
+    for e, d, i in ends:                                      # climbing to a higher deck first, then coming down to lower roads
+        if e > z[i]: z = np.maximum(z, e - GRADE * d)
+    for e, d, i in ends:
+        if e <= z[i]: z = np.minimum(z, e + GRADE * d)
+    return np.maximum(z, ground + 0.3)
+
+# ---------------------------------------------------------------------------------------------------- landmark models
+def replaces(models, x, n):
+    """does a hand-built model (x, n, radius) stand where a building centred at (x, n) is? Then the model replaces it."""
+    return any(math.hypot(x - mx, n - mn) <= r for mx, mn, r in models)

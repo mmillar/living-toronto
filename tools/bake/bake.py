@@ -21,7 +21,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-from solids import hbyte
+from solids import hbyte, extrude, part_levels, parts_usable, part_solid, part_material, level_profile, LEVEL
 
 GEO, OUT = sys.argv[1], sys.argv[2]
 # what only someone local knows, all optional: {"fresh": [names of dammed or fresh water], "dense": [area names], "landmarks": [[regex, style, tint]]}
@@ -135,8 +135,30 @@ def profile(g, br, cl=3):
     arch = np.sin(u * math.pi) * min(3.8 if cl <= 2 else 2.2, max(0.8, ll * 0.04))
     return s, p, np.maximum(z + 0.6, z + arch)
 PROF = {}
+# a bridge tagged with a layer stands at that level (6 m a layer) and eases to the roads it meets (solids.level_profile)
+def lyr(r):
+    try: return int(float(r[5] or 0))
+    except ValueError: return 0
+END_PT, END_RD = [], []
 for i, r in enumerate(ROADS):
-    if r[4]: PROF[('r', i)] = list(profile(r[0], True, r[1]))
+    c = shapely.get_coordinates(r[0])
+    if len(c) < 2: continue
+    for q in (c[0], c[-1]): END_PT.append(shapely.points(q[0], q[1])); END_RD.append(i)
+END_TREE = STRtree(END_PT) if END_PT else None
+def meets(i, q, own):
+    """deck height of the road meeting road i at point q that is closest to i's own deck, or None"""
+    g = float(height(np.array([q[0]]), np.array([q[1]]))[0]); best = None
+    for k in END_TREE.query(shapely.points(q[0], q[1]).buffer(1.0)):
+        j = END_RD[k]
+        if j == i: continue
+        h = g + (lyr(ROADS[j]) * LEVEL if ROADS[j][4] and lyr(ROADS[j]) >= 1 else 0.0)
+        if best is None or abs(h - own) < abs(best - own): best = h
+    return best
+for i, r in enumerate(ROADS):
+    if not r[4]: continue
+    if lyr(r) < 1: PROF[('r', i)] = list(profile(r[0], True, r[1])); continue
+    s, p, z = profile(r[0], False)
+    PROF[('r', i)] = [s, p, level_profile(s, z, lyr(r), meets(i, p[0], z[0] + lyr(r) * LEVEL), meets(i, p[-1], z[-1] + lyr(r) * LEVEL))]
 for i, r in enumerate(RAILS):
     if r[2]: PROF[('t', i)] = list(profile(r[0], True, 2))
 log('bridges', sum(1 for k in PROF if k[0] == 'r'), sum(1 for k in PROF if k[0] == 't'))
@@ -421,6 +443,13 @@ def style(hood, h, area, cls, sub, rnd):
 
 # Named landmarks get their own materials (tints: 3 white steeple or tower, 9 white structure): bake.json "landmarks"
 LANDMARKS = [(re.compile(p, re.I), sty, tint) for p, sty, tint in BAKE.get('landmarks', [])]
+# A city may draw buildings as their OSM parts (bake.json "parts": true) and correct heights by name ("heights")
+PARTS_ON = bool(BAKE.get('parts'))
+HEIGHTS = [(re.compile(p, re.I), float(h)) for p, h in BAKE.get('heights', [])]
+PARTS = [(g, t) for g, t in L.get('part', [])] if PARTS_ON else []
+PART_PT = [g.representative_point() for g, _ in PARTS]
+PART_TREE = STRtree(PART_PT) if PARTS else None
+log('building parts', len(PARTS))
 def landmark(nm):
     for rx, sty, tint in LANDMARKS:
         if rx.search(nm or ''): return sty, tint
@@ -438,17 +467,6 @@ class BMesh:
         if not s.n: return {}
         i = np.concatenate(s.i).astype('u4'); i = i.astype('u2') if s.n < 65536 else i
         return {pre + 'p': np.concatenate(s.p), pre + 'a': np.concatenate(s.a), pre + 'i': i}
-def extrude(p, z0, z1, below=4.0):
-    ext = [np.asarray(shapely.geometry.polygon.orient(p).exterior.coords)[:-1, :2]] + [np.asarray(r.coords)[:-1, :2] for r in shapely.geometry.polygon.orient(p).interiors]
-    V, I, n = [], [], 0
-    for r in ext:
-        k = len(r); V.append(np.column_stack([r, np.full(k, z0 - below)])); V.append(np.column_stack([r, np.full(k, z1)])); j = (np.arange(k) + 1) % k; a = np.arange(k)
-        I.append(np.column_stack([n + a, n + j, n + k + a, n + j, n + k + j, n + k + a])); n += 2 * k
-    v = np.concatenate(ext); t = earcut.triangulate_float64(v, np.cumsum([len(r) for r in ext]).astype('u4')).reshape(-1, 3)
-    if len(t):
-        A = v[t]; cr = (A[:, 1, 0] - A[:, 0, 0]) * (A[:, 2, 1] - A[:, 0, 1]) - (A[:, 1, 1] - A[:, 0, 1]) * (A[:, 2, 0] - A[:, 0, 0]); t = np.where((cr < 0)[:, None], t[:, ::-1], t)
-        V.append(np.column_stack([v, np.full(len(v), z1)])); I.append(t + n)
-    return np.concatenate(V), np.concatenate([x.reshape(-1) for x in I])
 def obb(p):
     r = shapely.minimum_rotated_rectangle(p)
     if r.geom_type != 'Polygon': return None
@@ -492,7 +510,7 @@ CANOPY_DENSITY = {'wood': 18.0, 'park': 28.0, 'reserve': 34.0, 'golf': 48.0, 'sc
 
 def building_tile(tx, ty):
     x0, n0 = tx * TILE, ty * TILE; ox, on = x0 + 500, n0 + 500; bx = box(x0, n0, x0 + TILE, n0 + TILE)
-    B, M = BMesh(), BMesh(); names = {}; info = []; tall = []
+    B, M = BMesh(), BMesh(); names = {}; info = []; tall = []; used_parts = set()
     bld_geoms = []
     def emit_mid(foot, z0, top, sty, r, tint=0):
         o = obb(foot)
@@ -528,6 +546,9 @@ def building_tile(tx, ty):
         h = float(hgt) if (hgt and hgt > 2) else osm_h
         floors = fl or osm_fl
         if h is None and floors: h = float(floors) * 3.2 + 1.2
+        for rx, hv in HEIGHTS:
+            if nm and rx.search(nm): h = hv; break
+        h_known = h
         hood = hood_at(x, n)
         if h is None:
             if re.search(r'windmill|lighthouse', nm, re.I): h = 21.0
@@ -541,6 +562,20 @@ def building_tile(tx, ty):
             else: h = 8.0
         h = float(np.clip(h, 2.6, 700)); r = rnd01(x, n)
         lm = landmark(nm)
+        if PART_TREE is not None:
+            mine = [j for j in PART_TREE.query(g, predicate='contains') if j not in used_parts]
+            lv = [(PARTS[j][0], *(part_levels(PARTS[j][1]) or (0.0, None))) for j in mine]
+            if mine and parts_usable(lv, h_known):
+                c = shapely.get_coordinates(g); z0 = float(height(c[:, 0], c[:, 1]).min()); used_parts.update(mine)
+                sty_b, tint_b = lm if lm else (style(hood, h, BAREA[k], bcls, sub or '', r), 0)
+                for j, (pg, b0, t0) in zip(mine, lv):
+                    tg = PARTS[j][1]; sty_n, tint = part_material(tg) or (sty_b, tint_b); rs_ = tg.get('roof:shape', 'flat')
+                    for pp in polys(pg):
+                        v, t = part_solid(pp, z0 + b0, z0 + t0, rs_, parse_num(tg.get('roof:height')), floor=b0 > 1)
+                        B.add(v, z0, STY[sty_n], r, t, z0 + t0, ox, on, tint)
+                        emit_mid(pp, z0 + b0, z0 + t0, STY[sty_n], r, tint)
+                rec(*g.bounds, z0, z0 + max(t0 for _, _, t0 in lv), nm)
+                continue
         for p in polys(g):
             c = shapely.get_coordinates(p); z0 = float(height(c[:, 0], c[:, 1]).min()); area = p.area
             sty_name, tint = lm if lm else (style(hood, h, area, bcls, sub or '', r), 0)
