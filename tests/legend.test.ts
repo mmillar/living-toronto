@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { legendRows } from '../web/src/ui/legend.ts';
+import { airSpeed, altitude, boatSpeed, speed } from '../shared/units.ts';
+
+const T = 1_800_000_000_000;
+const e = (o: any) => ({ id: 'x', source: 's', basis: 'observed', label: '', lat: 43.65, lon: -79.38, t: T - 12_000, props: {}, ...o });
+
+describe('the floating legend', () => {
+  it('tells a streetcar by its route, car, destination, next stop and motion', () => {
+    const r = legendRows(e({ kind: 'lightrail', label: 'King', heading: 270, speed: 0, props: { route: '504', routeName: 'King', vehicle: '4508', to: 'Dundas West Station', next: 'King St W at Spadina Ave', status: 'stopped', occupancy: 'few seats available' } }), { now: T, kind: 'Streetcar', model: 'flexA', delayS: 90 });
+    expect(r.title).toBe('504 King · Streetcar 4508');
+    expect(r.rows).toEqual(['→ Dundas West Station', 'Next stop  King St W at Spadina Ave', `Stopped · ${speed(0)} · heading west`, 'Few seats available · Flexity Outlook', 'Seen 12 s ago · shown 90 s behind']);
+    expect(r.foot).toBeUndefined();
+  });
+  it('tells an airliner by flight, type, route, height and speed', () => {
+    const r = legendRows(e({ kind: 'aircraft', label: 'Air Canada 123', alt: 900, speed: 80, heading: 60, props: { callsign: 'ACA123', typeName: 'Airbus A220-300', from: 'YUL', to: 'YYZ', vr: -4, phase: 'Landing runway 06L' } }), { now: T });
+    expect(r.title).toBe('Air Canada 123');
+    expect(r.rows).toEqual(['Airbus A220-300', 'YUL → YYZ', `${altitude(900)}, descending`, `${airSpeed(80)} · heading north-east`, 'Landing runway 06L', 'Seen 12 s ago']);
+  });
+  it('says only what it knows of a private aircraft', () => {
+    const r = legendRows(e({ kind: 'aircraft', label: 'Cessna 172', alt: undefined, speed: undefined, props: {} }), { now: T });
+    expect(r.title).toBe('Cessna 172'); expect(r.rows).toEqual(['Seen 12 s ago']);
+  });
+  it('tells a ship by its kind, destination, speed and length', () => {
+    const r = legendRows(e({ kind: 'vessel', label: 'Ongiara', speed: 3, heading: 180, props: { class: 'ferry', dest: 'Toronto Island', length: 33 } }), { now: T });
+    expect(r.rows).toEqual(['Ferry', '→ Toronto Island', `${boatSpeed(3)} · heading south`, 'Length 33 m', 'Seen 12 s ago']);
+  });
+  it('footnotes a train placed from the timetable', () => {
+    const r = legendRows(e({ kind: 'commuter', basis: 'scheduled', label: 'Lakeshore West', props: { route: 'LW', routeName: 'Lakeshore West', to: 'Aldershot GO', next: 'Exhibition GO' } }), { now: T, kind: 'Train', model: 'mp40', note: 'From the timetable: live GO data is not connected yet.' });
+    expect(r.title).toBe('LW Lakeshore West · Train');
+    expect(r.rows).toContain('→ Aldershot GO'); expect(r.rows).toContain('MP40 and BiLevel coaches');
+    expect(r.rows.some((x) => x.startsWith('Seen'))).toBe(false);
+    expect(r.foot).toBe('From the timetable: live GO data is not connected yet.');
+  });
+});
