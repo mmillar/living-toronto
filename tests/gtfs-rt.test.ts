@@ -43,3 +43,26 @@ describe('a feed that needs a key', () => {
     expect(() => check(feed({ id: 'go', name: 'GO', vehicles: 'https://x.org/v', consists: [['(', 'x', 3]] }), CITY.id)).toThrow(/consists/);
   });
 });
+
+import { headsigns, stopNames } from '../server/src/adapters/transit/_gtfs.ts';
+describe('names from the timetable', () => {
+  it('reads where each trip is going', () => {
+    expect(headsigns('route_id,service_id,trip_id,trip_headsign\n504,1,T1,504A King towards Dundas West Station\n504,1,T2,\n')).toEqual({ T1: '504A King towards Dundas West Station' });
+  });
+  it('reads stop names, quoted commas and all', () => {
+    expect(stopNames('stop_id,stop_code,stop_name,stop_lat\n8778,1,"King St West at Spadina Ave, East Side",43.6\n9,2,Union Station,43.6\n')).toEqual({ '8778': 'King St West at Spadina Ave, East Side', '9': 'Union Station' });
+  });
+});
+
+import { tripEnds } from '../server/src/adapters/transit/_gtfs.ts';
+// just enough protobuf to write a TripUpdates feed in a test
+const vint = (n: number) => { const b: number[] = []; do { let x = n & 127; n = Math.floor(n / 128); if (n) x |= 128; b.push(x); } while (n); return b; };
+const fld = (no: number, v: Buffer | string | number) => typeof v === 'number' ? Buffer.from([...vint(no * 8), ...vint(v)]) : (() => { const d = Buffer.isBuffer(v) ? v : Buffer.from(v); return Buffer.concat([Buffer.from([...vint(no * 8 + 2), ...vint(d.length)]), d]); })();
+describe('where a live trip ends', () => {
+  it('is the last stop in its trip update', () => {
+    const stu = (seq: number, stop: string) => fld(2, Buffer.concat([fld(1, seq), fld(4, stop)]));
+    const tu = (trip: string, stops: [number, string][]) => fld(2, Buffer.concat([fld(1, 'e' + trip), fld(3, Buffer.concat([fld(1, fld(1, trip)), ...stops.map(([q, s]) => stu(q, s))]))]));
+    const feed = Buffer.concat([fld(1, Buffer.concat([fld(1, '2.0')])), tu('T1', [[3, 'a'], [9, 'z'], [5, 'm']]), tu('T2', [])]);
+    expect(tripEnds(feed)).toEqual({ T1: 'z' });
+  });
+});

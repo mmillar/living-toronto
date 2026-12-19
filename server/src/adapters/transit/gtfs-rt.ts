@@ -1,7 +1,7 @@
 import { defineAdapter } from '../../core/adapter.ts';
 import { inBounds, type Entity, type EntityKind } from '../../../../shared/model.ts';
 import { CITY, type Rails } from '../../../../shared/city.ts';
-import { gtfsRoutes, statusName, vehiclePositions, type GtfsRoute } from './_gtfs.ts';
+import { gtfsNames, statusName, tripEnds, vehiclePositions, type GtfsRoute } from './_gtfs.ts';
 
 /**
  * Buses, trains and trams from any agency that publishes GTFS-realtime vehicle positions. A city lists its agencies in
@@ -32,7 +32,7 @@ export function vehicleKind(type: number | undefined, label: string | undefined,
 export const withKey = (url: string, key: string) => url + (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key);
 
 export default (CITY.transit ?? []).map((f) => {
-  const id = 'transit-' + f.id; let routes: { at: number; r: Record<string, GtfsRoute> } | undefined;
+  const id = 'transit-' + f.id; const ends = { at: 0, m: {} as Record<string, string> }; let routes: { at: number; r: Record<string, GtfsRoute>; heads: Record<string, string>; stops: Record<string, string> } | undefined;
   return defineAdapter({
     id,
     requires: f.key ? [f.key] : undefined,
@@ -43,9 +43,11 @@ export default (CITY.transit ?? []).map((f) => {
       if (f.gtfs && (!routes || now - routes.at > 24 * 3600e3)) {
         // a failed download keeps yesterday's names and is tried again in an hour; big agencies ship zips over the 30 MB default (TTC: 52 MB)
         // several timetables (an agency and its sister service) merge into one table of routes
-        const r = await Promise.all([f.gtfs].flat().map((u) => ctx.buffer(u, { timeoutMs: 60e3, maxBytes: 200e6 }).then(gtfsRoutes))).then((rs) => Object.assign({}, ...rs)).catch(() => undefined);
-        routes = r ? { at: now, r } : { at: now - 23 * 3600e3, r: routes?.r ?? {} };
+        const r = await Promise.all([f.gtfs].flat().map((u) => ctx.buffer(u, { timeoutMs: 60e3, maxBytes: 200e6 }).then(gtfsNames))).then((rs) => ({ r: Object.assign({}, ...rs.map((x) => x.routes)), heads: Object.assign({}, ...rs.map((x) => x.heads)), stops: Object.assign({}, ...rs.map((x) => x.stops)) })).catch(() => undefined);
+        routes = r ? { at: now, ...r } : { at: now - 23 * 3600e3, r: routes?.r ?? {}, heads: routes?.heads ?? {}, stops: routes?.stops ?? {} };
       }
+      // where each live trip ends, from the trip-updates feed (live trip ids need not match the timetable's), once a minute
+      if (f.trips && now - ends.at > 60e3) { ends.at = now; ends.m = await ctx.buffer(f.key ? withKey(f.trips, ctx.secret(f.key) ?? '') : f.trips, { timeoutMs: 12e3 }).then(tripEnds).catch(() => ends.m); }
       const out: Entity[] = [];
       for (const v of d.vehicles) {
         if (!v.id || !inBounds(v.lat, v.lon, 0.05)) continue;
@@ -56,7 +58,7 @@ export default (CITY.transit ?? []).map((f) => {
           id: `${id}:${v.id}`, kind, source: id, basis: 'observed', label: rail ? name || f.name : short ? `${short}` : f.name,
           lat: v.lat, lon: v.lon, heading: v.bearing, speed: v.speed, t, expires: now + 90e3,
           props: {
-            route: rail ? v.route : short || v.route, routeName: name || undefined, agency: f.name, vehicle: v.label ?? v.id, color: r?.color, trip: v.trip,
+            route: rail ? v.route : short || v.route, routeName: name || undefined, agency: f.name, vehicle: v.label ?? v.id, color: r?.color, trip: v.trip, to: v.trip ? routes?.heads[v.trip] ?? (ends.m[v.trip] ? routes?.stops[ends.m[v.trip]] : undefined) : undefined, next: v.stop ? routes?.stops[v.stop] : undefined,
             status: statusName(v.status), stop: v.stop,
             occupancy: v.occupancy == null ? undefined : OCC[v.occupancy]?.toLowerCase().replace(/_/g, ' '),
           },

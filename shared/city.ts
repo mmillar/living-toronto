@@ -44,6 +44,8 @@ export interface City {
    */
   transit?: {
     id: string; name: string; vehicles: string;
+    /** the agency's GTFS-realtime trip updates, for where each live trip ends */
+    trips?: string;
     /** the agency's static GTFS zip, or several (an agency and its sister service) */
     gtfs?: string | string[];
     /** the name of a secret in .env that the feed needs, added to the vehicles address as key= */

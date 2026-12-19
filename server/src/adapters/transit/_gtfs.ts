@@ -65,3 +65,30 @@ export function gtfsRoutes(zip: Buffer): Record<string, GtfsRoute> {
   for (const r of csv(f['routes.txt'] ?? '')) out[r.route_id] = { name: r.route_long_name || r.route_short_name, color: /^[0-9a-f]{6}$/i.test(r.route_color) ? '#' + r.route_color : undefined, short: r.route_short_name || undefined, type: r.route_type === '' || r.route_type == null ? undefined : +r.route_type };
   return out;
 }
+
+/** Where each trip is going (trips.txt trip_headsign), by trip_id. */
+export function headsigns(tripsTxt: string): Record<string, string> {
+  const out: Record<string, string> = {}; for (const r of csv(tripsTxt)) if (r.trip_headsign) out[r.trip_id] = r.trip_headsign; return out;
+}
+/** Stop names (stops.txt), by stop_id. */
+export function stopNames(stopsTxt: string): Record<string, string> {
+  const out: Record<string, string> = {}; for (const r of csv(stopsTxt)) if (r.stop_name) out[r.stop_id] = r.stop_name; return out;
+}
+/** Route names, trip destinations and stop names from one GTFS zip. */
+export function gtfsNames(zip: Buffer): { routes: Record<string, GtfsRoute>; heads: Record<string, string>; stops: Record<string, string> } {
+  const f = unzip(zip, ['trips.txt', 'stops.txt']);
+  return { routes: gtfsRoutes(zip), heads: headsigns(f['trips.txt'] ?? ''), stops: stopNames(f['stops.txt'] ?? '') };
+}
+
+/** GTFS-realtime TripUpdates: the stop each live trip ends at (its highest stop_sequence), by trip_id. */
+export function tripEnds(buf: Buffer): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const e of pb(buf).get(2) ?? []) {
+    if (!Buffer.isBuffer(e)) continue;
+    const tu = msg(pb(e), 3), trip = str(msg(tu, 1), 1); if (!trip) continue;
+    let best = -1, stop: string | undefined;
+    for (const s of tu?.get(2) ?? []) { if (!Buffer.isBuffer(s)) continue; const m = pb(s), q = num(m, 1) ?? -1, id = str(m, 4); if (id && q >= best) { best = q; stop = id; } }
+    if (stop) out[trip] = stop;
+  }
+  return out;
+}
