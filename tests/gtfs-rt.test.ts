@@ -6,3 +6,26 @@ describe('GTFS-realtime stop status', () => {
     expect([0, 1, 2, undefined, 7].map(statusName)).toEqual(['arriving', 'stopped', 'moving', undefined, undefined]);
   });
 });
+
+import { vehicleKind } from '../server/src/adapters/transit/gtfs-rt.ts';
+import { check, CITY } from '../shared/city.ts';
+
+describe('vehicles on streetcar routes', () => {
+  const rails = { vehicles: '^4[4-6]\\d\\d$' };
+  it('draws a streetcar when its fleet number is a streetcar number', () => { expect(vehicleKind(0, '4508', rails)).toBe('lightrail'); });
+  it('draws a replacement bus on a streetcar route as a bus', () => { expect(vehicleKind(0, '8700', rails)).toBe('bus'); });
+  it('leaves other cities and other kinds alone', () => {
+    expect(vehicleKind(0, '8700', undefined)).toBe('lightrail');
+    expect(vehicleKind(3, '4508', rails)).toBe('bus');
+    expect(vehicleKind(1, '5501', rails)).toBe('subway');
+  });
+});
+
+describe('the "rails" setting of a transit feed', () => {
+  const feed = (rails: unknown) => ({ ...CITY, transit: [{ id: 'x', name: 'X', vehicles: 'https://example.org/v.pb', rails }] });
+  it('accepts a model, wire, a delay and a fleet-number pattern', () => {
+    expect(() => check(feed({ model: 'flexity', wire: true, delayS: 90, vehicles: '^4[4-6]\\d\\d$' }), CITY.id)).not.toThrow();
+  });
+  it('rejects a delay outside 10 to 300 seconds', () => { expect(() => check(feed({ delayS: 5 }), CITY.id)).toThrow(/delayS/); });
+  it('rejects a pattern that is not a regular expression', () => { expect(() => check(feed({ vehicles: '([' }), CITY.id)).toThrow(/vehicles/); });
+});

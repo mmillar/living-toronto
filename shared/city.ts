@@ -42,7 +42,7 @@ export interface City {
    * the engine reads `vehicles` every 15 seconds and `gtfs` (the agency's static GTFS zip) once a day for route names.
    * Each needs a source record of that name in the city's registry.
    */
-  transit?: { id: string; name: string; vehicles: string; gtfs?: string }[];
+  transit?: { id: string; name: string; vehicles: string; gtfs?: string; rails?: Rails }[];
   /**
    * How leaves and grass follow the year. "north" is a northern temperate city, tuned on Boston, and is what a city gets
    * when this is left out. "south" is the same calendar six months on. "evergreen" has no seasons: trees stay in leaf and
@@ -91,6 +91,21 @@ export interface City {
   newsletter?: { action: string; label: string; tag?: string; note?: string; credit?: [string, string] };
   /** false takes away the engine's own credit: "Part of Living World" under the title and in About, and "Built on Living Boston" in About */
   credit?: boolean;
+}
+
+/**
+ * Streetcars of a transit feed on their rails (needs "tram_tracks" in bake.json): each light-rail car is placed on the
+ * nearest rail and replayed `delayS` seconds behind the present, moving only between two real reports along the track.
+ */
+export interface Rails {
+  /** the model drawn: "flexity" (five modules), or the engine's "trolley" when left out */
+  model?: string;
+  /** overhead wire and poles along the track, close up */
+  wire?: boolean;
+  /** how far behind the present cars are replayed, in seconds (10 to 300; 90 when left out) */
+  delayS?: number;
+  /** a pattern for the fleet numbers that are rail cars; any other vehicle on a rail route (a replacement bus) is a bus */
+  vehicles?: string;
 }
 
 /** The engine's own credit, which every city shows in About unless its file says `"credit": false`. */
@@ -142,6 +157,14 @@ export function check(c: any, id: string): City {
   const n = c.newsletter;
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');
   if (c.credit !== undefined && typeof c.credit !== 'boolean') bad('"credit" is true or false');
+  for (const f of c.transit ?? []) {
+    const r = f?.rails; if (r === undefined) continue;
+    if (typeof r !== 'object' || r === null) bad(`"transit" "${f.id}": "rails" must be an object`);
+    if (r.model !== undefined && typeof r.model !== 'string') bad(`"transit" "${f.id}": "rails.model" is a model name`);
+    if (r.wire !== undefined && typeof r.wire !== 'boolean') bad(`"transit" "${f.id}": "rails.wire" is true or false`);
+    if (r.delayS !== undefined && !num(r.delayS, 10, 300)) bad(`"transit" "${f.id}": "rails.delayS" is between 10 and 300 seconds`);
+    if (r.vehicles !== undefined) { try { new RegExp(r.vehicles); } catch { bad(`"transit" "${f.id}": "rails.vehicles" is not a regular expression`); } }
+  }
   if (c.seasons !== undefined && !['north', 'south', 'evergreen'].includes(c.seasons)) bad('"seasons" is "north", "south" or "evergreen"');
   return c as City;
 }

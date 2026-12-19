@@ -1,6 +1,6 @@
 import { defineAdapter } from '../../core/adapter.ts';
 import { inBounds, type Entity, type EntityKind } from '../../../../shared/model.ts';
-import { CITY } from '../../../../shared/city.ts';
+import { CITY, type Rails } from '../../../../shared/city.ts';
 import { gtfsRoutes, statusName, vehiclePositions, type GtfsRoute } from './_gtfs.ts';
 
 /**
@@ -22,6 +22,12 @@ export function kindOf(t: number | undefined): EntityKind {
   return 'bus';
 }
 
+/** What to draw: the route's kind, except that a vehicle on a rail route whose fleet number is not a rail car's is a bus. */
+export function vehicleKind(type: number | undefined, label: string | undefined, rails?: Rails): EntityKind {
+  const k = kindOf(type);
+  return k === 'lightrail' && rails?.vehicles && !new RegExp(rails.vehicles).test(label ?? '') ? 'bus' : k;
+}
+
 export default (CITY.transit ?? []).map((f) => {
   const id = 'transit-' + f.id; let routes: { at: number; r: Record<string, GtfsRoute> } | undefined;
   return defineAdapter({
@@ -39,7 +45,7 @@ export default (CITY.transit ?? []).map((f) => {
       for (const v of d.vehicles) {
         if (!v.id || !inBounds(v.lat, v.lon, 0.05)) continue;
         const t = v.t ?? d.t ?? now; if (now - t > 10 * 60e3) continue;
-        const r = v.route ? routes?.r[v.route] : undefined, kind = kindOf(r?.type), rail = kind !== 'bus';
+        const r = v.route ? routes?.r[v.route] : undefined, kind = vehicleKind(r?.type, v.label ?? v.id, f.rails), rail = kind !== 'bus';
         const short = r?.short ?? v.route ?? '', name = r?.name || short;
         out.push({
           id: `${id}:${v.id}`, kind, source: id, basis: 'observed', label: rail ? name || f.name : short ? `${short}` : f.name,
