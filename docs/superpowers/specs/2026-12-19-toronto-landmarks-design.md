@@ -95,6 +95,22 @@ exists, needs an account and an on-screen credit, and loses its look to the scen
   from across the harbour.
 - `npm test`, `npm run typecheck`, and a Toronto re-bake under 15 minutes.
 
+## Addition (19 Dec, approved approach A): levels and airports
+
+The owner wants elevation in structures, Pearson's departures and arrivals levels above all.
+
+- **Roads at their tagged level.** Today every bridge is the same gentle arch, at most 3.8 m up (`profile()` in bake.py), so
+  Pearson's departures roadway (OSM `layer=3`, "Terminal 1 Departures", 42 segments) lies at ground level, and so do the
+  Gardiner and the 401/427 interchanges. A bridge's deck now stands at its `layer` × 6 m above the ground (layer 1 at 6 m,
+  layer 3 at 18 m), and a bridge that meets a lower road at one end ramps down to it over its length (grade ≤ 6 %, longer
+  ramps where the bridge is longer). For every city using `tools/bake`; decks keep their side skirts and piers.
+- **Pearson Terminals 1 and 3 by hand** (OSM has 8 parts at T1, none at T3), in `cities/toronto/bake/landmarks.py` with the
+  CN Tower and Rogers Centre: the terminal at its real levels with glass curtain walls and floor bands, the departures
+  canopy over the upper curb, T1's curved roof, the piers at their heights and jet bridges reaching out at gate level
+  (~4.5 m). Placed on the OSM footprints they replace.
+- Tests: a layer-3 bridge's deck is 18 ± 0.5 m above ground mid-span and meets a ground road at the ramp end within 0.5 m;
+  screenshots of T1 and T3 frontage, and of the 401/427.
+
 ## Decisions made in review (builder's calls, recorded for the owner)
 
 1. **Heights above 255 m.** The per-vertex height byte (H) becomes exact to 200 m, then 4 m steps to 420 m
