@@ -21,6 +21,8 @@ const msg = (m: Map<number, Field[]> | undefined, n: number) => { const v = m?.g
 const str = (m: Map<number, Field[]> | undefined, n: number) => { const v = m?.get(n)?.[0]; return Buffer.isBuffer(v) ? v.toString('utf8') : undefined; };
 const num = (m: Map<number, Field[]> | undefined, n: number) => { const v = m?.get(n)?.[0]; return typeof v === 'number' ? v : undefined; };
 
+/** GTFS-realtime VehicleStopStatus in words: 0 INCOMING_AT, 1 STOPPED_AT, 2 IN_TRANSIT_TO. */
+export const statusName = (n?: number) => (n === 0 ? 'arriving' : n === 1 ? 'stopped' : n === 2 ? 'moving' : undefined);
 export interface RtVehicle { id: string; label?: string; trip?: string; route?: string; lat: number; lon: number; bearing?: number; speed?: number; t?: number; status?: number; stop?: string; occupancy?: number }
 /** GTFS-realtime VehiclePositions. */
 export function vehiclePositions(buf: Buffer): { t?: number; vehicles: RtVehicle[] } {

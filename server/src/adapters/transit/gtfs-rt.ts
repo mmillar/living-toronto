@@ -1,7 +1,7 @@
 import { defineAdapter } from '../../core/adapter.ts';
 import { inBounds, type Entity, type EntityKind } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
-import { gtfsRoutes, vehiclePositions, type GtfsRoute } from './_gtfs.ts';
+import { gtfsRoutes, statusName, vehiclePositions, type GtfsRoute } from './_gtfs.ts';
 
 /**
  * Buses, trains and trams from any agency that publishes GTFS-realtime vehicle positions. A city lists its agencies in
@@ -46,6 +46,7 @@ export default (CITY.transit ?? []).map((f) => {
           lat: v.lat, lon: v.lon, heading: v.bearing, speed: v.speed, t, expires: now + 90e3,
           props: {
             route: rail ? v.route : short || v.route, routeName: name || undefined, agency: f.name, vehicle: v.label ?? v.id, color: r?.color, trip: v.trip,
+            status: statusName(v.status), stop: v.stop,
             occupancy: v.occupancy == null ? undefined : OCC[v.occupancy]?.toLowerCase().replace(/_/g, ' '),
           },
         });
