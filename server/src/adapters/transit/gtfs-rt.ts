@@ -28,17 +28,22 @@ export function vehicleKind(type: number | undefined, label: string | undefined,
   return k === 'lightrail' && rails?.vehicles && !new RegExp(rails.vehicles).test(label ?? '') ? 'bus' : k;
 }
 
+/** A feed's address with its access key added (city.json "key" names the secret in .env). */
+export const withKey = (url: string, key: string) => url + (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key);
+
 export default (CITY.transit ?? []).map((f) => {
   const id = 'transit-' + f.id; let routes: { at: number; r: Record<string, GtfsRoute> } | undefined;
   return defineAdapter({
     id,
+    requires: f.key ? [f.key] : undefined,
     intervalMs: 15e3,
     staleAfterMs: 120e3,
     async poll(ctx) {
-      const d = vehiclePositions(await ctx.buffer(f.vehicles, { timeoutMs: 12e3 })), now = Date.now();
+      const url = f.key ? withKey(f.vehicles, ctx.secret(f.key) ?? '') : f.vehicles, d = vehiclePositions(await ctx.buffer(url, { timeoutMs: 12e3 })), now = Date.now();
       if (f.gtfs && (!routes || now - routes.at > 24 * 3600e3)) {
         // a failed download keeps yesterday's names and is tried again in an hour; big agencies ship zips over the 30 MB default (TTC: 52 MB)
-        const r = await ctx.buffer(f.gtfs, { timeoutMs: 60e3, maxBytes: 200e6 }).then(gtfsRoutes).catch(() => undefined);
+        // several timetables (an agency and its sister service) merge into one table of routes
+        const r = await Promise.all([f.gtfs].flat().map((u) => ctx.buffer(u, { timeoutMs: 60e3, maxBytes: 200e6 }).then(gtfsRoutes))).then((rs) => Object.assign({}, ...rs)).catch(() => undefined);
         routes = r ? { at: now, r } : { at: now - 23 * 3600e3, r: routes?.r ?? {} };
       }
       const out: Entity[] = [];

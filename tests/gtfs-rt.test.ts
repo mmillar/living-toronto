@@ -29,3 +29,17 @@ describe('the "rails" setting of a transit feed', () => {
   it('rejects a delay outside 10 to 300 seconds', () => { expect(() => check(feed({ delayS: 5 }), CITY.id)).toThrow(/delayS/); });
   it('rejects a pattern that is not a regular expression', () => { expect(() => check(feed({ vehicles: '([' }), CITY.id)).toThrow(/vehicles/); });
 });
+
+import { withKey } from '../server/src/adapters/transit/gtfs-rt.ts';
+describe('a feed that needs a key', () => {
+  it('adds the key to the address', () => {
+    expect(withKey('https://x.org/feed', 'K1')).toBe('https://x.org/feed?key=K1');
+    expect(withKey('https://x.org/feed?a=1', 'K 2')).toBe('https://x.org/feed?a=1&key=K%202');
+  });
+  it('accepts a key name and several timetables in city.json', () => {
+    const feed = (t: unknown) => ({ ...CITY, transit: [t] });
+    expect(() => check(feed({ id: 'go', name: 'GO', vehicles: 'https://x.org/v', key: 'METROLINX_KEY', gtfs: ['https://x.org/a.zip', 'https://x.org/b.zip'], consists: [['^UP$', 'updmu', 3]] }), CITY.id)).not.toThrow();
+    expect(() => check(feed({ id: 'go', name: 'GO', vehicles: 'https://x.org/v', key: 'not a name' }), CITY.id)).toThrow(/key/);
+    expect(() => check(feed({ id: 'go', name: 'GO', vehicles: 'https://x.org/v', consists: [['(', 'x', 3]] }), CITY.id)).toThrow(/consists/);
+  });
+});

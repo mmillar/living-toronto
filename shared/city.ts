@@ -42,7 +42,16 @@ export interface City {
    * the engine reads `vehicles` every 15 seconds and `gtfs` (the agency's static GTFS zip) once a day for route names.
    * Each needs a source record of that name in the city's registry.
    */
-  transit?: { id: string; name: string; vehicles: string; gtfs?: string; rails?: Rails }[];
+  transit?: {
+    id: string; name: string; vehicles: string;
+    /** the agency's static GTFS zip, or several (an agency and its sister service) */
+    gtfs?: string | string[];
+    /** the name of a secret in .env that the feed needs, added to the vehicles address as key= */
+    key?: string;
+    rails?: Rails;
+    /** which train runs each route: [route pattern, model ("gotrain", "updmu"), cars]; the first match wins */
+    consists?: [string, string, number][];
+  }[];
   /**
    * How leaves and grass follow the year. "north" is a northern temperate city, tuned on Boston, and is what a city gets
    * when this is left out. "south" is the same calendar six months on. "evergreen" has no seasons: trees stay in leaf and
@@ -166,6 +175,14 @@ export function check(c: any, id: string): City {
     if (r.wire !== undefined && typeof r.wire !== 'boolean') bad(`"transit" "${f.id}": "rails.wire" is true or false`);
     if (r.delayS !== undefined && !num(r.delayS, 10, 300)) bad(`"transit" "${f.id}": "rails.delayS" is between 10 and 300 seconds`);
     if (r.vehicles !== undefined) { try { new RegExp(r.vehicles); } catch { bad(`"transit" "${f.id}": "rails.vehicles" is not a regular expression`); } }
+  }
+  for (const f of c.transit ?? []) {
+    if (f?.key !== undefined && !/^[A-Z][A-Z0-9_]*$/.test(f.key)) bad(`"transit" "${f.id}": "key" names a secret in .env, like METROLINX_KEY`);
+    for (const k of f?.consists ?? []) {
+      let ok = Array.isArray(k) && typeof k[1] === 'string' && Number.isInteger(k[2]) && k[2] > 0 && k[2] <= 16;
+      try { new RegExp(k[0]); } catch { ok = false; }
+      if (!ok) bad(`"transit" "${f.id}": "consists" entries are [route pattern, model, cars from 1 to 16]`);
+    }
   }
   if (c.seasons !== undefined && !['north', 'south', 'evergreen'].includes(c.seasons)) bad('"seasons" is "north", "south" or "evergreen"');
   return c as City;

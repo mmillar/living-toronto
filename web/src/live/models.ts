@@ -96,6 +96,49 @@ function flexity(k: string): B {
   }
   return b;
 }
+/** GO Transit: an MP40PH-3C locomotive and Bombardier BiLevel coaches (25.9 m, 4.8 m tall, the upper deck leaning in),
+ *  white with GO green; UP Express: a Nippon Sharyo DMU car, light with a dark window band and a blue stripe. Approximate
+ *  liveries, from photographs. Forward is -Z. */
+const GO = { green: '#0d7a3e', dark: '#0a4f2a', white: '#eeeeea', grey: '#5d6166' };
+function mp40() {
+  const b = new B(), L = 21.5, W = 3.15;
+  b.box(0, 0.35, 0, W * 0.8, 0.9, L * 0.92, dark); for (const z of [-6.3, 6.3]) b.box(0, 0.05, z, 2.6, 0.75, 3.8, '#1c1d1f');
+  b.box(0, 1.25, 0.6, W, 1.25, L - 1.4, GO.green).box(0, 2.5, 0.6, W, 1.6, L - 1.4, GO.white).box(0, 4.1, 0.6, W - 0.2, 0.32, L - 1.8, '#8c9094', { tx: 0.3 });
+  b.box(0, 2.5, 5, W + 0.02, 0.35, L - 11, GO.dark);                                                   // the hood's green stripe
+  b.box(0, 1.25, -L / 2 + 0.7, W, 1.25, 1.4, GO.green, { tz: 0.25 }).box(0, 2.5, -L / 2 + 0.85, W - 0.1, 1.6, 1.2, '#15191d', { tz: 0.3, dz: 0.25 }); // cab nose, windscreen
+  b.box(0, 4.1, -L / 2 + 0.9, W - 0.3, 0.3, 1.3, GO.white, { tz: 0.3 });
+  for (const x of [-0.95, 0.95]) b.box(x, 1.7, -L / 2 - 0.02, 0.32, 0.22, 0.1, '#fff', { glow: 2 });
+  for (const z of [-2, 2.5, 7]) b.box(0, 4.4, z, 1.4, 0.4, 2.2, '#6b6f73');
+  return b;
+}
+function bilevel(cab: boolean) {
+  const b = new B(), L = 25.9, W = 3.0;
+  b.box(0, 0.25, 0, W * 0.8, 0.75, L * 0.95, dark); for (const z of [-9.5, 9.5]) b.box(0, 0.05, z, 2.5, 0.7, 3.2, '#1c1d1f');
+  b.box(0, 0.95, 0, W, 0.75, L, GO.green).box(0, 1.7, 0, W, 1.0, L, GO.white);
+  b.box(0, 1.7, 0, W + 0.03, 0.75, L * 0.86, '#1d2328', { glow: 1 });                                // lower deck windows
+  b.box(0, 2.7, 0, W, 0.4, L, GO.white).box(0, 3.1, 0, W, 1.2, L, GO.white, { tx: 0.32 });            // the upper deck leans in
+  b.box(0, 3.2, 0, W - 0.18, 0.75, L * 0.86, '#1d2328', { tx: 0.25, glow: 1 });                       // upper deck windows
+  b.box(0, 4.3, 0, W - 0.66, 0.5, L, '#c9cbc8', { tx: 0.2 });
+  for (const z of [-L / 4, L / 4]) b.box(0, 0.6, z, W + 0.05, 2.1, 1.3, GO.grey);                    // doors
+  if (cab) {
+    b.box(0, 3.2, -L / 2 + 0.02, W - 0.5, 0.75, 0.08, '#15191d').box(0, 1.1, -L / 2 + 0.3, W, 0.4, 0.5, GO.green);
+    for (const x of [-1.05, 1.05]) b.box(x, 1.4, -L / 2 - 0.03, 0.3, 0.2, 0.08, '#fff', { glow: 2 });
+  } else for (const x of [-1.05, 1.05]) b.box(x, 1.4, -L / 2 - 0.03, 0.28, 0.18, 0.06, '#a00', { glow: 3 });
+  return b;
+}
+function updmu(cab: boolean) {
+  const b = new B(), L = 26, W = 3.1, z0 = cab ? 1.2 : 0, l = cab ? L - 2.4 : L;
+  b.box(0, 0.3, 0, W * 0.82, 0.8, L * 0.94, dark); for (const z of [-9.5, 9.5]) b.box(0, 0.05, z, 2.5, 0.75, 3, '#1c1d1f');
+  b.box(0, 1.0, z0, W, 1.1, l, '#d9dbdc').box(0, 1.9, z0, W + 0.02, 0.22, l, '#0075d2');                 // UP blue stripe
+  b.box(0, 2.15, z0, W + 0.03, 1.15, l * 0.94, '#1d2328', { glow: 1 }).box(0, 3.3, z0, W, 0.5, l, '#d9dbdc').box(0, 3.8, z0, W - 0.4, 0.3, l, '#a9acaf', { tx: 0.2 });
+  for (const z of [-L / 4 + z0, L / 4 + z0]) b.box(0, 0.65, z, W + 0.05, 2.45, 1.4, '#7c8085');
+  if (cab) {
+    b.box(0, 0.3, -L / 2 + 1.2, W * 0.9, 1.8, 2.4, '#d9dbdc', { tz: 0.6, dz: 0.2 }).box(0, 2.1, -L / 2 + 1.5, W - 0.2, 1.55, 1.8, '#15191d', { tz: 0.7, dz: 0.45 });
+    b.box(0, 3.65, -L / 2 + 1.6, W - 0.3, 0.3, 1.6, '#d9dbdc', { tz: 0.4 });
+    for (const x of [-0.95, 0.95]) b.box(x, 1.25, -L / 2 + 0.1, 0.3, 0.2, 0.1, '#fff', { glow: 2 });
+  }
+  return b;
+}
 function bus(l: number, artic: boolean, tint: number) {
   const b = new B(), seg = artic ? [[-l * 0.21, l * 0.56], [l * 0.295, l * 0.39]] : [[0, l]]; if (artic) b.box(0, 0.6, l * 0.085, 2.3, 2.4, 1.2, '#333');
   for (const [z, L] of seg) { b.box(0, 0.25, z, 2.45, 0.75, L * 0.98, dark); b.box(0, 0.7, z, 2.55, 2.25, L, white, { tint: 0 }); b.box(0, 0.75, z, 2.6, 0.62, L * 1.002, '#ffffff', { tint }); b.box(0, 1.55, z, 2.6, 0.95, L * 0.96, glass, { glow: 1 }); b.box(0, 2.95, z, 2.4, 0.22, L * 0.94, '#ffffff', { tint: tint * 0.8, tx: 0.15 }); b.box(0, 3.15, z + L * 0.12, 1.5, 0.28, L * 0.2, '#8a8d8f'); }
@@ -125,6 +168,7 @@ export const MODELS: Record<string, { geo: THREE.BufferGeometry; len: number }> 
   subway: [railcar(20, 3, 3.7, '#c9cccd', 'stripe'), 20], trolley: [railcar(21, 2.65, 3.6, '#ffffff', 'full', '#dfe0dc'), 21], coach: [railcar(25.5, 3.1, 4.7, '#b4b8ba', 'stripe'), 25.5],
   loco: [(() => { const b = new B(); b.box(0, 0.4, 0, 2.7, 1, 17.5, dark); b.box(0, 1.3, 0.8, 3.05, 3.1, 16, '#b9b6c2', { tint: 0.55 }); b.box(0, 1.3, -8.2, 3.05, 2.4, 2.4, '#80276C', { tint: 0.6, tz: 0.5, dz: 0.5 }); b.box(0, 3, -7.2, 2.8, 0.9, 1.2, glass); b.box(0, 4.4, 2, 1.8, 0.4, 8, '#6f6f73'); for (const s of [-0.9, 0.9]) b.box(s, 1.6, -9.4, 0.4, 0.3, 0.2, '#fff', { glow: 2 }); return b; })(), 18.5],
   ...Object.fromEntries(FLEX.modules.map(([k, l]) => [k, [flexity(k), l]])),
+  mp40: [mp40(), 21.5], bilevel: [bilevel(false), 25.9], bilevelcab: [bilevel(true), 25.9], updmu: [updmu(false), 26], updmucab: [updmu(true), 26],
   bus: [bus(12.2, false, 1), 12.2], artic: [bus(18.3, true, 1), 18.3], shuttle: [bus(8, false, 0.9), 8], ferry: [ferry(), 30],
   narrow: [airliner(39, 35, 1.95, 2), 39], wide: [airliner(64, 60, 3, 2), 64], quad: [airliner(71, 66, 3.1, 4, { hump: true }), 71], regional: [airliner(32, 27, 1.4, 2, { tTail: true }), 32], prop: [airliner(22, 27, 1.2, 2, { tProp: true }), 22], bizjet: [airliner(20, 19, 1.05, 2, { tTail: true }), 20], ga: [ga(), 9], heli: [heli(), 13],
   container: [container(), 100], tanker: [tanker(), 100], cruise: [cruise(), 100], tug: [tug(), 28], sail: [sail(), 14], boat: [boat(), 20], fishing: [fishing(), 24],

@@ -1,0 +1,13 @@
+/** Which train runs a route (city.json transit[].consists) and the cars it is made up of, front to back. */
+export function consistOf(route: string, consists?: [string, string, number][]): { model: string; cars: number } | undefined {
+  for (const [re, model, cars] of consists ?? []) if (new RegExp(re).test(route)) return { model, cars };
+  return undefined;
+}
+/** [model, turned round] for each car: a GO train is a locomotive, BiLevel coaches and a cab car at the far end, facing
+ *  out; UP Express has a cab at each end. Any other model is that many of itself. */
+export function trainOf(model: string, cars: number): [string, boolean][] {
+  const mid = (k: string): [string, boolean][] => Array.from({ length: Math.max(0, cars - 2) }, () => [k, false]);
+  if (model === 'gotrain') return [['mp40', false], ...mid('bilevel'), ['bilevelcab', true]];
+  if (model === 'updmu') return [['updmucab', false], ...mid('updmu'), ['updmucab', true]];
+  return Array.from({ length: cars }, () => [model, false]);
+}

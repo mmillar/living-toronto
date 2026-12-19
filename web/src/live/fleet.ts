@@ -5,6 +5,7 @@ import { U } from '../engine/env.ts';
 import type { Engine } from '../engine/engine.ts';
 import { Batch, FLEX, MODELS } from './models.ts';
 import { Replay, TrackNet, type TracksFile } from './rails.ts';
+import { consistOf, trainOf } from './consists.ts';
 import { CITY, type Rails } from '../../../shared/city.ts';
 import { COMMON_FRAG, COMMON_VERT } from '../engine/env.ts';
 
@@ -16,6 +17,8 @@ export interface Track { e: Entity; kind: EntityKind; x: number; y: number; z: n
 const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
 /** Feeds whose streetcars run on their rails, replayed behind the present (city.json transit[].rails). */
 const RAILS = new Map<string, Rails>((CITY.transit ?? []).filter((f) => f.rails).map((f) => ['transit-' + f.id, f.rails!]));
+/** Feeds that say which train runs each route (city.json transit[].consists). */
+const CONSISTS = new Map((CITY.transit ?? []).filter((f) => f.consists).map((f) => ['transit-' + f.id, f.consists!]));
 
 const ICAO_W = /^(B76|B77|B78|A33|A34|A35|A30|A31[0]|MD11|DC10|B74|A38|IL96)/, ICAO_R = /^(E1[0-9]|E7|E9[0]|CRJ|E45|E135|E145|E170|E75)/, ICAO_P = /^(DH8|AT[4-7]|DHC|SF34|C402|TECN|P212|PC12|C208|B190|BE[129]|SW4|JS|E120)/, ICAO_B = /^(GL|CL[36]|C25|C5[0-9]|C6[0-9]|C7[0-9]|LJ|F2T|F9|FA|E5|H25|G[A1-9]|GA|ASTR|BE40|HDJT|PRM|PC24|SF50|EA50)/;
 export function aircraftModel(type = '', cat = ''): string { if (/^B74|A38|A34/.test(type)) return 'quad'; if (ICAO_W.test(type) || cat === 'A5') return 'wide'; if (ICAO_R.test(type)) return 'regional'; if (ICAO_P.test(type)) return 'prop'; if (ICAO_B.test(type)) return 'bizjet'; if (cat === 'A7' || /^(H60|EC|AS3|B40|B06|R44|R22|S76|A109|A139|B429)/.test(type)) return 'heli'; if (cat === 'A1' || /^(C1|P28|SR2|DA|BE3|M20|PA|C82)/.test(type)) return 'ga'; return cat === 'A2' ? 'bizjet' : 'narrow'; }
@@ -83,7 +86,7 @@ export class Fleet {
   }
   private style(t: Track) {
     const e = t.e, p = e.props, cs = String(p.callsign ?? ''); let c = String(p.color ?? '');
-    switch (e.kind) { case 'subway': t.model = 'subway'; break; case 'lightrail': { const m = RAILS.get(e.source)?.model; t.model = m === 'flexity' ? 'flexA' : m && MODELS[m] ? m : 'trolley'; break; } case 'commuter': t.model = 'coach'; c ||= '#80276C'; break; case 'amtrak': t.model = 'coach'; c ||= '#1c5c8c'; break; case 'bus': t.model = 'bus'; c ||= '#FFC72C'; break; case 'silverline': t.model = 'artic'; c = '#8a959c'; break; case 'shuttle': t.model = 'shuttle'; c ||= '#b5653a'; break; case 'ferry': t.model = 'ferry'; c = '#2f86a6'; break; case 'helicopter': t.model = 'heli'; c ||= '#c25b3a'; break; case 'aircraft': t.model = aircraftModel(String(p.type ?? ''), String(p.category ?? '')); c = AIRLINE.find(([r]) => r.test(cs))?.[1] ?? c; c ||= '#7d8a94'; break;
+    switch (e.kind) { case 'subway': t.model = 'subway'; break; case 'lightrail': { const m = RAILS.get(e.source)?.model; t.model = m === 'flexity' ? 'flexA' : m && MODELS[m] ? m : 'trolley'; break; } case 'commuter': { const cs = consistOf(String(p.route ?? ''), CONSISTS.get(e.source)); t.model = cs ? trainOf(cs.model, cs.cars)[0][0] : 'coach'; c ||= '#80276C'; break; } case 'amtrak': t.model = 'coach'; c ||= '#1c5c8c'; break; case 'bus': t.model = 'bus'; c ||= '#FFC72C'; break; case 'silverline': t.model = 'artic'; c = '#8a959c'; break; case 'shuttle': t.model = 'shuttle'; c ||= '#b5653a'; break; case 'ferry': t.model = 'ferry'; c = '#2f86a6'; break; case 'helicopter': t.model = 'heli'; c ||= '#c25b3a'; break; case 'aircraft': t.model = aircraftModel(String(p.type ?? ''), String(p.category ?? '')); c = AIRLINE.find(([r]) => r.test(cs))?.[1] ?? c; c ||= '#7d8a94'; break;
       case 'vessel': t.model = ({ cargo: 'container', container: 'container', tanker: 'tanker', tug: 'tug', pilot: 'boat', passenger: 'ferry', ferry: 'ferry', cruise: 'cruise', sailing: 'sail', fishing: 'fishing', research: 'fishing' } as any)[String(p.class)] ?? 'boat'; c ||= ({ cargo: '#3a5a7a', container: '#3a5a7a', tanker: '#9a4a38', tug: '#c98a2b', cruise: '#2f6da8', sailing: '#e8dcc0', fishing: '#3d7d78' } as any)[String(p.class)] ?? '#56707f'; break; }
     if (c) t.color.set(c);
   }
@@ -130,6 +133,12 @@ export class Fleet {
     if (t.model === 'flexA') { // five modules of their own lengths, the car's middle at the reported place, each module on the curve
       const p = t.path!, o = this.o; let from = -FLEX.len / 2;
       for (const [k, l] of FLEX.modules) { const s = t.s - t.sgn * (from + l / 2) * sc; from += l; p.at(s, o); let { x, y, z } = o; const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; if (y === -1) y = this.en.city.height(x, z) + 0.25; this.E.set(0, Math.atan2(-o.tx * t.sgn, -o.tz * t.sgn), 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(k, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
+      return;
+    }
+    const cs = t.kind === 'commuter' ? consistOf(String(t.e.props.route ?? ''), CONSISTS.get(t.e.source)) : undefined;
+    if (cs) { // the train as it is made up, front to back; far out, its first cars and the last
+      const all = trainOf(cs.model, cs.cars), cars = sc > 3 && all.length > 4 ? [...all.slice(0, 3), all[all.length - 1]] : all, p = t.path!, o = this.o; let from = 0;
+      for (const [k, rev] of cars) { const l = MODELS[k].len, s = t.s - t.sgn * (from + l / 2) * sc; from += l + 0.6; p.at(s, o); let { x, y, z } = o; const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; if (y === -1) y = this.en.city.height(x, z) + 0.25; this.E.set(0, Math.atan2(-o.tx * t.sgn, -o.tz * t.sgn) + (rev ? Math.PI : 0), 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(k, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
       return;
     }
     const p = t.path!, o = this.o, rawCars = Number(t.e.props.cars) || 1, cars = t.kind === 'subway' ? Math.max(rawCars, t.e.props.route === 'Blue' || t.e.props.route === 'Red' || t.e.props.route === 'Orange' ? 6 : 1) : t.kind === 'lightrail' ? Math.min(2, Math.max(1, rawCars)) : 6, shown = sc > 3 ? Math.min(cars, t.kind === 'lightrail' ? 2 : 4) : cars, M = t.kind === 'commuter' || t.kind === 'amtrak' ? 'coach' : t.model, step = (MODELS[M].len + 0.8) * sc;
