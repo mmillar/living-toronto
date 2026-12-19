@@ -11,7 +11,7 @@ const heading = (h?: number) => (h == null ? undefined : 'heading ' + COMPASS[Ma
 const ago = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 90 ? `${s} s` : `${Math.round(s / 60)} min`; };
 
 /** Everything known about a moving thing, as short lines: nothing is shown that is not known. */
-export function legendRows(e: Entity, x: { now: number; kind?: string; model?: string; delayS?: number; note?: string }): { title: string; rows: string[]; foot?: string } {
+export function legendRows(e: Entity, x: { now: number; kind?: string; model?: string; delayS?: number; note?: string; /** seconds an aircraft has carried on past its last report */ coastS?: number }): { title: string; rows: string[]; foot?: string } {
   const p = e.props as Record<string, any>, rows: (string | undefined | false)[] = [], seen = e.basis === 'scheduled' ? undefined : join([`Seen ${ago(x.now - e.t)} ago`, x.delayS ? `shown ${x.delayS} s behind` : undefined]);
   let title = e.label;
   if (e.kind === 'aircraft' || e.kind === 'helicopter') {
@@ -27,7 +27,7 @@ export function legendRows(e: Entity, x: { now: number; kind?: string; model?: s
       join([p.status ? cap(String(p.status)) : undefined, e.speed != null ? speed(e.speed) : undefined, heading(e.heading)]),
       join([p.occupancy ? cap(String(p.occupancy)) : undefined, x.model && MODEL_NAMES[x.model] ? `Drawn as ${MODEL_NAMES[x.model]}` : undefined]));
   }
-  rows.push(seen);
+  rows.push(x.coastS != null && x.coastS > 5 ? `No report for ${Math.round(x.coastS)} s: carrying on along its course` : seen);
   return { title, rows: rows.filter((r): r is string => !!r), foot: e.basis === 'scheduled' ? x.note : undefined };
 }
 

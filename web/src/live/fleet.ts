@@ -10,10 +10,11 @@ import { CITY, type Rails } from '../../../shared/city.ts';
 import { COMMON_FRAG, COMMON_VERT } from '../engine/env.ts';
 
 import { Path } from './path.ts';
+import { Flight, FLIGHT_DELAY_MS } from './flight.ts';
 export { Path };
 export interface RailRoute { color: string; name: string; type: string; lines: Path[] }
 /** Rendered state of one moving thing. Displayed position chases observed fixes; it never invents new ones. */
-export interface Track { e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
+export interface Track { /** aircraft: banked into its turn; ms past its last report, carried on along its course */ bank?: number; coast?: number; e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
 const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
 /** Feeds whose streetcars run on their rails, replayed behind the present (city.json transit[].rails). */
 const RAILS = new Map<string, Rails>((CITY.transit ?? []).filter((f) => f.rails).map((f) => ['transit-' + f.id, f.rails!]));
@@ -29,7 +30,7 @@ export const skyY = (alt: number) => (alt < 250 ? alt : 250 + (alt - 250) * 0.22
 const AIRLINE: [RegExp, string][] = [[/^JBU/, '#1b4f9c'], [/^DAL|^EDV/, '#a3132f'], [/^AAL|^RPA|^ENY|^JIA|^PDT/, '#2f66a8'], [/^UAL/, '#12418c'], [/^SWA/, '#e0a526'], [/^NKS/, '#e5c419'], [/^FFT/, '#2c7a4b'], [/^KAP/, '#2a6ca0'], [/^BAW/, '#1f3c7d'], [/^DLH/, '#1b2f5f'], [/^AFR/, '#2a3f8f'], [/^EIN/, '#1d8a6b'], [/^ICE/, '#173a72'], [/^UAE/, '#b4232c'], [/^QTR/, '#6b2140'], [/^THY/, '#b3202b'], [/^FDX/, '#5b2c86'], [/^UPS/, '#5c3b1e'], [/^ACA|^JZA/, '#b3202b'], [/^VIR/, '#a8182f'], [/^KLM/, '#2f9fd0'], [/^TAP/, '#2e8a4e'], [/^SAS/, '#23357a'], [/^IBE/, '#c8872a'], [/^HAL/, '#5b2a7a'], [/^ASA/, '#1d4f72']];
 
 export class Fleet {
-  tracks = new Map<string, Track>(); net: TrackNet | null = null; tracksFile: TracksFile | null = null; private replays = new Map<string, Replay>(); private dying = new Set<string>(); rail: Record<string, RailRoute> = {}; bus: Record<string, Path[]> = {}; group = new THREE.Group(); private batch = new Map<string, Batch>(); hidden = new Set<string>(); selected: string | null = null; hover: string | null = null; trails = true; xray = 0; playback = 1; lines: THREE.Group = new THREE.Group(); private dots: THREE.Points; private dotN = 0; private trailMesh: THREE.LineSegments; private wake: THREE.InstancedMesh; private wakeN = 0; visible: Track[] = []; show: (t: Track) => boolean = () => true; stationsY = new Map<string, number>();
+  tracks = new Map<string, Track>(); net: TrackNet | null = null; tracksFile: TracksFile | null = null; private replays = new Map<string, Replay>(); /** each aircraft's queue of reports, drawn FLIGHT_DELAY_MS behind */ private flights = new Map<string, Flight>(); private dying = new Set<string>(); rail: Record<string, RailRoute> = {}; bus: Record<string, Path[]> = {}; group = new THREE.Group(); private batch = new Map<string, Batch>(); hidden = new Set<string>(); selected: string | null = null; hover: string | null = null; trails = true; xray = 0; playback = 1; lines: THREE.Group = new THREE.Group(); private dots: THREE.Points; private dotN = 0; private trailMesh: THREE.LineSegments; private wake: THREE.InstancedMesh; private wakeN = 0; visible: Track[] = []; show: (t: Track) => boolean = () => true; stationsY = new Map<string, number>();
   private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private E = new THREE.Euler(0, 0, 0, 'YXZ'); private V = new THREE.Vector3(); private S = new THREE.Vector3(); private o = { x: 0, y: 0, z: 0, tx: 0, tz: 0, u: 0 };
   constructor(private en: Engine) {
     this.group.matrixAutoUpdate = false; en.scene.add(this.group); const N = 3000, g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['col', 4]] as const) { const a = new THREE.BufferAttribute(new Float32Array(N * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
@@ -47,6 +48,8 @@ export class Fleet {
   }
   /** Is this vehicle replayed on its rails? Only live, only light rail of a feed that asks for it. */
   private onRails(e: Entity, dur?: number) { return dur === undefined && this.playback === 1 && e.kind === 'lightrail' && RAILS.has(e.source); }
+  /** queue an aircraft's report (y: altitude in metres, -2 on the ground) */
+  private fly(e: Entity, x: number, z: number, y: number) { (this.flights.get(e.id) ?? this.flights.set(e.id, new Flight()).get(e.id)!).push({ t: e.t, x, z, y, hd: e.heading, v: e.speed, vr: Number(e.props.vr ?? 0) || 0 }); }
   private delayOf(e: Entity) { return (RAILS.get(e.source)?.delayS ?? 90) * 1000; }
   private fixOf(e: Entity, recorded = false) { return { t: e.t, x: toX(e.lon), z: toZ(e.lat), hd: e.heading, stopped: e.props.status === 'stopped', recorded }; }
   /** The minutes before the page opened, from the history recording, so streetcars replayed behind the present show at once. */
@@ -73,11 +76,11 @@ export class Fleet {
   }
   set(e: Entity, dur?: number) {
     if (!MOVING.has(e.kind)) return; const now = performance.now(), x = toX(e.lon), z = toZ(e.lat), air = e.kind === 'aircraft' || e.kind === 'helicopter'; let t = this.tracks.get(e.id); const ground = air && e.props.onGround === true, y = air ? (ground ? -2 : Math.max(0, e.alt ?? 0)) : -1;
-    if (!t) { t = { e, kind: e.kind, x, y: 0, z, hd: e.heading ?? 0, path: null, s: 0, s0: 0, s1: 0, x0: x, z0: z, y0: y, x1: x, z1: z, y1: y, t0: now, T: 1, sgn: 1, lastFix: e.t, gap: 8000, u: 0, vx: 0, vz: 0, vy: 0, seed: Math.random(), color: new THREE.Color(), model: '', born: now, trail: new Float32Array(0), tn: 0, ti: 0, tt: 0, fade: 0, speed: e.speed ?? 0, fixes: 1 }; this.tracks.set(e.id, t); this.style(t); if (this.onRails(e, dur)) { (this.replays.get(e.id) ?? this.replays.set(e.id, new Replay()).get(e.id)!).push(this.fixOf(e)); return; } this.snap(t, x, z); t.s = t.s0 = t.s1; if (air && y >= 0) t.y = skyY(y); return; }
+    if (!t) { t = { e, kind: e.kind, x, y: 0, z, hd: e.heading ?? 0, path: null, s: 0, s0: 0, s1: 0, x0: x, z0: z, y0: y, x1: x, z1: z, y1: y, t0: now, T: 1, sgn: 1, lastFix: e.t, gap: 8000, u: 0, vx: 0, vz: 0, vy: 0, seed: Math.random(), color: new THREE.Color(), model: '', born: now, trail: new Float32Array(0), tn: 0, ti: 0, tt: 0, fade: 0, speed: e.speed ?? 0, fixes: 1 }; this.tracks.set(e.id, t); this.style(t); if (this.onRails(e, dur)) { (this.replays.get(e.id) ?? this.replays.set(e.id, new Replay()).get(e.id)!).push(this.fixOf(e)); return; } this.snap(t, x, z); t.s = t.s0 = t.s1; if (air) { this.fly(e, x, z, y); if (y >= 0) t.y = skyY(y); } return; }
     t.e = e; this.style(t); t.speed = e.speed ?? t.speed;
     if (this.onRails(e, dur)) { this.dying.delete(e.id); (this.replays.get(e.id) ?? this.replays.set(e.id, new Replay()).get(e.id)!).push(this.fixOf(e)); t.lastFix = e.t; return; }
     if (e.t === t.lastFix && x === t.x1 && z === t.z1) return; const g = Math.max(800, e.t - t.lastFix); t.gap = t.gap * 0.6 + Math.min(g, 30000) * 0.4; t.lastFix = e.t; t.fixes++;
-    if (DR.has(e.kind)) { const v = e.speed ?? 0, h = ((e.heading ?? t.hd) * Math.PI) / 180; t.vx = Math.sin(h) * v; t.vz = -Math.cos(h) * v; t.vy = Number(e.props.vr ?? 0) || 0; t.x1 = x; t.z1 = z; t.y1 = y; t.t0 = now; t.T = dur ?? Math.min(2500, t.gap); t.x0 = t.x; t.z0 = t.z; t.y0 = t.y; return; }
+    if (DR.has(e.kind)) { if (air) this.fly(e, x, z, y); const v = e.speed ?? 0, h = ((e.heading ?? t.hd) * Math.PI) / 180; t.vx = Math.sin(h) * v; t.vz = -Math.cos(h) * v; t.vy = Number(e.props.vr ?? 0) || 0; t.x1 = x; t.z1 = z; t.y1 = y; t.t0 = now; t.T = dur ?? Math.min(2500, t.gap); t.x0 = t.x; t.z0 = t.z; t.y0 = t.y; return; }
     const ox = t.x, oz = t.z; t.x0 = ox; t.z0 = oz; t.x1 = x; t.z1 = z; t.t0 = now; t.T = dur ?? Math.min(22000, Math.max(3000, t.gap * 1.08)); const op = t.path; this.snap(t, x, z); if (t.path && t.path === op) { t.s0 = t.s; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 12) t.sgn = Math.sign(ds); } else if (t.path) { const [s, d] = t.path.project(ox, oz); t.s0 = d < 260 ? s : t.s1; t.s = t.s0; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 6) t.sgn = Math.sign(ds); }
     if (Math.hypot(x - ox, z - oz) > 4000) { t.x = t.x0 = x; t.z = t.z0 = z; }
   }
@@ -92,8 +95,8 @@ export class Fleet {
       case 'vessel': t.model = ({ cargo: 'container', container: 'container', tanker: 'tanker', tug: 'tug', pilot: 'boat', passenger: 'ferry', ferry: 'ferry', cruise: 'cruise', sailing: 'sail', fishing: 'fishing', research: 'fishing' } as any)[String(p.class)] ?? 'boat'; { const m = CITY.ships?.[String(p.class)]; if (m && MODELS[m]) t.model = m; } c ||= ({ cargo: '#3a5a7a', container: '#3a5a7a', tanker: '#9a4a38', tug: '#c98a2b', cruise: '#2f6da8', sailing: '#e8dcc0', fishing: '#3d7d78' } as any)[String(p.class)] ?? '#56707f'; break; }
     if (c) t.color.set(c);
   }
-  drop(id: string) { if (this.replays.has(id) && this.playback === 1) { this.dying.add(id); return; } this.tracks.delete(id); this.replays.delete(id); if (this.selected === id) this.selected = null; }
-  clear() { this.tracks.clear(); this.replays.clear(); this.dying.clear(); }
+  drop(id: string) { if (this.replays.has(id) && this.playback === 1) { this.dying.add(id); return; } this.tracks.delete(id); this.replays.delete(id); this.flights.delete(id); if (this.selected === id) this.selected = null; }
+  clear() { this.tracks.clear(); this.replays.clear(); this.flights.clear(); this.dying.clear(); }
   pos(id: string): THREE.Vector3 | null { const t = this.tracks.get(id); return t ? new THREE.Vector3(t.x, t.y, t.z) : null; }
   private b(k: string, ghost: boolean) { const key = k + (ghost ? '!' : ''); let b = this.batch.get(key); if (!b) this.batch.set(key, (b = new Batch(MODELS[k].geo, ghost, this.group, (o) => this.en.casters.push(o)))); return b; }
   /** visual exaggeration so miniatures stay legible as the view widens */
@@ -113,7 +116,12 @@ export class Fleet {
         t.t0 = now - 1; t.T = 1;
       }
       const k = Math.min(1, (now - t.t0) / t.T), px = t.x, pz = t.z; let pitch = 0, bank = 0;
-      if (DR.has(t.kind)) {
+      const fl = this.playback === 1 ? this.flights.get(t.e.id) : undefined, p = fl?.at(srv - FLIGHT_DELAY_MS);
+      if (p) {   // an aircraft, from its queue of reports: smooth between them, on along its course past the last
+        const dh = ((((p.hd - t.hd) % 360) + 540) % 360) - 180; t.x = p.x; t.z = p.z; t.hd = p.hd; t.coast = p.coast;
+        t.bank = (t.bank ?? 0) + (Math.max(-0.4, Math.min(0.4, (dh / Math.max(dt, 1e-3)) * 0.13)) - (t.bank ?? 0)) * (1 - Math.exp(-dt * 3)); bank = t.bank;
+        const g = Math.max(0, city.height(t.x, t.z)), ty = p.y === -2 ? g + 0.1 : Math.max(g + 0.1, skyY(p.y)); t.y += (ty - t.y) * (1 - Math.exp(-dt * 2.5)); pitch = p.y === -2 ? 0 : Math.max(-0.12, Math.min(0.25, p.vy * 0.016)); if (p.y === -2) bank = 0;
+      } else if (DR.has(t.kind)) {
         const age = Math.min(25, Math.max(0, (this.playback !== 1 ? 0 : (srv - t.lastFix) / 1000))), tx = t.x1 + t.vx * age, tz = t.z1 + t.vz * age, e = 1 - Math.exp(-dt * (this.playback !== 1 ? 5 : 1.6)); if (Math.hypot(tx - t.x, tz - t.z) > 6000) { t.x = tx; t.z = tz; } if (this.playback !== 1) { t.x = t.x0 + (t.x1 - t.x0) * k; t.z = t.z0 + (t.z1 - t.z0) * k; } else { t.x += t.vx * dt; t.z += t.vz * dt; t.x += (tx - t.x) * e; t.z += (tz - t.z) * e; }
         const hd = t.e.heading ?? t.hd, dh = ((((hd - t.hd) % 360) + 540) % 360) - 180; t.hd += dh * (1 - Math.exp(-dt * 2)); bank = Math.max(-0.4, Math.min(0.4, dh * 0.03));
         if (t.kind === 'vessel') t.y = waterY(tide, city.height(t.x, t.z)) + Math.sin(now * 0.001 + t.seed * 9) * 0.12; else { const alt = t.y1 === -2 ? -2 : t.y1 + t.vy * age, g = Math.max(0, city.height(t.x, t.z)), ty = alt === -2 ? g + 0.1 : Math.max(g + 0.1, skyY(alt)); t.y += (ty - t.y) * (1 - Math.exp(-dt * 1.2)); pitch = alt === -2 ? 0 : Math.max(-0.12, Math.min(0.25, t.vy * 0.016)); if (alt === -2) bank = 0; }

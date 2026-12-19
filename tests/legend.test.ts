@@ -17,6 +17,11 @@ describe('the floating legend', () => {
     expect(r.title).toBe('Air Canada 123');
     expect(r.rows).toEqual(['Airbus A220-300', 'YUL → YYZ', `${altitude(900)}, descending`, `${airSpeed(80)} · heading north-east`, 'Landing runway 06L', 'Seen 12 s ago']);
   });
+  it('says an aircraft is shown ten seconds behind, and when it is carrying on without new reports', () => {
+    const a = e({ kind: 'aircraft', label: 'Air Canada 123', alt: 900, speed: 80, heading: 60, props: {} });
+    expect(legendRows(a, { now: T, delayS: 10 }).rows.at(-1)).toBe('Seen 12 s ago · shown 10 s behind');
+    expect(legendRows(a, { now: T, delayS: 10, coastS: 25 }).rows.at(-1)).toBe('No report for 25 s: carrying on along its course');
+  });
   it('says only what it knows of a private aircraft', () => {
     const r = legendRows(e({ kind: 'aircraft', label: 'Cessna 172', alt: undefined, speed: undefined, props: {} }), { now: T });
     expect(r.title).toBe('Cessna 172'); expect(r.rows).toEqual(['Seen 12 s ago']);

@@ -14,6 +14,7 @@ import type { Clock } from './clock.ts';
 import type { Pose } from '../engine/camera.ts';
 import { DisplayOptions } from './options.ts';
 import { attributionEl } from './attribution.ts';
+import { FLIGHT_DELAY_MS } from '../live/flight.ts';
 import { CITY, ENGINE } from '../../../shared/city.ts';
 import { recordOf, type BuildingRecord, type RecordsMeta } from '../live/records.ts';
 import type { PastMaps } from '../live/pastmaps.ts';
@@ -89,7 +90,7 @@ export class App {
     const id = this.en.rig.follow && this.sel?.t === 'entity' ? this.sel.id : null, t = id ? this.fleet.tracks.get(id) : undefined;
     if (!id || !t || !this.clock.isLive || !this.fleet.show(t)) { this.floating.update(null, null, this.en.rig.cam, 0, 0); return; }
     const e = this.live.entities.get(id) ?? t.e, feed = (CITY.transit ?? []).find((f) => e.source === 'transit-' + f.id || e.source === 'schedule-' + f.id);
-    const rows = legendRows(e, { now: Date.now() + this.live.skew, kind: kindName(e.kind), model: t.model, delayS: e.kind === 'lightrail' && feed?.rails ? feed.rails.delayS ?? 90 : undefined, note: feed?.note });
+    const rows = legendRows(e, { now: Date.now() + this.live.skew, kind: kindName(e.kind), model: t.model, delayS: e.kind === 'lightrail' && feed?.rails ? feed.rails.delayS ?? 90 : e.kind === 'aircraft' || e.kind === 'helicopter' ? FLIGHT_DELAY_MS / 1000 : undefined, note: feed?.note, coastS: t.coast != null ? t.coast / 1000 : undefined });
     this.floating.update(rows, this.fleet.pos(id), this.en.rig.cam, this.en.canvas.clientWidth, this.en.canvas.clientHeight, 18 + Math.min(60, (this.fleet.scaleOf(t, this.en.mpp) * 12) / Math.max(0.05, this.en.mpp)));
   }
   tick(now: number) { this.legendFor(); if (now - this.panelT > 900) { this.panelT = now; this.refreshPanel(false); } if (this.ambient && now > this.cineHold && now > this.cineNext) this.cinematic(now); }

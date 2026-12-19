@@ -55,6 +55,11 @@ and Seattle are unchanged unless noted.
 - **Aircraft.** Following one starts at its height rather than at the ground under it, and comes close enough to see
   it. The camera's limits were Boston's, hard-coded. They are now the city's own, and widen to 100 km while
   following, so planes on approach far outside the map can be followed.
+- **Smooth aircraft** (all cities). Each aircraft keeps a queue of its last eight reports and is drawn 10 s behind the
+  present, between two real reports, on a curve that leaves each on its own heading and speed: it turns gradually
+  instead of jerking toward each new report, and climbs and descends the same way. If the feed stalls or drops, it
+  carries on along its course at its speed and climb, any turn easing out, until its last report expires (60 s); the
+  floating legend then says "No report for … s: carrying on along its course".
 
 ## Buildings and landmarks
 
@@ -124,7 +129,7 @@ and Seattle are unchanged unless noted.
 ## Reviews and tests
 
 Every change was built test-first and checked in a real browser. Three whole-branch reviews found 16 serious
-issues, all of them fixed. Tests: 150 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
+issues, all of them fixed. Tests: 162 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
 trees).
 
 ## Known and left for later
