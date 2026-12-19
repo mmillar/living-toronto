@@ -135,7 +135,8 @@
         "wire": true,
         "delayS": 90,
         "vehicles": "^4[4-6]\\d\\d$"
-      }
+      },
+      "trips": "https://bustime.ttc.ca/gtfsrt/trips"
     },
     {
       "id": "go",
@@ -157,7 +158,8 @@
           "gotrain",
           12
         ]
-      ]
+      ],
+      "trips": "https://api.openmetrolinx.com/OpenDataAPI/api/V1/Gtfs/Feed/TripUpdates"
     }
   ]
 }
