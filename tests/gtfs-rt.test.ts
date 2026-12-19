@@ -73,3 +73,12 @@ describe('lasting route ids and secret keys', () => {
   it('drops a timetable version from a route id', () => { expect([routeKey('11260127-LW'), routeKey('UP'), routeKey('504'), routeKey('2024-X')]).toEqual(['LW', 'UP', '504', '2024-X']); });
   it('never repeats a key in an error', () => { expect(scrubKeys('HTTP 403 for https://a.org/v?key=abc123&x=1 (key=zz9)')).toBe('HTTP 403 for https://a.org/v?key=…&x=1 (key=…)'); });
 });
+
+import { stopsMatch } from '../server/src/adapters/transit/_gtfs.ts';
+describe("a feed whose stop ids are not the timetable's", () => {
+  const S = { a: { name: 'A', lat: 43.65, lon: -79.38 }, b: { name: 'B', lat: 43.80, lon: -79.60 } };
+  const v = (stop: string) => ({ lat: 43.6501, lon: -79.3801, stop });
+  it('is trusted when most vehicles are near the stop their id names', () => { expect(stopsMatch(Array(30).fill(v('a')), S)).toBe(true); });
+  it('is not trusted when most are kilometres away', () => { expect(stopsMatch([...Array(25).fill(v('b')), ...Array(5).fill(v('a'))], S)).toBe(false); });
+  it('is given the benefit of the doubt with too few vehicles to judge', () => { expect(stopsMatch([v('b')], S)).toBe(true); });
+});

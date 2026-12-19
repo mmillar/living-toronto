@@ -1,7 +1,7 @@
 import { defineAdapter } from '../../core/adapter.ts';
 import { inBounds, type Entity, type EntityKind } from '../../../../shared/model.ts';
 import { CITY, type Rails } from '../../../../shared/city.ts';
-import { gtfsNames, routeKey, statusName, tripEnds, vehiclePositions, type GtfsRoute } from './_gtfs.ts';
+import { gtfsNames, nearStopName, routeKey, statusName, stopsMatch, tripEnds, vehiclePositions, type GtfsRoute, type StopPlace } from './_gtfs.ts';
 
 /**
  * Buses, trains and trams from any agency that publishes GTFS-realtime vehicle positions. A city lists its agencies in
@@ -32,7 +32,7 @@ export function vehicleKind(type: number | undefined, label: string | undefined,
 export const withKey = (url: string, key: string) => url + (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key);
 
 export default (CITY.transit ?? []).map((f) => {
-  const id = 'transit-' + f.id; const ends = { at: 0, m: {} as Record<string, string> }; let routes: { at: number; r: Record<string, GtfsRoute>; heads: Record<string, string>; stops: Record<string, string> } | undefined;
+  const id = 'transit-' + f.id; const ends = { at: 0, m: {} as Record<string, string> }; let routes: { at: number; r: Record<string, GtfsRoute>; heads: Record<string, string>; stops: Record<string, StopPlace> } | undefined;
   return defineAdapter({
     id,
     requires: f.key ? [f.key] : undefined,
@@ -48,6 +48,8 @@ export default (CITY.transit ?? []).map((f) => {
       }
       // where each live trip ends, from the trip-updates feed (live trip ids need not match the timetable's), once a minute
       if (f.trips && now - ends.at > 60e3) { ends.at = now; ends.m = await ctx.buffer(f.key ? withKey(f.trips, ctx.secret(f.key) ?? '') : f.trips, { timeoutMs: 12e3 }).then(tripEnds).catch(() => ends.m); }
+      // names come from stop ids only if the feed's ids are the timetable's (the TTC's are not)
+      const trusted = !!routes && stopsMatch(d.vehicles, routes.stops);
       const out: Entity[] = [];
       for (const v of d.vehicles) {
         if (!v.id || !inBounds(v.lat, v.lon, 0.05)) continue;
@@ -58,7 +60,7 @@ export default (CITY.transit ?? []).map((f) => {
           id: `${id}:${v.id}`, kind, source: id, basis: 'observed', label: rail ? name || f.name : short ? `${short}` : f.name,
           lat: v.lat, lon: v.lon, heading: v.bearing, speed: v.speed, t, expires: now + 90e3,
           props: {
-            route: rail ? routeKey(v.route ?? '') : short || v.route, routeName: name || undefined, agency: f.name, vehicle: v.label ?? v.id, color: r?.color, trip: v.trip, to: v.trip ? routes?.heads[v.trip] ?? (ends.m[v.trip] ? routes?.stops[ends.m[v.trip]] : undefined) : undefined, next: v.stop ? routes?.stops[v.stop] : undefined,
+            route: rail ? routeKey(v.route ?? '') : short || v.route, routeName: name || undefined, agency: f.name, vehicle: v.label ?? v.id, color: r?.color, trip: v.trip, to: v.trip ? routes?.heads[v.trip] ?? (trusted && ends.m[v.trip] ? routes?.stops[ends.m[v.trip]]?.name : undefined) : undefined, next: trusted && v.stop ? nearStopName(v, routes?.stops[v.stop]) : undefined,
             status: statusName(v.status), stop: v.stop,
             occupancy: v.occupancy == null ? undefined : OCC[v.occupancy]?.toLowerCase().replace(/_/g, ' '),
           },

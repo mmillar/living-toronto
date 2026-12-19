@@ -75,9 +75,9 @@ export function stopNames(stopsTxt: string): Record<string, string> {
   const out: Record<string, string> = {}; for (const r of csv(stopsTxt)) if (r.stop_name) out[r.stop_id] = r.stop_name; return out;
 }
 /** Route names, trip destinations and stop names from one GTFS zip. */
-export function gtfsNames(zip: Buffer): { routes: Record<string, GtfsRoute>; heads: Record<string, string>; stops: Record<string, string> } {
+export function gtfsNames(zip: Buffer): { routes: Record<string, GtfsRoute>; heads: Record<string, string>; stops: Record<string, StopPlace> } {
   const f = unzip(zip, ['trips.txt', 'stops.txt']);
-  return { routes: gtfsRoutes(zip), heads: headsigns(f['trips.txt'] ?? ''), stops: stopNames(f['stops.txt'] ?? '') };
+  return { routes: gtfsRoutes(zip), heads: headsigns(f['trips.txt'] ?? ''), stops: stopPlaces(f['stops.txt'] ?? '') };
 }
 
 /** GTFS-realtime TripUpdates: the stop each live trip ends at (its highest stop_sequence), by trip_id. */
@@ -96,3 +96,18 @@ export function tripEnds(buf: Buffer): Record<string, string> {
 /** A route id without the timetable version some agencies put in front of it ("11260127-LW" → "LW"), so lines and
  *  vehicles keep matching after the timetable is republished. */
 export const routeKey = (id: string) => id.replace(/^\d{6,}-/, '');
+
+export interface StopPlace { name: string; lat: number; lon: number }
+/** Stops (stops.txt) with where they are, by stop_id. */
+export function stopPlaces(stopsTxt: string): Record<string, StopPlace> {
+  const out: Record<string, StopPlace> = {}; for (const r of csv(stopsTxt)) if (r.stop_name) out[r.stop_id] = { name: r.stop_name, lat: +r.stop_lat, lon: +r.stop_lon }; return out;
+}
+const near = (v: { lat: number; lon: number }, s: StopPlace, m = 1500) => Math.hypot((s.lat - v.lat) * 111e3, (s.lon - v.lon) * 111e3 * Math.cos((v.lat * Math.PI) / 180)) < m;
+/** Do a feed's stop ids name the timetable's stops? Some agencies number them differently live (the TTC): then most
+ *  vehicles are kilometres from the stop their id names, and no name may be taken from them. */
+export function stopsMatch(vs: { lat: number; lon: number; stop?: string }[], stops: Record<string, StopPlace>): boolean {
+  const w = vs.filter((v) => v.stop); if (w.length < 20) return true;
+  return w.filter((v) => stops[v.stop!] && near(v, stops[v.stop!])).length >= 0.5 * w.length;
+}
+/** a stop's name, only if the vehicle is near it */
+export const nearStopName = (v: { lat: number; lon: number }, s?: StopPlace) => (s && near(v, s) ? s.name : undefined);
