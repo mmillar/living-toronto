@@ -37,7 +37,7 @@ function railcar(l: number, w: number, h: number, body: string, band: 'full' | '
  *  `end`: a cab at the front with headlamps and the destination sign, or at the back with tail lamps. */
 export const FLEX = { len: 6.04, modules: 5 };
 function flexity(end: 'front' | 'rear' | 'none', pan = false) {
-  const b = new B(), L = FLEX.len, W = 2.54, red = '#c8201b', z0 = end === 'front' ? -0.5 : end === 'rear' ? 0.5 : 0, l = end === 'none' ? L - 0.1 : L - 1.1;
+  const b = new B(), L = FLEX.len, W = 2.54, red = '#c8201b', z0 = end === 'front' ? 0.5 : end === 'rear' ? -0.5 : 0, l = end === 'none' ? L - 0.1 : L - 1.1;
   b.box(0, 0.22, z0, W * 0.86, 0.45, l, '#3a3c3f');                                  // skirt
   b.box(0, 0.62, z0, W, 0.68, l, red).box(0, 1.3, z0, W + 0.02, 0.18, l, white);      // lower body, white band
   b.box(0, 1.48, z0, W + 0.04, 1.42, l, glass, { glow: 1 }).box(0, 2.9, z0, W, 0.45, l, red); // windows, upper body

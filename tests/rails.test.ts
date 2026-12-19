@@ -87,6 +87,14 @@ describe('Replay', () => {
     const r = new Replay(); r.push(fix(10000, 80, 2, EAST)); r.push(fix(0, 0, 2, EAST)); r.push(fix(10000, 80, 2, EAST));
     expect(r.fixes.map((f) => f.t)).toEqual([0, 10000]);
   });
+  it('takes the time a report was made over the time a recording saw the same place', () => {
+    const r = new Replay(); r.push({ ...fix(110000, 0, 2, EAST), recorded: true }); r.push(fix(100000, 0, 2, EAST)); r.push(fix(130000, 40, 2, EAST));
+    expect(r.fixes.map((f) => f.t)).toEqual([100000, 130000]);
+  });
+  it('keeps two real reports from the same place: the car was waiting', () => {
+    const r = new Replay(); r.push(fix(100000, 0, 2, EAST, true)); r.push(fix(125000, 0, 2, EAST, true));
+    expect(r.fixes.map((f) => f.t)).toEqual([100000, 125000]);
+  });
   it('holds and then jumps where the track offers no way between two reports', () => {
     const r = new Replay(); r.push(fix(0, 30, 2, EAST)); r.push(fix(10000, 50, -40, NORTH));
     expect(pos(r, 5000).x).toBeCloseTo(30, 1); expect(pos(r, 5000).z).toBeCloseTo(2, 1);

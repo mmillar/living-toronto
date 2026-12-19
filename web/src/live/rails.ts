@@ -8,7 +8,7 @@ import { Path } from './path.ts';
 export interface TracksFile { v: 1; nodes: [number, number][]; /** [a, b, oneway (1 a→b, -1 b→a, 0 both), tunnel, x0, z0, x1, z1, …] */ edges: number[][] }
 /** A place on the network: `s` metres from the edge's node a, travelling a→b when `fwd`. */
 export interface Snap { edge: number; s: number; fwd: boolean; d: number }
-export interface Fix { t: number; x: number; z: number; hd?: number; stopped: boolean }
+export interface Fix { t: number; x: number; z: number; hd?: number; stopped: boolean; /** from the history recording, timed when the server saw it rather than when it was made */ recorded?: boolean }
 type State = number; // edge * 2 + (fwd ? 0 : 1)
 
 /** Sharpest change of direction allowed from one edge to the next (cos 40°), as in the bake. */
@@ -118,6 +118,9 @@ export class Replay {
   fixes: Fix[] = []; private snaps = new Map<number, Snap | null>(); private segs = new Map<number, Path | null>();
   push(f: Fix) {
     if (this.fixes.some((g) => g.t === f.t)) return;
+    // the recording saw this report up to a poll later than it was made: keep the report's own time
+    const same = this.fixes.findIndex((g) => g.recorded !== f.recorded && Math.abs(g.t - f.t) < 30e3 && Math.hypot(g.x - f.x, g.z - f.z) < 0.5);
+    if (same >= 0) { if (f.recorded) return; const g = this.fixes.splice(same, 1)[0]; this.snaps.delete(g.t); this.segs.clear(); }
     let i = this.fixes.length; while (i > 0 && this.fixes[i - 1].t > f.t) i--;
     this.fixes.splice(i, 0, f);
     while (this.fixes.length > 12) { const g = this.fixes.shift()!; this.snaps.delete(g.t); this.segs.delete(g.t); }
