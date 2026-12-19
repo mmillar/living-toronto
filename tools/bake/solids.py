@@ -128,3 +128,32 @@ def level_profile(s, ground, level, z_start=None, z_end=None):
 def replaces(models, x, n):
     """does a hand-built model (x, n, radius) stand where a building centred at (x, n) is? Then the model replaces it."""
     return any(math.hypot(x - mx, n - mn) <= r for mx, mn, r in models)
+
+def _cap(ring, z, up):
+    t = earcut.triangulate_float64(np.asarray(ring, float), np.array([len(ring)], 'u4')).reshape(-1, 3)
+    A = np.asarray(ring)[t]; cr = (A[:, 1, 0] - A[:, 0, 0]) * (A[:, 2, 1] - A[:, 0, 1]) - (A[:, 1, 1] - A[:, 0, 1]) * (A[:, 2, 0] - A[:, 0, 0])
+    t = np.where(((cr < 0) == up)[:, None], t[:, ::-1], t); return t
+
+def loft(rings, zs):
+    """a closed solid through outlines (each counter-clockwise, all the same length) stacked at heights zs"""
+    k = len(rings[0]); V = np.vstack([np.column_stack([np.asarray(r, float), np.full(k, z)]) for r, z in zip(rings, zs)])
+    a = np.arange(k); j = (a + 1) % k; I = []
+    for r in range(len(rings) - 1): n = r * k; I.append(np.column_stack([n + a, n + j, n + k + a, n + j, n + k + j, n + k + a]).reshape(-1))
+    I.append(_cap(rings[0], zs[0], False).reshape(-1)); I.append((_cap(rings[-1], zs[-1], True) + (len(rings) - 1) * k).reshape(-1))
+    return V, np.concatenate(I)
+
+def lathe(profile, n=32, cx=0.0, cn=0.0):
+    """a closed solid of revolution about (cx, cn): profile [(radius, z)] from the bottom centre round to the top centre"""
+    ang = np.linspace(0, 2 * math.pi, n, endpoint=False); V, idx = [], []
+    for r, z in profile:
+        if r == 0: idx.append([len(V)]); V.append((cx, cn, z))
+        else: idx.append(list(range(len(V), len(V) + n))); V.extend((cx + r * math.cos(a), cn + r * math.sin(a), z) for a in ang)
+    I = []
+    for A, Bv in zip(idx, idx[1:]):
+        if len(A) == 1 and len(Bv) == 1: continue
+        for j in range(n):
+            j2 = (j + 1) % n
+            if len(A) == 1: I += [A[0], Bv[j2], Bv[j]]
+            elif len(Bv) == 1: I += [A[j], A[j2], Bv[0]]
+            else: I += [A[j], A[j2], Bv[j], A[j2], Bv[j2], Bv[j]]
+    return np.array(V, float), np.array(I, int)

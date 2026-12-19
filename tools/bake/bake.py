@@ -21,7 +21,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-from solids import hbyte, extrude, part_levels, parts_usable, part_solid, part_material, level_profile, LEVEL
+from solids import hbyte, extrude, part_levels, parts_usable, part_solid, part_material, level_profile, LEVEL, replaces
 
 GEO, OUT = sys.argv[1], sys.argv[2]
 # what only someone local knows, all optional: {"fresh": [names of dammed or fresh water], "dense": [area names], "landmarks": [[regex, style, tint]]}
@@ -450,6 +450,16 @@ PARTS = [(g, t) for g, t in L.get('part', [])] if PARTS_ON else []
 PART_PT = [g.representative_point() for g, _ in PARTS]
 PART_TREE = STRtree(PART_PT) if PARTS else None
 log('building parts', len(PARTS))
+# Hand-built landmarks: cities/<id>/bake/landmarks.py exports MODELS, each {name, lat, lon, radius, pieces(x, n, ground)}
+# returning [(vertices [x, n, z], triangles, style, tint)]. A model stands in for the buildings centred within its radius.
+LM_MODELS = []
+_lm = os.path.join(CITY_DIR, 'bake', 'landmarks.py')
+if os.path.exists(_lm):
+    import importlib.util
+    _spec = importlib.util.spec_from_file_location('city_landmarks', _lm); _mod = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_mod)
+    for m in _mod.MODELS: LM_MODELS.append((m, *(float(v) for v in fwd(m['lon'], m['lat']))))
+LM_XYR = [(x, n, m['radius']) for m, x, n in LM_MODELS]
+log('landmark models', len(LM_MODELS))
 def landmark(nm):
     for rx, sty, tint in LANDMARKS:
         if rx.search(nm or ''): return sty, tint
@@ -531,6 +541,7 @@ def building_tile(tx, ty):
     for k in ks:
         hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
         if BAREA[k] < 12: continue
+        if LM_XYR and replaces(LM_XYR, x, n): continue
         bld_geoms.append(g)
         osm_h, osm_fl, osm_nm, osm_ty = None, None, '', ''
         if OTREE is not None:
@@ -596,6 +607,14 @@ def building_tile(tx, ty):
                 v, t = extrude(ps, z0, z0 + h); B.add(v, z0, sty, r, t, z0 + h, ox, on, tint)
             emit_mid(p, z0, z0 + (h if sty else h * .9), sty, r, tint)
 
+    for m, mx, mn in LM_MODELS:
+        if (int(mx // TILE), int(mn // TILE)) != (tx, ty): continue
+        ground = float(height(np.array([mx]), np.array([mn]))[0]); top_all = ground
+        for v, t, sty_n, tint in m['pieces'](mx, mn, ground):
+            v = np.asarray(v, float); base, top = float(v[:, 2].min()), float(v[:, 2].max()); top_all = max(top_all, top)
+            for MM in (B, M): MM.add(v, base, STY[sty_n], 0.5, t, top, ox, on, tint)
+            tall.append((v, base, STY[sty_n], 0.5, t, top, 1e6, tint))
+        rec(mx - m['radius'], mn - m['radius'], mx + m['radius'], mn + m['radius'], ground, top_all, m['name'])
     out = None
     if B.n:
         nl = [''] * (len(names) + 1)

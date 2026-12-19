@@ -71,6 +71,21 @@ def test_model_replaces_only_buildings_centred_under_it():
     M = [(0.0, 0.0, 110.0), (1000.0, 0.0, 40.0)]
     assert S.replaces(M, 50, 50) and S.replaces(M, 1030, 0) and not S.replaces(M, 120, 0) and not S.replaces(M, 1000, 45)
 
+def closed(I):
+    """every edge of a closed surface is shared by exactly two triangles"""
+    from collections import Counter
+    t = np.asarray(I).reshape(-1, 3); e = Counter(tuple(sorted(p)) for a, b, c in t for p in ((a, b), (b, c), (c, a)))
+    return all(v == 2 for v in e.values())
+
+def test_lathe_is_closed_and_follows_its_profile():
+    V, I = S.lathe([(0, 0), (10, 0), (12, 5), (8, 9), (0, 9)], 24)
+    assert closed(I) and abs(V[:, 2].max() - 9) < 1e-9 and abs(np.hypot(V[:, 0], V[:, 1]).max() - 12) < 1e-6
+
+def test_loft_is_closed():
+    sq = lambda r: np.array([[-r, -r], [r, -r], [r, r], [-r, r]], float)
+    V, I = S.loft([sq(10), sq(8), sq(3)], [0, 50, 120])
+    assert closed(I) and abs(V[:, 2].max() - 120) < 1e-9 and abs(V[V[:, 2] > 119][:, 0].max() - 3) < 1e-9
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):
