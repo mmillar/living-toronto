@@ -1,7 +1,9 @@
 # Living Toronto: change log
 
 Living Toronto is built on [Living Boston](https://github.com/RealMithrandir/living-boston), from its `main` at `a0ba8ba`
-(13 December 2026). Everything below was added on the `toronto` branch on 18 and 19 December 2026.
+(13 December 2026), with thanks to Matt Grant, whose
+[Living Vancouver](https://github.com/mattsname/living-vancouver) code and ideas (the floating legend among them) were
+shared along the way. Everything below was added on the `toronto` branch on 18 and 19 December 2026.
 
 Live at **https://living-toronto.verto-health-clone.workers.dev** (a personal, non-commercial project).
 
@@ -110,7 +112,7 @@ and Seattle are unchanged unless noted.
 
 - **A credit line on the map at all times**, in every screenshot: OpenStreetMap, Overture, the City of Toronto (Open
   Government Licence – Toronto), the TTC, Metrolinx, adsb.fi and Open-Meteo, then "Built on Living Boston" and "Part of
-  Living World". It is also on the fallback page shown to browsers without a graphics card, and it wraps on phones.
+  Living World", with thanks to Matt Grant for Living Vancouver. It is also on the fallback page shown to browsers without a graphics card, and it wraps on phones.
   Cities opt in with `text.attribution`.
 - **"by Michael Millar · Part of Living World"** under the title, and a "Who made this" section in About with the
   source on GitHub.

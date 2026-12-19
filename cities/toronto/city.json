@@ -161,7 +161,9 @@
       ["Living Boston", "https://github.com/RealMithrandir/living-boston"],
       " by ",
       ["Philip Anderson", "https://pja.fyi"],
-      "."
+      ", with code and ideas shared from ",
+      ["Living Vancouver", "https://github.com/mattsname/living-vancouver"],
+      " by Matt Grant."
     ],
     "attribution": [
       ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
@@ -170,7 +172,8 @@
       ["TTC", "https://www.ttc.ca/"],
       ["Metrolinx", "https://www.metrolinx.com/en/about-us/open-data"],
       ["adsb.fi", "https://adsb.fi/"],
-      ["Open-Meteo", "https://open-meteo.com/"]
+      ["Open-Meteo", "https://open-meteo.com/"],
+      ["With thanks to Matt Grant (Living Vancouver)", "https://github.com/mattsname/living-vancouver"]
     ]
   },
   "repo": "https://github.com/mmillar/living-toronto",
