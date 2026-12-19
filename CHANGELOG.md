@@ -141,6 +141,15 @@ and Seattle are unchanged unless noted.
 - **New materials:** gold and dark glass, titanium, bright metal, concrete, sandstone, and lit screens.
 - **Aircraft obstruction lights** on tall towers are blinking points, not a red band (all cities).
 
+## The edge of the map
+
+- **Land past the edge** (all cities). Past the baked area, the engine drew open water everywhere, which suits a coast
+  but put Toronto's north, east and west edges in a lake. Now the land carries on at the edge's own height, and the
+  water outside stands at the lowest point of the edge: Lake Ontario's surface, not the sea (`web/src/engine/beyond.ts`).
+  The ring of land starts at the city's bounds, where the ground is clipped, so no strip of water is left.
+- **No labels past the edge.** Places outside the bounds are no longer labelled. A "Northglen" in north Oshawa had been
+  floating on that water just past Whitby.
+
 ## Roads and airports
 
 - **Bridges at their tagged level**: 6 m per OpenStreetMap layer, easing at most 6 % to the roads they meet, with
@@ -187,7 +196,7 @@ and Seattle are unchanged unless noted.
 ## Reviews and tests
 
 Every change was built test-first and checked in a real browser. Three whole-branch reviews found 16 serious
-issues, all of them fixed. Tests: 189 in Vitest, plus the bake's own Python suites (geometry, track, tunnel levels,
+issues, all of them fixed. Tests: 192 in Vitest, plus the bake's own Python suites (geometry, track, tunnel levels,
 landmarks and trees).
 
 ## Known and left for later

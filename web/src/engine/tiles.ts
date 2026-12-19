@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { U } from './env.ts';
-import { groundMaterial } from './ground.ts';
+import { groundMaterial, MATS } from './ground.ts';
+import { beyond } from './beyond.ts';
+import { CITY } from '../../../shared/city.ts';
+import { toX, toZ } from '../../../shared/geo.ts';
 import { buildingMaterial, depthMaterial } from './buildings.ts';
 import { waterMaterial, shore } from './water.ts';
 import { decodeHeight, type Sections } from './codec.ts';
@@ -35,7 +38,7 @@ export class City {
   private queue: Tile[] = []; private inflight = 0; private ready: (() => void)[] = [];
   private mats = { base: groundMaterial('base'), overlay: groundMaterial('overlay'), structure: groundMaterial('structure'), far: groundMaterial('far'), farov: groundMaterial('faroverlay'), bld: buildingMaterial(false), bldFar: buildingMaterial(true), water: waterMaterial('inland'), waterFar: waterMaterial('far'), sea: waterMaterial('sea') };
   private treeGeo = [treeGeometry(1), treeGeometry(0)];
-  quality = 1; showTrees = true; /** the Trees layer: hides the trees and keeps the street lamps that share their tiles */ treesOn = true; frame = 0; /** counts tiles built, so dependants know the city changed */ built = 0; sea!: THREE.Mesh; loadedOnce = false; pending = 0;
+  quality = 1; showTrees = true; /** the Trees layer: hides the trees and keeps the street lamps that share their tiles */ treesOn = true; frame = 0; /** counts tiles built, so dependants know the city changed */ built = 0; sea!: THREE.Mesh; /** the water level outside the map: the lowest point of its edge */ private outWater = -Infinity; loadedOnce = false; pending = 0;
   casters: THREE.Object3D[] = []; /** street lamps, for the water to reflect */ lights: THREE.Object3D[] = [];
   /** bytes of decoded tiles kept on the GPU */
   budget = 260e6;
@@ -61,6 +64,16 @@ export class City {
     } catch { /* sea still renders, without depth tint */ }
     const sg = new THREE.PlaneGeometry(260000, 260000, 1, 1); sg.rotateX(-Math.PI / 2); { const a = sg.getAttribute('position'), q = new Float32Array(a.count * 4); for (let i = 0; i < a.count; i++) q.set([a.getX(i), a.getY(i), a.getZ(i), 0], i * 4); sg.setAttribute('pos4', new THREE.BufferAttribute(q, 4)); }
     this.sea = new THREE.Mesh(sg, this.mats.sea); this.sea.frustumCulled = false; this.sea.renderOrder = 9; /* after the land, so hidden water costs nothing */ this.group.add(this.sea);
+    { // past the edge of the map: the land carries on at the edge's height, and the water outside stands at the lowest edge (a lake's surface, not the sea)
+      const B = CITY.bounds, b = beyond((x, z) => this.height(x, z), { x0: toX(B.west), x1: toX(B.east), z0: toZ(B.north), z1: toZ(B.south) }, Math.max(m.cell, 250));   // from the bounds, where the ground is clipped
+      this.outWater = b.water - 1;
+      if (b.positions.length) {
+        const n = b.positions.length / 3, p4 = new Float32Array(n * 4), at = new Uint8Array(n * 4);
+        for (let i = 0; i < n; i++) { p4.set([b.positions[i * 3], b.positions[i * 3 + 1], b.positions[i * 3 + 2], 0], i * 4); at.set([MATS.land, 128, 0, 0], i * 4); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.positions, 3)); g.setAttribute('pos4', new THREE.BufferAttribute(p4, 4)); g.setAttribute('attr', new THREE.BufferAttribute(at, 4, true));
+        const o = new THREE.Mesh(g, this.mats.base); o.frustumCulled = false; o.renderOrder = 1; this.group.add(o);
+      }
+    }
   }
   height(x: number, z: number): number {
     const m = this.meta, fx = Math.min(Math.max((x - m.gx0) / m.cell, 0), m.gw - 1.001), fn = Math.min(Math.max((-z - m.gn0) / m.cell, 0), m.gh - 1.001), i = fx | 0, j = fn | 0, a = fx - i, b = fn - j, H = this.heightData, o = j * m.gw + i;
@@ -162,7 +175,7 @@ export class City {
     this.waterInView = water || this.seaInView(cam);
     this.pending = miss + this.ready.length; if (!this.loadedOnce && miss === 0 && this.frame > 5) this.loadedOnce = true;
     this.pump(); if (this.frame % 120 === 0) this.evict();
-    this.sea.position.set(0, U.uTide.value, 0);
+    this.sea.position.set(0, Math.max(U.uTide.value, this.outWater), 0);
     treeUniforms.uKeep.value = 1;
   }
   private evict() {
