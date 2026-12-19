@@ -35,6 +35,9 @@ void main(){
   if(tint==13){ wall=vec3(.055,.065,.08); roof=vec3(.16,.16,.17); fh=3.8; ww=1.5; wf=.97; wfh=.9; glass=1.; }
   if(tint==14){ wall=vec3(.74,.72,.67); roof=vec3(.62,.61,.58); wf=0.; }
   if(tint==15){ wall=vec3(.80,.80,.78); roof=vec3(.82,.83,.84); wf=0.; }
+  ${'' /* 16 sandstone (pink-brown, small windows), 17 screens (lit panels slowly changing colour) */}
+  if(tint==16){ wall=vec3(.60,.42,.35)*(.92+.12*r2); roof=vec3(.30,.34,.33); fh=4.4; ww=3.6; wf=.28; wfh=.6; }
+  if(tint==17){ wall=vec3(.04); roof=vec3(.08); wf=0.; }
   wall=mix(vec3(dot(wall,vec3(.333))),wall,.92); wall*=.92+.18*r3;
   float up=N.y, spec=0.; vec3 alb; vec3 emit=vec3(0.); float ao=1.;
   if(up>.32){ alb=roof*(.9+.2*r3); float pitched=1.-smoothstep(.93,.985,up); alb*=.94+.1*noise(vP.xz*.07+r);
@@ -75,6 +78,8 @@ void main(){
   if(tint==11){ alb=vec3(.26,.40,.58)*(.88+.18*noise(vP.xz*.35+vP.y*.4)); spec=.5; emit*=.15; }
   if(tint==12){ alb=vec3(.72,.74,.76)*(.9+.14*noise(vP.xz*.3+vP.y*.5)); spec=.65; emit*=.12; }
   if(tint==13) spec=max(spec,.45);
+  if(tint==17&&up<.5){ float cell=h21(floor(vP.xz/9.)+floor(vP.y/7.)); vec3 k=.55+.45*cos(6.2832*(vec3(0.,.33,.67)+fract(uTime*.03+cell)));
+    alb=vec3(.04); emit+=k*(.35+uLamps*1.7)*(.85+.15*sin(uTime*2.+cell*20.)); }
   if(tint==6){ alb=vec3(.92,.92,.94); emit=mix(vec3(1.,.96,.92),vec3(1.,.12,.08),smoothstep(.22,.3,abs(vH/max(H,1.)-.55)))*uLamps*1.4; }
   if(st==8){ ao=.95; if(up>.93){ alb=mix(alb,vec3(.235,.235,.24),.72); emit+=vec3(1.,.72,.42)*uLamps*.12*(.6+.8*noise(vP.xz*.02)); } else emit+=vec3(1.,.8,.55)*uLamps*(tint==9?.09:.03); }
   if(uPlain>0.){ vec3 pc=up>.32?vec3(.80,.78,.73):vec3(.72,.70,.65); alb=mix(alb,pc,uPlain); spec*=1.-uPlain; }

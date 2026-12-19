@@ -90,7 +90,7 @@ def part_solid(poly, base, top, roof='flat', roof_h=None, floor=None, below=None
     return np.vstack(Vs), np.concatenate(Is)
 
 # ---------------------------------------------------------------------------------------------------- materials
-TINT = {'goldglass': 10, 'titanium': 11, 'metal': 12, 'darkglass': 13, 'concrete': 14, 'stadium': 15}
+TINT = {'goldglass': 10, 'titanium': 11, 'metal': 12, 'darkglass': 13, 'concrete': 14, 'stadium': 15, 'sandstone': 16, 'screen': 17}
 NAMED = {'black': '#000000', 'white': '#ffffff', 'grey': '#808080', 'gray': '#808080', 'silver': '#c0c0c0', 'gold': '#ffd700',
          'blue': '#0000ff', 'darkgrey': '#404040', 'darkgray': '#404040', 'lightgrey': '#d3d3d3', 'brown': '#8b4513', 'red': '#ff0000'}
 def _rgb(c):
