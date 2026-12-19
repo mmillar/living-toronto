@@ -113,7 +113,9 @@
   "text": {
     "standing": "An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.",
     "layers": {
-      "rail": "Subway & streetcars"
+      "subway": "Subway",
+      "lightrail": "Streetcars",
+      "bus": "Buses"
     },
     "kinds": {
       "lightrail": "Streetcar"
