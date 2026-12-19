@@ -186,3 +186,6 @@ export function bearing(aLat: number, aLon: number, bLat: number, bLon: number):
   const x = Math.cos(aLat * k) * Math.sin(bLat * k) - Math.sin(aLat * k) * Math.cos(bLat * k) * Math.cos((bLon - aLon) * k);
   return (Math.atan2(y, x) / k + 360) % 360;
 }
+
+/** Error text with any access key in it blanked, before it is logged or shown. */
+export const scrubKeys = (s: string) => s.replace(/(\bkey=)[^&\s")]+/gi, '$1…');

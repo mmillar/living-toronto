@@ -20,3 +20,7 @@ describe('which train runs a route', () => {
     expect(h('updmu')).toBeLessThan(4.4);
   });
 });
+
+describe('a consist naming a model that does not exist', () => {
+  it('is set aside rather than drawn', () => { expect(trainOf('nosuch', 3, (k) => k in MODELS)).toBeUndefined(); expect(trainOf('gotrain', 3, (k) => k in MODELS)?.length).toBe(3); });
+});

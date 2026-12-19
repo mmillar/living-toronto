@@ -1,7 +1,7 @@
 import { defineAdapter } from '../../core/adapter.ts';
 import { inBounds, type Entity, type EntityKind } from '../../../../shared/model.ts';
 import { CITY, type Rails } from '../../../../shared/city.ts';
-import { gtfsNames, statusName, tripEnds, vehiclePositions, type GtfsRoute } from './_gtfs.ts';
+import { gtfsNames, routeKey, statusName, tripEnds, vehiclePositions, type GtfsRoute } from './_gtfs.ts';
 
 /**
  * Buses, trains and trams from any agency that publishes GTFS-realtime vehicle positions. A city lists its agencies in
@@ -58,7 +58,7 @@ export default (CITY.transit ?? []).map((f) => {
           id: `${id}:${v.id}`, kind, source: id, basis: 'observed', label: rail ? name || f.name : short ? `${short}` : f.name,
           lat: v.lat, lon: v.lon, heading: v.bearing, speed: v.speed, t, expires: now + 90e3,
           props: {
-            route: rail ? v.route : short || v.route, routeName: name || undefined, agency: f.name, vehicle: v.label ?? v.id, color: r?.color, trip: v.trip, to: v.trip ? routes?.heads[v.trip] ?? (ends.m[v.trip] ? routes?.stops[ends.m[v.trip]] : undefined) : undefined, next: v.stop ? routes?.stops[v.stop] : undefined,
+            route: rail ? routeKey(v.route ?? '') : short || v.route, routeName: name || undefined, agency: f.name, vehicle: v.label ?? v.id, color: r?.color, trip: v.trip, to: v.trip ? routes?.heads[v.trip] ?? (ends.m[v.trip] ? routes?.stops[ends.m[v.trip]] : undefined) : undefined, next: v.stop ? routes?.stops[v.stop] : undefined,
             status: statusName(v.status), stop: v.stop,
             occupancy: v.occupancy == null ? undefined : OCC[v.occupancy]?.toLowerCase().replace(/_/g, ' '),
           },

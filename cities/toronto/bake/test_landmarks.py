@@ -63,6 +63,11 @@ def test_sankofa_square_screens():
     assert len(ps) >= 4 and all(tint == LM.TINT['screen'] for _, _, _, tint in ps)
     assert np.hypot(V[:, 0], V[:, 1]).max() < 120 and m['radius'] < 0, 'screens replace no building'
 
+def test_no_piece_taller_than_the_height_byte_reaches():
+    for m in LM.MODELS:
+        for v, _, _, _ in m['pieces'](0.0, 0.0, 0.0):
+            assert np.ptp(np.asarray(v)[:, 2]) <= 420, m['name']
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):

@@ -3,6 +3,7 @@ import { inBounds, type Entity } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
 import { kindOf } from './gtfs-rt.ts';
 import { activeServices, loadSchedule, pointAt, positionAt, type Trip } from './_schedule.ts';
+import { routeKey } from './_gtfs.ts';
 
 /**
  * Rail vehicles where the timetable has them, for a transit feed with "schedule": true in city.json, while its live feed
@@ -38,7 +39,7 @@ export default (CITY.transit ?? []).filter((f) => f.schedule && f.gtfs).map((f) 
           out.push({
             id: `${id}:${trip.id}`, kind: kindOf(r?.type), source: id, basis: 'scheduled', label: r?.name ?? trip.route,
             lat: p.lat, lon: p.lon, heading: p.heading, t: now, expires: now + 60e3,
-            props: { route: trip.route, routeName: r?.name, agency: f.name, trip: trip.id, to: trip.headsign ?? trip.names[trip.names.length - 1], next: at.stopped ? undefined : next, status: at.stopped ? 'stopped' : 'moving', note: f.note },
+            props: { route: routeKey(trip.route), routeName: r?.name, agency: f.name, trip: trip.id, to: trip.headsign ?? trip.names[trip.names.length - 1], next: at.stopped ? undefined : next, status: at.stopped ? 'stopped' : 'moving', note: f.note },
           });
         }
       }

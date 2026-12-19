@@ -5,7 +5,12 @@ export function consistOf(route: string, consists?: [string, string, number][]):
 }
 /** [model, turned round] for each car: a GO train is a locomotive, BiLevel coaches and a cab car at the far end, facing
  *  out; UP Express has a cab at each end. Any other model is that many of itself. */
-export function trainOf(model: string, cars: number): [string, boolean][] {
+export function trainOf(model: string, cars: number): [string, boolean][];
+export function trainOf(model: string, cars: number, known: (k: string) => boolean): [string, boolean][] | undefined;
+export function trainOf(model: string, cars: number, known?: (k: string) => boolean): [string, boolean][] | undefined {
+  const all = trainOfAll(model, cars); return known && !all.every(([k]) => known(k)) ? undefined : all;
+}
+function trainOfAll(model: string, cars: number): [string, boolean][] {
   const mid = (k: string): [string, boolean][] => Array.from({ length: Math.max(0, cars - 2) }, () => [k, false]);
   if (model === 'gotrain') return [['mp40', false], ...mid('bilevel'), ['bilevelcab', true]];
   if (model === 'updmu') return [['updmucab', false], ...mid('updmu'), ['updmucab', true]];

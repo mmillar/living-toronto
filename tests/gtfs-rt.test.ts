@@ -66,3 +66,10 @@ describe('where a live trip ends', () => {
     expect(tripEnds(feed)).toEqual({ T1: 'z' });
   });
 });
+
+import { routeKey } from '../server/src/adapters/transit/_gtfs.ts';
+import { scrubKeys } from '../server/src/core/adapter.ts';
+describe('lasting route ids and secret keys', () => {
+  it('drops a timetable version from a route id', () => { expect([routeKey('11260127-LW'), routeKey('UP'), routeKey('504'), routeKey('2024-X')]).toEqual(['LW', 'UP', '504', '2024-X']); });
+  it('never repeats a key in an error', () => { expect(scrubKeys('HTTP 403 for https://a.org/v?key=abc123&x=1 (key=zz9)')).toBe('HTTP 403 for https://a.org/v?key=…&x=1 (key=…)'); });
+});

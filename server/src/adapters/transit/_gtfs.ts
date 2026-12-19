@@ -92,3 +92,7 @@ export function tripEnds(buf: Buffer): Record<string, string> {
   }
   return out;
 }
+
+/** A route id without the timetable version some agencies put in front of it ("11260127-LW" → "LW"), so lines and
+ *  vehicles keep matching after the timetable is republished. */
+export const routeKey = (id: string) => id.replace(/^\d{6,}-/, '');

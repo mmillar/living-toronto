@@ -1,5 +1,5 @@
 import type { SourceHealth } from '../../../shared/model.ts';
-import { HttpError, type Adapter, type AdapterContext } from './adapter.ts';
+import { HttpError, scrubKeys, type Adapter, type AdapterContext } from './adapter.ts';
 import type { Db } from './db.ts';
 import { Http } from './http.ts';
 import type { Store } from './store.ts';
@@ -74,7 +74,7 @@ export class Runner {
       this.ok(); if (this.slow) { this.keep.at = Date.now(); this.keep.newest = h.newestObservation; try { this.db?.kvSet('state:' + a.id, this.keep, Math.max(3 * a.intervalMs, 864e5)); } catch { /* optional */ } }
     } catch (e: any) {
       good = false; h.failures++;
-      h.error = String(e?.message ?? e).slice(0, 220);
+      h.error = scrubKeys(String(e?.message ?? e)).slice(0, 220);
       h.state = h.lastSuccess && Date.now() - h.lastSuccess < this.staleAfter ? 'stale' : 'error';
       // start from at most a minute so a slow daily source recovers from a blip long before tomorrow
       const base = Math.min(Math.min(Math.max(a.intervalMs, 5000), 60e3) * 2 ** Math.min(h.failures, 8), Math.max(Math.min(a.intervalMs, 3 * 3600e3), 15 * 60e3));

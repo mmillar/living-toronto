@@ -20,8 +20,9 @@ def _y(L, w, rot=90.0):
 def cn_tower(x, n, g):
     P = []
     # the shaft: three legs tapering from 30 m at the ground into the hexagonal core that carries the SkyPod
-    lv = [(0, 30, 11), (40, 27, 10.5), (120, 22, 10), (220, 16, 9.5), (300, 11, 9), (335, 8, 8.5), (365, 7.6, 8.5), (447, 6.6, 8)]
-    v, t = loft([_y(L, w) for _, L, w in lv], [z for z, _, _ in lv]); P.append((_at(v, x, n, g), t, 'concrete', TINT['concrete']))
+    lv = [(0, 30, 11), (40, 27, 10.5), (120, 22, 10), (220, 16, 9.5), (300, 11, 9), (335, 8, 8.5), (365, 7.6, 8.5), (400, 7.1, 8.25), (447, 6.6, 8)]
+    for part in (lv[:8], lv[7:]):                         # in two, so no piece is taller than the height byte reaches (420 m)
+        v, t = loft([_y(L, w) for _, L, w in part], [z for z, _, _ in part]); P.append((_at(v, x, n, g), t, 'concrete', TINT['concrete']))
     # the main pod: concrete underside, the outdoor and indoor observation decks in glass, the 360 restaurant, a white cap
     for prof, sty, tint in [
         ([(0, 328), (9, 328), (17, 333), (19.5, 338), (0, 338)], 'concrete', TINT['concrete']),
@@ -146,7 +147,7 @@ def _circle(r, k=48): return [[r * math.cos(a), r * math.sin(a)] for a in np.lin
 
 MODELS = [
     dict(name='CN Tower', lat=43.64256, lon=-79.38706, radius=40.0, pieces=cn_tower),
-    dict(name='Rogers Centre', lat=43.64140, lon=-79.38940, radius=112.0, pieces=rogers_centre),
+    dict(name='Rogers Centre', lat=43.64140, lon=-79.38940, radius=112.0, rest_height=30.0, pieces=rogers_centre),
     dict(name='Roy Thomson Hall', lat=43.646629, lon=-79.386369, radius=10.0, outline=_circle(46), pieces=roy_thomson_hall),
     dict(name='One Bloor East', lat=43.669906, lon=-79.386089, radius=10.0, outline=_circle(28), pieces=one_bloor),
     dict(name='Sankofa Square screens', lat=43.65605, lon=-79.38072, radius=-1.0, pieces=screens),

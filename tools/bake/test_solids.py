@@ -4,7 +4,7 @@ sys.path.insert(0, __file__.rsplit('/', 1)[0])
 import solids as S
 
 def test_hbyte():
-    assert [S.hbyte(h) for h in (0, 120, 200, 204, 292, 420, 900)] == [0, 120, 200, 201, 223, 255, 255]
+    assert [S.hbyte(h) for h in (0, 120, 200, 202, 204, 207, 292, 420, 900)] == [0, 120, 200, 200, 201, 201, 223, 255, 255]
 
 from shapely.geometry import Polygon, Point
 SQ = Polygon([(0, 0), (40, 0), (40, 20), (0, 20)])
@@ -43,6 +43,8 @@ def test_parts_usable():
 
 def test_part_material():
     assert S.part_material({'building:material': 'glass', 'building:colour': '#FFD700'}) == ('glass', S.TINT['goldglass'])
+    assert S.part_material({'building:material': 'glass', 'building:colour': '#ADD8E6'}) == ('glass', 0)
+    assert S.part_material({'building:material': 'concrete'}) == ('concrete', 0)
     assert S.part_material({'building:material': 'metal', 'building:colour': '#1e90ff'}) == ('structure', S.TINT['titanium'])
     assert S.part_material({'building:material': 'metal', 'building:colour': '#c0c0c0'}) == ('structure', S.TINT['metal'])
     assert S.part_material({'building:colour': 'black', 'building:material': 'glass'}) == ('glass', S.TINT['darkglass'])
@@ -89,6 +91,24 @@ def test_loft_is_closed():
 def test_model_with_an_outline_replaces_what_lies_inside_it():
     L = [(500.0, 0.0, 10.0, [[-200, -20], [200, -20], [200, 20], [-200, 20]])]
     assert S.replaces(L, 650, 5) and not S.replaces(L, 500, 60)
+
+def test_parts_must_cover_the_footprint():
+    big = Polygon([(0, 0), (200, 0), (200, 200), (0, 200)]); small = Polygon([(0, 0), (40, 0), (40, 40), (0, 40)])
+    assert not S.parts_cover(big, [small]) and S.parts_cover(big, [big.buffer(-2), small])
+
+def test_joint_height():
+    assert S.joint_height(10.0, [3, 1], ground_road=True) == 10.0
+    assert S.joint_height(10.0, [3, 1], ground_road=False) == 10.0 + 3 * S.LEVEL
+    assert S.joint_height(10.0, [], ground_road=False) is None
+
+def test_short_bridge_pinned_at_both_ends_has_no_step():
+    s = np.linspace(0, 60, 13); z = S.level_profile(s, np.zeros_like(s), 3, 18.0, 0.0)
+    assert abs(z[0] - 18) < 0.1 and abs(z[-1]) < 0.4
+
+def test_residual_keeps_what_a_model_does_not_cover():
+    b = Polygon([(-10, -10), (120, -10), (120, 40), (-10, 40)])
+    r = S.residual(b, (0.0, 0.0, 30.0, None)); assert r is not None and r.area > 0.7 * b.area
+    assert S.residual(Point(0, 0).buffer(25), (0.0, 0.0, 30.0, None)) is None
 
 if __name__ == '__main__':
     fails = 0

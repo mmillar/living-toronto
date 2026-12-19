@@ -6,9 +6,9 @@ import math, numpy as np
 def hbyte(h):
     """A building's height in one byte: exact to 200 m, then 4 m steps to 420 m. The shader decodes it the same way."""
     h = max(0.0, float(h))
-    return int(min(255, round(h if h <= 200 else 200 + (h - 200) / 4)))
+    return int(min(255, round(h) if h <= 200 else 200 + (h - 200) // 4))   # floor above 200, so a roof is never under its byte
 
-import re, shapely, mapbox_earcut as earcut
+import re, shapely, shapely.affinity, mapbox_earcut as earcut
 from shapely.geometry.polygon import orient
 
 # ---------------------------------------------------------------------------------------------------- extrusion
@@ -41,6 +41,11 @@ def part_levels(tags):
     base = num(tags.get('min_height'))
     if base is None: base = (num(tags.get('building:min_level')) or 0) * FLOOR
     return (float(base), float(top)) if top > base else None
+
+def parts_cover(footprint, polys, share=0.85):
+    """do a building's parts cover most of its footprint? If not, it keeps its own extrusion"""
+    if footprint.area <= 0: return False
+    return shapely.union_all(polys).intersection(footprint).area >= share * footprint.area
 
 def parts_usable(parts, h):
     """draw a building as its parts only if every part has a height and together they reach most of the building's height"""
@@ -104,27 +109,43 @@ def part_material(tags):
     if rgb:
         import colorsys; h, l, s = colorsys.rgb_to_hls(*rgb); h *= 360
         if s > 0.5 and 35 <= h <= 60 and l > 0.3: return ('glass', TINT['goldglass'])
-        if s > 0.4 and 180 <= h <= 250: return ('glass' if mat == 'glass' else 'structure', TINT['titanium'])
+        if s > 0.4 and 180 <= h <= 250 and mat != 'glass': return ('structure', TINT['titanium'])   # blue glass stays glass
         if l < 0.22: return ('glass', TINT['darkglass'])
     if mat == 'glass': return ('glass', 0)
     if mat in ('metal', 'steel', 'aluminium', 'aluminum'): return ('structure', TINT['metal'])
-    if mat == 'concrete': return ('concrete', TINT['concrete'])
+    if mat == 'concrete': return ('concrete', 0)                       # windows kept; the bare tint is for hand-built models
     return None
 
 # ---------------------------------------------------------------------------------------------------- bridge levels
 LEVEL, GRADE = 6.0, 0.06
 def level_profile(s, ground, level, z_start=None, z_end=None):
     """A bridge deck along its length s: `level` × 6 m above the ground, easing from or to the deck height of the road it
-    meets at either end (None: nothing to meet there), up or down, at no more than a 6 % grade."""
+    meets at either end (None: nothing to meet there), up or down, at no more than a 6 % grade. The ends are pinned: a
+    bridge too short to ease within the grade is a straight ramp between its ends rather than a step."""
     s, ground = np.asarray(s, float), np.asarray(ground, float); z = ground + level * LEVEL
     ends = [(e, s - s[0], 0) for e in [z_start] if e is not None] + [(e, s[-1] - s, -1) for e in [z_end] if e is not None]
     for e, d, i in ends:                                      # climbing to a higher deck first, then coming down to lower roads
         if e > z[i]: z = np.maximum(z, e - GRADE * d)
     for e, d, i in ends:
         if e <= z[i]: z = np.minimum(z, e + GRADE * d)
+    if z_start is not None and z_end is not None and (abs(z[0] - z_start) > 0.05 or abs(z[-1] - z_end) > 0.05):
+        z = z_start + (z_end - z_start) * (s - s[0]) / max(s[-1] - s[0], 1e-6)
     return np.maximum(z, ground + 0.3)
 
+def joint_height(ground, levels, ground_road):
+    """where roads meet: at ground level if any road there runs on the ground, else at the highest bridge's level"""
+    if ground_road: return float(ground)
+    return float(ground) + max(levels) * LEVEL if levels else None
+
 # ---------------------------------------------------------------------------------------------------- landmark models
+def residual(footprint, model):
+    """what of a building a hand-built model (x, n, radius, outline) does not cover, if enough to keep, else None"""
+    from shapely.geometry import Point, Polygon
+    mx, mn, r = model[:3]; cover = Point(mx, mn).buffer(max(r, 0.01), 32)
+    if len(model) > 3 and model[3] is not None: cover = cover.union(shapely.affinity.translate(Polygon(model[3]), mx, mn))
+    rest = footprint.difference(cover)
+    return rest if rest.area > max(250.0, 0.1 * footprint.area) else None
+
 def replaces(models, x, n):
     """does a hand-built model stand where a building centred at (x, n) is? Models are (x, n, radius) or
     (x, n, radius, outline) with the outline relative to the model's centre; either one counts."""

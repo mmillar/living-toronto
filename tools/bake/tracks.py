@@ -9,7 +9,7 @@ kept and reported.
 
 tracks.json:  { "v": 1, "nodes": [[x, z], ...], "edges": [[a, b, oneway, tunnel, x0, z0, x1, z1, ...], ...] }
               z is metres south; oneway 0 both ways, 1 only a->b, -1 only b->a (from the directions routes use them)."""
-import sys, os, math, json, heapq, collections
+import sys, os, math, json, heapq, collections, re
 import numpy as np, shapely
 from shapely.geometry import LineString, Point
 from shapely.strtree import STRtree
@@ -190,7 +190,8 @@ def main(GEO, OUT):
     use = collections.Counter()
     for f in sorted(glob.glob(GEO + '/misc/gtfs_*.zip')):
         z = zipfile.ZipFile(f); rd = lambda n: csv.DictReader(io.TextIOWrapper(z.open(n), 'utf-8-sig'))
-        routes = {r['route_id']: r for r in rd('routes.txt') if r.get('route_type') == '0' and r['route_id'] in shapes['rail']}
+        key = lambda rid: re.sub(r'^\d{6,}-', '', rid)                       # as shapes.py keys rail lines
+        routes = {r['route_id']: r for r in rd('routes.txt') if r.get('route_type') == '0' and key(r['route_id']) in shapes['rail']}
         trips = collections.defaultdict(collections.Counter)
         for t in rd('trips.txt'):
             if t['route_id'] in routes and t.get('shape_id'): trips[t['route_id'], t.get('direction_id') or '0'][t['shape_id']] += 1
@@ -226,7 +227,7 @@ def main(GEO, OUT):
             if any(np.allclose(xy.shape, o[0].shape) and np.abs(xy - o[0]).max() < 1 for o in traced[rid, d]): continue
             traced[rid, d].append((xy, tun))
         for rid in routes:
-            R = shapes['rail'][rid]; lines, dirs = [], []
+            R = shapes['rail'][key(rid)]; lines, dirs = [], []
             for (r2, d), ls in sorted(traced.items()):
                 if r2 != rid: continue
                 for xy, tun in ls:

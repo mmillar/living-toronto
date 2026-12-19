@@ -21,7 +21,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-from solids import hbyte, extrude, part_levels, parts_usable, part_solid, part_material, level_profile, LEVEL, replaces
+from solids import hbyte, extrude, part_levels, parts_usable, parts_cover, part_solid, part_material, level_profile, joint_height, LEVEL, replaces, residual
 
 GEO, OUT = sys.argv[1], sys.argv[2]
 # what only someone local knows, all optional: {"fresh": [names of dammed or fresh water], "dense": [area names], "landmarks": [[regex, style, tint]]}
@@ -136,29 +136,21 @@ def profile(g, br, cl=3):
     return s, p, np.maximum(z + 0.6, z + arch)
 PROF = {}
 # a bridge tagged with a layer stands at that level (6 m a layer) and eases to the roads it meets (solids.level_profile)
-def lyr(r):
+def layer_of(r):
     try: return int(float(r[5] or 0))
     except ValueError: return 0
-END_PT, END_RD = [], []
-for i, r in enumerate(ROADS):
-    c = shapely.get_coordinates(r[0])
-    if len(c) < 2: continue
-    for q in (c[0], c[-1]): END_PT.append(shapely.points(q[0], q[1])); END_RD.append(i)
-END_TREE = STRtree(END_PT) if END_PT else None
-def meets(i, q, own):
-    """deck height of the road meeting road i at point q that is closest to i's own deck, or None"""
-    g = float(height(np.array([q[0]]), np.array([q[1]]))[0]); best = None
-    for k in END_TREE.query(shapely.points(q[0], q[1]).buffer(1.0)):
-        j = END_RD[k]
-        if j == i: continue
-        h = g + (lyr(ROADS[j]) * LEVEL if ROADS[j][4] and lyr(ROADS[j]) >= 1 else 0.0)
-        if best is None or abs(h - own) < abs(best - own): best = h
-    return best
+ROAD_TREE = STRtree([r[0] for r in ROADS]) if ROADS else None
+def meets(i, q):
+    """the one height every road meeting road i's end at q shares (solids.joint_height), or None where nothing meets it"""
+    g = float(height(np.array([q[0]]), np.array([q[1]]))[0]); near = [j for j in ROAD_TREE.query(shapely.points(q[0], q[1]).buffer(1.0), predicate='intersects') if j != i]
+    if not near: return None
+    on_ground = any(not ROADS[j][4] or layer_of(ROADS[j]) < 1 for j in near)
+    return joint_height(g, [layer_of(ROADS[i])] + [layer_of(ROADS[j]) for j in near if ROADS[j][4] and layer_of(ROADS[j]) >= 1], on_ground)
 for i, r in enumerate(ROADS):
     if not r[4]: continue
-    if lyr(r) < 1: PROF[('r', i)] = list(profile(r[0], True, r[1])); continue
+    if layer_of(r) < 1: PROF[('r', i)] = list(profile(r[0], True, r[1])); continue
     s, p, z = profile(r[0], False)
-    PROF[('r', i)] = [s, p, level_profile(s, z, lyr(r), meets(i, p[0], z[0] + lyr(r) * LEVEL), meets(i, p[-1], z[-1] + lyr(r) * LEVEL))]
+    PROF[('r', i)] = [s, p, level_profile(s, z, layer_of(r), meets(i, p[0]), meets(i, p[-1]))]
 for i, r in enumerate(RAILS):
     if r[2]: PROF[('t', i)] = list(profile(r[0], True, 2))
 log('bridges', sum(1 for k in PROF if k[0] == 'r'), sum(1 for k in PROF if k[0] == 't'))
@@ -449,7 +441,14 @@ HEIGHTS = [(re.compile(p, re.I), float(h)) for p, h in BAKE.get('heights', [])]
 PARTS = [(g, t) for g, t in L.get('part', [])] if PARTS_ON else []
 PART_PT = [g.representative_point() for g, _ in PARTS]
 PART_TREE = STRtree(PART_PT) if PARTS else None
-log('building parts', len(PARTS))
+# each part belongs to one building, chosen once before the tiles are shared out: the smallest footprint holding it
+OWNED = collections.defaultdict(list)
+if PARTS and len(bg):
+    _bt = STRtree(bg)
+    for j, pt in enumerate(PART_PT):
+        hits = _bt.query(pt, predicate='within')
+        if len(hits): OWNED[int(min(hits, key=lambda k: BAREA[k]))].append(j)
+log('building parts', len(PARTS), 'owned', sum(len(v) for v in OWNED.values()))
 # Hand-built landmarks: cities/<id>/bake/landmarks.py exports MODELS, each {name, lat, lon, radius, pieces(x, n, ground)}
 # returning [(vertices [x, n, z], triangles, style, tint)]. A model stands in for the buildings centred within its radius.
 LM_MODELS = []
@@ -520,7 +519,7 @@ CANOPY_DENSITY = {'wood': 18.0, 'park': 28.0, 'reserve': 34.0, 'golf': 48.0, 'sc
 
 def building_tile(tx, ty):
     x0, n0 = tx * TILE, ty * TILE; ox, on = x0 + 500, n0 + 500; bx = box(x0, n0, x0 + TILE, n0 + TILE)
-    B, M = BMesh(), BMesh(); names = {}; info = []; tall = []; used_parts = set()
+    B, M = BMesh(), BMesh(); names = {}; info = []; tall = []
     bld_geoms = []
     def emit_mid(foot, z0, top, sty, r, tint=0):
         o = obb(foot)
@@ -541,7 +540,12 @@ def building_tile(tx, ty):
     for k in ks:
         hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
         if BAREA[k] < 12: continue
-        if LM_XYR and replaces(LM_XYR, x, n): continue
+        kept, kept_h = False, None
+        for mi, mdl in enumerate(LM_XYR):      # a hand-built model stands here: keep only what of the building it does not cover
+            if replaces([mdl], x, n):
+                g = residual(g, mdl); kept = True; kept_h = LM_MODELS[mi][0].get('rest_height')
+                break
+        if kept and g is None: continue
         bld_geoms.append(g)
         osm_h, osm_fl, osm_nm, osm_ty = None, None, '', ''
         if OTREE is not None:
@@ -559,6 +563,7 @@ def building_tile(tx, ty):
         if h is None and floors: h = float(floors) * 3.2 + 1.2
         for rx, hv in HEIGHTS:
             if nm and rx.search(nm): h = hv; break
+        if kept_h: h = float(kept_h)
         h_known = h
         hood = hood_at(x, n)
         if h is None:
@@ -574,10 +579,10 @@ def building_tile(tx, ty):
         h = float(np.clip(h, 2.6, 700)); r = rnd01(x, n)
         lm = landmark(nm)
         if PART_TREE is not None:
-            mine = [j for j in PART_TREE.query(g, predicate='contains') if j not in used_parts]
+            mine = OWNED.get(k, []) if not kept else []
             lv = [(PARTS[j][0], *(part_levels(PARTS[j][1]) or (0.0, None))) for j in mine]
-            if mine and parts_usable(lv, h_known):
-                c = shapely.get_coordinates(g); z0 = float(height(c[:, 0], c[:, 1]).min()); used_parts.update(mine)
+            if mine and parts_usable(lv, h_known) and parts_cover(g, [PARTS[j][0] for j in mine]):
+                c = shapely.get_coordinates(g); z0 = float(height(c[:, 0], c[:, 1]).min())
                 sty_b, tint_b = lm if lm else (style(hood, h, BAREA[k], bcls, sub or '', r), 0)
                 for j, (pg, b0, t0) in zip(mine, lv):
                     tg = PARTS[j][1]; sty_n, tint = part_material(tg) or (sty_b, tint_b); rs_ = tg.get('roof:shape', 'flat')
