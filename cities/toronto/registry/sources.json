@@ -46,5 +46,29 @@
   },
   "limitations": "Dormant until a key is set. Train models and liveries are approximations.",
   "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+ },
+ {
+  "id": "schedule-go",
+  "name": "GO trains and UP Express, from the timetable",
+  "provider": "Metrolinx",
+  "category": "transit",
+  "docs": "https://www.metrolinx.com/en/about-us/open-data",
+  "endpoint": "https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/GO-GTFS.zip",
+  "dataType": "GTFS static timetables (GO and UP Express)",
+  "coverage": "GO rail lines and UP Express",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "downloaded once a day",
+  "updateFrequency": "daily",
+  "observedLatency": null,
+  "license": "Metrolinx Open Data terms (not yet read; read them before going public)",
+  "class": "scheduled",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-19",
+   "result": "Saturday 19 Dec: 126 GO and 145 UP Express trips; positions interpolated along each trip's shape"
+  },
+  "limitations": "Where the timetable puts each train, not where it is; stops once METROLINX_KEY is set and the live feed runs.",
+  "adapter": "server/src/adapters/transit/schedule.ts"
  }
 ]

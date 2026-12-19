@@ -121,6 +121,9 @@
     "kinds": {
       "lightrail": "Streetcar",
       "commuter": "Train"
+    },
+    "layerNotes": {
+      "commuter": "timetable"
     }
   },
   "units": "metric",
@@ -159,7 +162,9 @@
           12
         ]
       ],
-      "trips": "https://api.openmetrolinx.com/OpenDataAPI/api/V1/Gtfs/Feed/TripUpdates"
+      "trips": "https://api.openmetrolinx.com/OpenDataAPI/api/V1/Gtfs/Feed/TripUpdates",
+      "schedule": true,
+      "note": "Placed from the timetable: live GO data isn't connected yet."
     }
   ]
 }
