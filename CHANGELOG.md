@@ -99,6 +99,8 @@ and Seattle are unchanged unless noted.
   - Each is drawn in its kind's shape and size: broad, oak, airy, columnar, spruce, pine or flowering.
   - Height comes from trunk diameter, and autumn colours follow the kind.
   - Cities can supply their own inventory with `cities/<id>/bake/trees.py`.
+- **A Trees layer** under Nature in the Layers panel switches the trees off and on (all cities). The street lamps,
+  which share the trees' tiles, stay lit, and the choice is kept for the next visit.
 
 ## Running it
 
@@ -122,7 +124,7 @@ and Seattle are unchanged unless noted.
 ## Reviews and tests
 
 Every change was built test-first and checked in a real browser. Three whole-branch reviews found 16 serious
-issues, all of them fixed. Tests: 149 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
+issues, all of them fixed. Tests: 150 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
 trees).
 
 ## Known and left for later
