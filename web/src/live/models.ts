@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from '../engine/env.ts';
+import { AIRCRAFT, type AircraftSpec } from './aircraft.ts';
 
 /** Procedural miniatures. Forward is -Z, origin on the ground at the centre, metres.
  *  Vertex colour alpha = how much the instance livery tints that part; `glow`: 0 none, 1 cabin windows, 2 headlamp, 3 tail, 4/5 red/green nav, 6 strobe, 7 deck lights */
@@ -144,14 +145,64 @@ function bus(l: number, artic: boolean, tint: number) {
   for (const [z, L] of seg) { b.box(0, 0.25, z, 2.45, 0.75, L * 0.98, dark); b.box(0, 0.7, z, 2.55, 2.25, L, white, { tint: 0 }); b.box(0, 0.75, z, 2.6, 0.62, L * 1.002, '#ffffff', { tint }); b.box(0, 1.55, z, 2.6, 0.95, L * 0.96, glass, { glow: 1 }); b.box(0, 2.95, z, 2.4, 0.22, L * 0.94, '#ffffff', { tint: tint * 0.8, tx: 0.15 }); b.box(0, 3.15, z + L * 0.12, 1.5, 0.28, L * 0.2, '#8a8d8f'); }
   b.box(0, 1.35, -l / 2 - 0.03, 2.3, 1.35, 0.08, glass); b.box(0, 2.6, -l / 2 - 0.05, 1.7, 0.28, 0.08, '#f5a623', { glow: 1 }); for (const s of [-0.9, 0.9]) b.box(s, 0.75, -l / 2 - 0.05, 0.35, 0.25, 0.1, '#fff', { glow: 2 }).box(s, 0.9, l / 2 + 0.05, 0.3, 0.35, 0.1, '#a00', { glow: 3 }); return b;
 }
-function airliner(L: number, span: number, r: number, engines: number, o: { tProp?: boolean; tTail?: boolean; hump?: boolean } = {}) {
-  const b = new B(), y = r + 1.2; b.tube(0, [[-L / 2, r * 0.08, y - r * 0.18], [-L * 0.47, r * 0.55, y - r * 0.08], [-L * 0.42, r * 0.88, y], [-L * 0.36, r, y], [L * 0.22, r, y], [L * 0.38, r * 0.62, y + r * 0.25], [L / 2, r * 0.12, y + r * 0.55]], 10, (i, j) => (i === 1 && (j === 0 || j === 9) ? glass : j >= 4 && j <= 5 ? '#c9cdd0' : white), { tint: (i) => (i >= 5 ? 0.9 : 0), glow: (i, j) => ((j === 2 || j === 7) && i >= 2 && i <= 4 ? 1 : 0) });
-  const rc = L * 0.17, tc = rc * 0.3, sw = span * 0.23, z0 = -L * 0.1; for (const s of [-1, 1]) { b.flat(s > 0 ? [[0, y - r * 0.5, z0], [0, y - r * 0.5, z0 + rc], [s * span / 2, y + r * 0.15, z0 + sw + tc], [s * span / 2, y + r * 0.15, z0 + sw]] : [[0, y - r * 0.5, z0], [s * span / 2, y + r * 0.15, z0 + sw], [s * span / 2, y + r * 0.15, z0 + sw + tc], [0, y - r * 0.5, z0 + rc]], r * 0.14, '#cdd1d4'); b.box(s * span / 2, y + r * 0.1, z0 + sw + tc * 0.4, 0.5, 0.5, 0.8, '#fff', { glow: s < 0 ? 4 : 5 });
-    const ty = o.tTail ? y + r * 3.1 : y + r * 0.5, ts = span * 0.17, tz = L * 0.37; b.flat(s > 0 ? [[0, ty, tz], [0, ty, tz + rc * 0.5], [s * ts, ty, tz + rc * 0.7], [s * ts, ty, tz + rc * 0.45]] : [[0, ty, tz], [s * ts, ty, tz + rc * 0.45], [s * ts, ty, tz + rc * 0.7], [0, ty, tz + rc * 0.5]], r * 0.1, '#cdd1d4');
-    if (o.tProp) { b.tube(s * span * 0.2, [[z0 - 2.2, 0.15, y + r * 0.2], [z0 - 1.6, r * 0.42, y + r * 0.2], [z0 + rc * 0.5, r * 0.36, y + r * 0.2]], 8, '#d9dcde'); b.tube(s * span * 0.2, [[z0 - 1.9, 1.9, y + r * 0.2], [z0 - 1.85, 0.1, y + r * 0.2]], 10, '#7c8084'); }
-    else if (o.tTail) b.tube(s * r * 1.5, [[L * 0.2, r * 0.4, y + r * 0.5], [L * 0.26, r * 0.48, y + r * 0.5], [L * 0.36, r * 0.3, y + r * 0.5]], 8, '#d4d7d9', { tint: 0.4 });
-    else for (let e = 0; e < engines / 2; e++) { const ex = s * span * (0.17 + e * 0.13), ez = z0 + sw * (0.36 + e * 0.26) - L * 0.03; b.tube(ex, [[ez - r * 0.95, r * 0.5, y - r * 0.85], [ez - r * 0.5, r * 0.58, y - r * 0.85], [ez + r * 0.6, r * 0.46, y - r * 0.85], [ez + r * 1.1, r * 0.2, y - r * 0.85]], 9, '#d9dcdf', { tint: 0.35 }); } }
-  b.fin([[0, y + r * 0.5, L * 0.28], [0, y + r * 3.3, L * 0.44], [0, y + r * 3.3, L * 0.5], [0, y + r * 0.6, L * 0.45]], white, 1); b.box(0, y - r - 0.15, 0, 0.5, 0.3, 0.8, '#f33', { glow: 6 }).box(0, y + r, -L * 0.05, 0.4, 0.3, 0.6, '#fff', { glow: 6 }); b.box(0, y - r * 0.3, -L * 0.49, r * 0.5, 0.3, 0.4, '#fff', { glow: 2 }); if (o.hump) b.box(0, y + r * 0.55, -L * 0.3, r * 1.2, r * 0.75, L * 0.26, white, { tx: r * 0.3, tz: 2.5 }); return b;
+/** An aircraft built to its class's dimensions (aircraft.ts): fuselage (with a double deck or the 747's upper deck), swept
+ *  and tapered wings with their wingtips, engines under the wings, on the rear fuselage or in the tail, propellers with
+ *  their blades, and a low or T tail. Forward is -Z; origin on the ground under its middle. */
+function plane(a: AircraftSpec) {
+  const b = new B(), sq = a.squash ?? 1, r = a.r, L = a.L, gear = Math.max(0.9, r * 0.55), y = gear + r * sq, rv = r * sq;
+  const zN = -L / 2, zT = L / 2, tl = Math.min(L * 0.3, r * 3.8), nose = r * 1.9, seg = 12, belly = '#c9cdd0', metal = '#cdd1d4', nac = '#d9dcdf', T = (deg: number) => Math.tan((deg * Math.PI) / 180);
+  // fuselage: nose, cabin, tail cone rising to the tail; cockpit glass on top of the nose, a row of lit windows each side (two on a double deck)
+  const decks = sq > 1.1 ? [1, 2, seg - 3, seg - 2] : [2, seg - 3];
+  b.tube(0, [[zN, r * 0.06, y - rv * 0.25, sq], [zN + nose * 0.18, r * 0.5, y - rv * 0.12, sq], [zN + nose * 0.5, r * 0.82, y - rv * 0.03, sq], [zN + nose, r, y, sq], [zT - tl, r, y, sq], [zT - tl * 0.45, r * 0.6, y + rv * 0.3, sq], [zT, r * 0.12, y + rv * 0.62, sq]], seg,
+    (i, j) => (i === 1 && (j === 0 || j === seg - 1) ? glass : j >= 5 && j <= 6 ? belly : white), { tint: (i) => (i >= 5 ? 0.9 : 0), glow: (i, j) => (i === 3 && decks.includes(j) ? 1 : 0) });
+  if (a.hump) { // the 747's upper deck, from behind the cockpit to a third of the way back
+    const zs = zN + nose * 0.35, ze = zN + a.hump * L, rh = r * 0.74, yc = y + rv * 0.72;   // its roof about 1.5 m above the main deck's
+    b.tube(0, [[zs, rh * 0.1, y + rv * 0.62], [zs + nose * 0.6, rh * 0.85, yc], [ze - r * 1.6, rh, yc], [ze, rh * 0.15, y + rv * 0.9]], 10, (i, j) => (i === 0 && (j === 0 || j === 9) ? glass : white), { glow: (i, j) => (i === 2 && (j === 2 || j === 7) ? 1 : 0) });
+  }
+  // wings
+  const semi = a.span / 2, wy = a.wing === 'high' ? y + rv * 0.82 : y - rv * 0.55, dih = a.wing === 'high' ? -1 : 5, zW = -L * 0.1, le = T(a.sweep + (a.sweep ? 3 : 0)), ct = a.chord * a.taper, ty = wy + semi * T(dih), tLE = zW + semi * le;
+  const at = (f: number) => ({ y: wy + semi * f * T(dih), le: zW + semi * f * le, c: a.chord + (ct - a.chord) * f });
+  for (const s of [-1, 1]) {
+    const W = [[0, wy, zW], [0, wy, zW + a.chord], [s * semi, ty, tLE + ct], [s * semi, ty, tLE]];
+    b.flat(s > 0 ? W : [W[0], W[3], W[2], W[1]], Math.max(0.15, r * 0.1), metal);
+    if (a.tips === 'winglet') { const h = a.span * 0.035; b.fin([[s * semi, ty, tLE], [s * semi, ty + h, tLE + ct * 0.5 + h * 0.5], [s * semi, ty + h, tLE + ct * 0.85 + h * 0.5], [s * semi, ty, tLE + ct]], white, 1); }
+    b.box(s * semi, ty + 0.05, tLE + ct * 0.4, 0.4, 0.4, 0.7, '#fff', { glow: s < 0 ? 4 : 5 });
+    // engines
+    for (const f of a.mount === 'rear' ? [] : a.at) {
+      const st = at(f), ex = s * semi * f, d = a.d;
+      if (a.props) {
+        const ny = a.wing === 'high' ? st.y - d * 0.15 : st.y + d * 0.25, zf = st.le - a.nl * 0.35;
+        b.tube(ex, [[zf, d * 0.28, ny], [zf + a.nl * 0.15, d * 0.5, ny], [zf + a.nl * 0.7, d * 0.48, ny], [zf + a.nl, d * 0.15, ny]], 10, nac);
+        b.tube(ex, [[zf - d * 0.6, 0.05, ny], [zf, d * 0.3, ny]], 8, dark);
+        const n = a.blades ?? 4, R = (a.propD ?? 2) / 2, w = R * 0.11, zp = zf - d * 0.2;
+        for (let k = 0; k < n; k++) {
+          const q = (k / n) * Math.PI * 2 + 0.3, ux = Math.cos(q), uy = Math.sin(q), px = -uy, py = ux, P = (rr: number, ww: number) => [ex + ux * rr + px * ww, ny + uy * rr + py * ww, zp];
+          b.fin([P(d * 0.25, -w / 2), P(R, -w * 0.3), P(R, w * 0.3), P(d * 0.25, w / 2)], '#3a3d40');
+        }
+      } else {
+        const ny = st.y - d * 0.62, zf = st.le - a.nl * 0.55;
+        b.tube(ex, [[zf, d * 0.45, ny], [zf + a.nl * 0.12, d * 0.5, ny], [zf + a.nl * 0.6, d * 0.46, ny], [zf + a.nl, d * 0.22, ny]], 12, nac);
+        b.tube(ex, [[zf + 0.02, d * 0.44, ny], [zf + a.nl * 0.12, d * 0.08, ny]], 10, dark);
+        b.box(ex, ny + d * 0.3, zf + a.nl * 0.55, Math.max(0.2, d * 0.14), st.y - ny - d * 0.3 + 0.1, a.nl * 0.75, metal, { tz: a.nl * 0.15 });
+      }
+    }
+    if (a.mount === 'rear') { // on the rear fuselage, either side
+      const d = a.d, ex = s * (r + d * 0.62), ny = y + rv * 0.35, zf = zT - tl - a.nl * 0.5;
+      b.tube(ex, [[zf, d * 0.45, ny], [zf + a.nl * 0.12, d * 0.5, ny], [zf + a.nl * 0.6, d * 0.46, ny], [zf + a.nl, d * 0.24, ny]], 10, nac);
+      b.tube(ex, [[zf + 0.02, d * 0.44, ny], [zf + a.nl * 0.12, d * 0.08, ny]], 8, dark);
+      b.box(s * (r * 0.85 + d * 0.06), ny - d * 0.12, zf + a.nl * 0.5, r * 0.3 + d * 0.3, d * 0.24, a.nl * 0.5, metal);
+    }
+  }
+  // the tail: a third engine at the fin's foot (trijet), the fin, the tailplane low or on top of the fin (T tail)
+  let fb = y + rv * 0.75;
+  if (a.mount === 'trijet') { const d = a.d, ny = y + rv * 1.0, zf = zT - tl - a.nl * 0.1; b.tube(0, [[zf, d * 0.45, ny], [zf + a.nl * 0.12, d * 0.5, ny], [zf + a.nl * 0.75, d * 0.47, ny], [zf + a.nl, d * 0.3, ny]], 12, nac); b.tube(0, [[zf + 0.02, d * 0.44, ny], [zf + a.nl * 0.12, d * 0.08, ny]], 10, dark); fb = ny + d * 0.4; }
+  const fc = Math.min(L * 0.17, tl * 1.25), zr = zT - fc - r * 0.15, fs = a.props ? 0.45 : 0.7, ftop = zr + a.fin * fs;
+  b.fin([[0, fb, zr], [0, fb + a.fin, ftop], [0, fb + a.fin, ftop + fc * 0.45], [0, fb, zr + fc]], white, 1);
+  const ts = a.tailSpan / 2, hT = a.tail === 'T', hy = hT ? fb + a.fin * 0.97 : y + rv * 0.25, hz = hT ? ftop : zT - tl * 0.95, hc = hT ? fc * 0.45 : fc * 0.75, hle = T(a.props ? 8 : 32);
+  for (const s of [-1, 1]) { const H = [[0, hy, hz], [0, hy, hz + hc], [s * ts, hy, hz + ts * hle + hc * 0.45], [s * ts, hy, hz + ts * hle]]; b.flat(s > 0 ? H : [H[0], H[3], H[2], H[1]], Math.max(0.1, r * 0.08), metal); }
+  // lights: beacons above and below, landing light at the nose
+  b.box(0, y - rv - 0.15, 0, 0.5, 0.3, 0.8, '#f33', { glow: 6 }).box(0, y + rv, -L * 0.05, 0.4, 0.3, 0.6, '#fff', { glow: 6 }); b.box(0, y - rv * 0.3, zN + 0.4, r * 0.5, 0.3, 0.4, '#fff', { glow: 2 });
+  return b;
 }
 function hull(b: B, L: number, W: number, H: number, hex: string, tint = 0, bow = 0.28) { const k = new THREE.Color(hex), c = [k.r, k.g, k.b], st = L / 2, n = 6, rail: number[][] = []; for (let i = 0; i <= n; i++) { const t = i / n; rail.push([(W / 2) * Math.sqrt(1 - (1 - t) ** 2), H * (1 + 0.28 * (1 - t) ** 2), -L / 2 + t * L * bow]); } rail.push([W / 2, H, st]); for (let i = 0; i < rail.length - 1; i++) { const [a, d] = [rail[i], rail[i + 1]], lo = (q: number[]) => [q[0] * 0.8, -1.5, q[2] + (q[2] < -L / 2 + L * bow ? L * 0.02 : 0)]; b.quad(a, d, lo(d), lo(a), c, tint); const m = (q: number[]) => [-q[0], q[1], q[2]]; b.quad(m(d), m(a), m(lo(a)), m(lo(d)), c, tint); b.quad(a, m(a), m(d), d, [0.42, 0.38, 0.33], 0); } b.quad([W / 2, H, st], [-W / 2, H, st], [-W * 0.4, -1.5, st], [W * 0.4, -1.5, st], c, tint); }
 function ferry() { const b = new B(); for (const s of [-2.9, 2.9]) b.box(s, -1, 0, 2, 2.6, 30, '#1f3d63', { tz: 0.6 }); b.box(0, 1.2, 0.5, 8.6, 0.7, 29, '#e9e7e0', { tz: -0.4 }); b.box(0, 1.9, 1.5, 7.8, 2.5, 22, '#f3f1ea', { tint: 0.0 }); b.box(0, 2.5, 1.5, 7.9, 1.1, 20.5, glass, { glow: 1 }); b.box(0, 4.4, 3, 6.8, 0.3, 18, '#ffffff', { tint: 1 }); b.box(0, 4.7, -3.2, 5.2, 2.1, 6, '#f3f1ea', { tz: 0.5, tx: 0.2 }); b.box(0, 5.3, -3.4, 5.3, 1, 5.6, glass, { glow: 1 }); b.box(0, 6.8, -2.5, 0.25, 3, 0.25, '#ddd').box(0, 9.6, -2.5, 0.5, 0.4, 0.5, '#fff', { glow: 6 }); b.box(-4.2, 2.6, -10, 0.4, 0.4, 0.6, '#f00', { glow: 4 }).box(4.2, 2.6, -10, 0.4, 0.4, 0.6, '#0f0', { glow: 5 }); return b; }
@@ -183,7 +234,7 @@ export const MODELS: Record<string, { geo: THREE.BufferGeometry; len: number }> 
   ...Object.fromEntries(FLEX.modules.map(([k, l]) => [k, [flexity(k), l]])),
   mp40: [mp40(), 21.5], bilevel: [bilevel(false), 25.9], bilevelcab: [bilevel(true), 25.9], updmu: [updmu(false), 26], updmucab: [updmu(true), 26],
   bus: [bus(12.2, false, 1), 12.2], artic: [bus(18.3, true, 1), 18.3], shuttle: [bus(8, false, 0.9), 8], ferry: [ferry(), 30],
-  narrow: [airliner(39, 35, 1.95, 2), 39], wide: [airliner(64, 60, 3, 2), 64], quad: [airliner(71, 66, 3.1, 4, { hump: true }), 71], regional: [airliner(32, 27, 1.4, 2, { tTail: true }), 32], prop: [airliner(22, 27, 1.2, 2, { tProp: true }), 22], bizjet: [airliner(20, 19, 1.05, 2, { tTail: true }), 20], ga: [ga(), 9], heli: [heli(), 13],
+  ...Object.fromEntries(Object.entries(AIRCRAFT).map(([k, a]) => [k, [k === 'ga' ? ga() : k === 'heli' ? heli() : plane(a), a.L]])),
   container: [container(), 100], bulk: [bulk(), 100], tanker: [tanker(), 100], cruise: [cruise(), 100], tug: [tug(), 28], sail: [sail(), 14], boat: [boat(), 20], fishing: [fishing(), 24],
 } as Record<string, [B, number]>).map(([k, [b, l]]) => [k, { geo: b.build(), len: l }]));
 

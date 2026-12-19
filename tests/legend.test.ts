@@ -22,6 +22,11 @@ describe('the floating legend', () => {
     expect(legendRows(a, { now: T, delayS: 10 }).rows.at(-1)).toBe('Seen 12 s ago · shown 10 s behind');
     expect(legendRows(a, { now: T, delayS: 10, coastS: 25 }).rows.at(-1)).toBe('No report for 25 s: carrying on along its course');
   });
+  it('says what an aircraft of unknown type is drawn as', () => {
+    const r = legendRows(e({ kind: 'aircraft', label: 'N123AB', alt: 900, props: { category: 'A3' } }), { now: T, model: 'narrow' });
+    expect(r.rows).toContain('Drawn as a Boeing 737');
+    expect(legendRows(e({ kind: 'aircraft', label: 'AC 1', props: { typeName: 'Boeing 737 MAX 8' } }), { now: T, model: 'narrow' }).rows.some((x) => x.startsWith('Drawn'))).toBe(false);
+  });
   it('says only what it knows of a private aircraft', () => {
     const r = legendRows(e({ kind: 'aircraft', label: 'Cessna 172', alt: undefined, speed: undefined, props: {} }), { now: T });
     expect(r.title).toBe('Cessna 172'); expect(r.rows).toEqual(['Seen 12 s ago']);

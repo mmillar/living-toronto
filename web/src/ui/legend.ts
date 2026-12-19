@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Entity } from '../../../shared/model.ts';
 import { airSpeed, altitude, boatSpeed, height, speed } from '../../../shared/units.ts';
+import { AIRCRAFT } from '../live/aircraft.ts';
 
 /** What the models drawn for a vehicle are, in words: the model, not necessarily the vehicle itself. */
 const MODEL_NAMES: Record<string, string> = { flexA: 'a Flexity Outlook', mp40: 'an MP40 and BiLevel coaches', updmucab: 'a Nippon Sharyo DMU' };
@@ -17,7 +18,7 @@ export function legendRows(e: Entity, x: { now: number; kind?: string; model?: s
   if (e.kind === 'aircraft' || e.kind === 'helicopter') {
     rows.push(p.typeName ?? p.type, p.from || p.to ? `${p.from ?? '?'} → ${p.to ?? '?'}` : undefined,
       p.onGround ? 'On the ground' : e.alt != null ? `${altitude(e.alt)}${p.vr > 1.5 ? ', climbing' : p.vr < -1.5 ? ', descending' : ''}` : undefined,
-      join([e.speed != null ? airSpeed(e.speed) : undefined, heading(e.heading)]), p.phase);
+      join([e.speed != null ? airSpeed(e.speed) : undefined, heading(e.heading)]), p.phase, !(p.typeName ?? p.type) && x.model && AIRCRAFT[x.model] ? `Drawn as ${AIRCRAFT[x.model].name}` : undefined);
   } else if (e.kind === 'vessel') {
     rows.push(p.class ? cap(String(p.class)) : undefined, p.dest ? `→ ${p.dest}` : undefined, join([e.speed != null ? boatSpeed(e.speed) : undefined, heading(e.heading)]), p.status ? cap(String(p.status)) : undefined, p.length ? `Length ${height(Number(p.length))}` : undefined);
   } else {

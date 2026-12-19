@@ -79,6 +79,33 @@ and Seattle are unchanged unless noted.
     its course at its speed and climb, any turn easing out, for up to 60 s. The floating legend then says "No report
     for … s: carrying on along its course".
 
+## Aircraft models
+
+- **Fifteen classes** (all cities), chosen by ICAO type designator, falling back on the size class the transponder
+  sends (`web/src/live/aircraft.ts`):
+
+  | Class | Engines | Represents |
+  |---|---|---|
+  | A380 | 4 | A380, with a full double deck |
+  | 747 | 4 | 747, with the upper-deck hump |
+  | Four-engine widebody | 4 | A340, Il-96 |
+  | Large twin | 2 | 777 |
+  | Twin widebody | 2 | 787, A350, A330, 767 |
+  | Trijet | 3 | MD-11, DC-10, with the third engine at the foot of the fin |
+  | Long narrowbody | 2 | 757, A321, 737-9 |
+  | Narrowbody | 2 | A320 family, 737, A220-300 |
+  | Regional jet | 2 | E-jets, A220-100 |
+  | Rear-engined jet | 2 | CRJ, ERJ-145, MD-80, Fokker 100, with a T-tail |
+  | Regional turboprop | 2 | Q400, ATR: high wing, six-bladed propellers, T-tail |
+  | Small turboprop | 2 | King Air, Beech 1900, PC-12, Caravan |
+  | Business jet | 2 | |
+  | Light aircraft | 1 | |
+  | Helicopter | – | |
+- **One builder for all of them.** Each class is built to the published dimensions of a typical member: length,
+  span, fuselage width and height, wing sweep, chord and taper, wingtips (winglets or raked), engine size and where
+  the engines hang, propellers, and a low or T tail.
+- **Unknown types:** the floating legend says what an aircraft of unknown type is drawn as.
+
 ## Buildings and landmarks
 
 - **Real heights.** The world bake clipped every building at 120 m. Towers now stand at their real height, and the
@@ -147,7 +174,7 @@ and Seattle are unchanged unless noted.
 ## Reviews and tests
 
 Every change was built test-first and checked in a real browser. Three whole-branch reviews found 16 serious
-issues, all of them fixed. Tests: 178 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
+issues, all of them fixed. Tests: 185 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
 trees).
 
 ## Known and left for later

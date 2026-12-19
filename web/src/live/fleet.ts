@@ -10,6 +10,7 @@ import { CITY, type Rails } from '../../../shared/city.ts';
 import { COMMON_FRAG, COMMON_VERT } from '../engine/env.ts';
 
 import { Path } from './path.ts';
+import { aircraftClass } from './aircraft.ts';
 import { COAST_MS, Flight, FlightClock, FLIGHT_DELAY_MS } from './flight.ts';
 export { Path };
 export interface RailRoute { color: string; name: string; type: string; lines: Path[] }
@@ -21,8 +22,8 @@ const RAILS = new Map<string, Rails>((CITY.transit ?? []).filter((f) => f.rails)
 /** Feeds that say which train runs each route (city.json transit[].consists). */
 const CONSISTS = new Map((CITY.transit ?? []).filter((f) => f.consists).flatMap((f) => [['transit-' + f.id, f.consists!], ['schedule-' + f.id, f.consists!]] as [string, [string, string, number][]][]));
 
-const ICAO_W = /^(B76|B77|B78|A33|A34|A35|A30|A31[0]|MD11|DC10|B74|A38|IL96)/, ICAO_R = /^(E1[0-9]|E7|E9[0]|CRJ|E45|E135|E145|E170|E75)/, ICAO_P = /^(DH8|AT[4-7]|DHC|SF34|C402|TECN|P212|PC12|C208|B190|BE[129]|SW4|JS|E120)/, ICAO_B = /^(GL|CL[36]|C25|C5[0-9]|C6[0-9]|C7[0-9]|LJ|F2T|F9|FA|E5|H25|G[A1-9]|GA|ASTR|BE40|HDJT|PRM|PC24|SF50|EA50)/;
-export function aircraftModel(type = '', cat = ''): string { if (/^B74|A38|A34/.test(type)) return 'quad'; if (ICAO_W.test(type) || cat === 'A5') return 'wide'; if (ICAO_R.test(type)) return 'regional'; if (ICAO_P.test(type)) return 'prop'; if (ICAO_B.test(type)) return 'bizjet'; if (cat === 'A7' || /^(H60|EC|AS3|B40|B06|R44|R22|S76|A109|A139|B429)/.test(type)) return 'heli'; if (cat === 'A1' || /^(C1|P28|SR2|DA|BE3|M20|PA|C82)/.test(type)) return 'ga'; return cat === 'A2' ? 'bizjet' : 'narrow'; }
+/** The model an aircraft is drawn as: its class (aircraft.ts) */
+export const aircraftModel = (type = '', cat = ''): string => aircraftClass(type, cat);
 /** The surface a ship floats on: the tide at sea, or the water's own height where it stands above the sea (a lake). */
 export const waterY = (tide: number, ground: number) => Math.max(tide, ground);
 /** Compress altitude so cruising traffic stays inside the diorama while approaches remain true. */
