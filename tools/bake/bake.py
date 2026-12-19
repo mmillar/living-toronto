@@ -21,6 +21,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
+from solids import hbyte
 
 GEO, OUT = sys.argv[1], sys.argv[2]
 # what only someone local knows, all optional: {"fresh": [names of dammed or fresh water], "dense": [area names], "landmarks": [[regex, style, tint]]}
@@ -431,7 +432,7 @@ class BMesh:
     def add(s, v, base, sty, rnd, idx, top, ox, on, tint=0):
         q = np.empty((len(v), 4), 'i2'); q[:, 0] = np.clip(np.round((v[:, 0] - ox) * Q), -32767, 32767); q[:, 1] = np.clip(np.round(v[:, 2] * Q), -32767, 32767)
         q[:, 2] = np.clip(np.round(-(v[:, 1] - on) * Q), -32767, 32767); q[:, 3] = np.clip(np.round((v[:, 2] - base) * 8), -32767, 32767)
-        a = np.tile(np.array([sty, int(rnd * 255), min(255, int(round(top - base))), tint], 'u1'), (len(v), 1))
+        a = np.tile(np.array([sty, int(rnd * 255), hbyte(top - base), tint], 'u1'), (len(v), 1))
         s.p.append(q); s.a.append(a); s.i.append(np.asarray(idx, 'i8').reshape(-1) + s.n); s.n += len(v)
     def secs(s, pre=''):
         if not s.n: return {}
@@ -538,7 +539,7 @@ def building_tile(tx, ty):
             elif BAREA[k] < 45: h = 3.4
             elif BAREA[k] < 240: h = 6.8 + rnd01(x, n) * 2.2
             else: h = 8.0
-        h = float(np.clip(h, 2.6, 120)); r = rnd01(x, n)
+        h = float(np.clip(h, 2.6, 700)); r = rnd01(x, n)
         lm = landmark(nm)
         for p in polys(g):
             c = shapely.get_coordinates(p); z0 = float(height(c[:, 0], c[:, 1]).min()); area = p.area
