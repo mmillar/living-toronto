@@ -27,6 +27,23 @@ def test_pieces_are_well_formed():
             assert v.shape[1] == 3 and len(t) % 3 == 0 and t.max() < len(v) and t.min() >= 0, m['name']
             assert sty in ('wood', 'brick', 'brownstone', 'stone', 'concrete', 'glass', 'industrial', 'civic', 'structure', 'modern'), sty
 
+import json
+from shapely.geometry import Polygon, Point
+PJ = json.load(open(os.path.join(HERE, 'pearson.json')))
+
+def test_terminals():
+    for tj in PJ['terminals']:
+        m = model(tj['name']); ps = m['pieces'](0.0, 0.0, 0.0); V = np.vstack([np.asarray(v) for v, _, _, _ in ps])
+        area = Polygon(tj['outline']).buffer(32)
+        assert all(area.contains(Point(x, n)) for x, n, _ in V[:: max(1, len(V) // 3000)]), tj['name'] + ' strays from its outline'
+        assert V[:, 2].max() <= 50, tj['name'] + ' too tall'
+        bases = [np.asarray(v)[:, 2].min() for v, _, _, _ in ps]
+        assert any(abs(b - 4.5) < 0.5 for b in bases), tj['name'] + ' has no jet bridges at gate level'
+        bands = {round(float(np.asarray(v)[:, 2].min()), 1) for v, _, sty, tint in ps if tint == LM.TINT['concrete'] and np.ptp(np.asarray(v)[:, 2]) < 1.5}
+        assert len(bands) >= 3, tj['name'] + ' shows fewer than three floor levels'
+    t1 = model(PJ['terminals'][0]['name'])['pieces'](0.0, 0.0, 0.0)
+    assert any(abs(np.asarray(v)[:, 2].min() - 23.5) < 1 for v, _, _, _ in t1), 'a canopy over the departures curb'
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):

@@ -61,7 +61,54 @@ def rogers_centre(x, n, g):
             P.append((_at(v, x, n, g), t, 'structure', TINT['metal']))
     return P
 
+# ------------------------------------------------------------------------------------------------------- Pearson terminals
+import json, os, shapely
+from shapely.geometry import LineString
+PJ = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pearson.json')))  # OSM outlines (ODbL)
+STOREY, DECK = 6.5, 18.0                  # a storey of the terminal; the departures roadway's deck (layer 3)
+
+def _polys(g): return [p for p in shapely.get_parts(g) if p.geom_type == 'Polygon' and p.area > 30]
+
+def terminal(tj):
+    """The terminal from its outline: a main hall of four storeys between concrete floor bands under a stepped vault,
+    piers of two storeys, jet bridges at gate level along the piers, and a canopy over the departures curb."""
+    outline = Polygon(tj['outline']).buffer(0)
+    core = outline.buffer(-25).buffer(25).intersection(outline)          # the piers are narrower than 50 m
+    piers = outline.difference(core.buffer(0.5))
+    deps = [LineString(d).intersection(outline.buffer(22)) for d in tj['departures'] if len(d) > 1]
+    def pieces(x, n, g):
+        P = []
+        def add(geom, z0, z1, sty, tint, below=0.0):
+            for p in _polys(geom):
+                p = p.simplify(0.4)
+                if p.is_valid and not p.is_empty: v, t = extrude(p, z0, z1, below); P.append((_at(v, x, n, g), t, sty, tint))
+        for poly, storeys in ((core, 4), (piers, 2)):
+            add(poly, 0, 0.8, 'concrete', TINT['concrete'], 3.0)
+            for k in range(storeys):
+                z = k * STOREY; add(poly, z + 0.8, z + STOREY, 'glass', 0); add(poly, z + STOREY, z + STOREY + 0.8, 'concrete', TINT['concrete'])
+        top = 4 * STOREY + 0.8
+        for d, rise in ((-12, 3.0), (-32, 3.0), (-58, 2.5)):              # the vault, stepping up toward the middle
+            add(core.buffer(d), top, top + rise, 'concrete', TINT['stadium']); top += rise
+        for p in _polys(piers):                                            # jet bridges along the piers' outer edges
+            ring = p.exterior; L = ring.length
+            for s in np.arange(20.0, L, 42.0):
+                a, b = np.array(ring.interpolate(s - 1).coords[0]), np.array(ring.interpolate(s + 1).coords[0])
+                d = (b - a) / max(np.hypot(*(b - a)), 1e-6); nrm = np.array([d[1], -d[0]]); q = np.array(ring.interpolate(s).coords[0])
+                if outline.contains(shapely.points(*(q + nrm * 2))): nrm = -nrm
+                if core.distance(shapely.points(*q)) < 40 or outline.contains(shapely.points(*(q + nrm * 12))): continue
+                br = Polygon([q - d * 1.5, q - d * 1.5 + nrm * 20, q + d * 1.5 + nrm * 20, q + d * 1.5])
+                add(br, 4.5, 7.5, 'glass', 0)
+                add(Polygon([q + nrm * 17 - d, q + nrm * 19 - d, q + nrm * 19 + d, q + nrm * 17 + d]), 0, 4.5, 'concrete', TINT['concrete'])
+        for ln in deps:                                                    # the departures canopy and its columns
+            for seg in shapely.get_parts(ln):
+                if seg.length < 10: continue
+                add(seg.buffer(9, cap_style=2), DECK + 5.5, DECK + 6.4, 'structure', TINT['metal'])
+                for s in np.arange(6.0, seg.length, 24.0):
+                    c = seg.interpolate(s); add(shapely.points(c.x, c.y).buffer(0.6, 4), DECK, DECK + 5.5, 'concrete', TINT['concrete'])
+        return P
+    return pieces
+
 MODELS = [
     dict(name='CN Tower', lat=43.64256, lon=-79.38706, radius=40.0, pieces=cn_tower),
     dict(name='Rogers Centre', lat=43.64140, lon=-79.38940, radius=112.0, pieces=rogers_centre),
-]
+] + [dict(name=tj['name'], lat=tj['lat'], lon=tj['lon'], radius=30.0, outline=tj['outline'], pieces=terminal(tj)) for tj in PJ['terminals']]
