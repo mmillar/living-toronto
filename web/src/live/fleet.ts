@@ -10,7 +10,7 @@ import { CITY, type Rails } from '../../../shared/city.ts';
 import { COMMON_FRAG, COMMON_VERT } from '../engine/env.ts';
 
 import { Path } from './path.ts';
-import { Flight, FLIGHT_DELAY_MS } from './flight.ts';
+import { COAST_MS, Flight, FlightClock, FLIGHT_DELAY_MS } from './flight.ts';
 export { Path };
 export interface RailRoute { color: string; name: string; type: string; lines: Path[] }
 /** Rendered state of one moving thing. Displayed position chases observed fixes; it never invents new ones. */
@@ -30,7 +30,7 @@ export const skyY = (alt: number) => (alt < 250 ? alt : 250 + (alt - 250) * 0.22
 const AIRLINE: [RegExp, string][] = [[/^JBU/, '#1b4f9c'], [/^DAL|^EDV/, '#a3132f'], [/^AAL|^RPA|^ENY|^JIA|^PDT/, '#2f66a8'], [/^UAL/, '#12418c'], [/^SWA/, '#e0a526'], [/^NKS/, '#e5c419'], [/^FFT/, '#2c7a4b'], [/^KAP/, '#2a6ca0'], [/^BAW/, '#1f3c7d'], [/^DLH/, '#1b2f5f'], [/^AFR/, '#2a3f8f'], [/^EIN/, '#1d8a6b'], [/^ICE/, '#173a72'], [/^UAE/, '#b4232c'], [/^QTR/, '#6b2140'], [/^THY/, '#b3202b'], [/^FDX/, '#5b2c86'], [/^UPS/, '#5c3b1e'], [/^ACA|^JZA/, '#b3202b'], [/^VIR/, '#a8182f'], [/^KLM/, '#2f9fd0'], [/^TAP/, '#2e8a4e'], [/^SAS/, '#23357a'], [/^IBE/, '#c8872a'], [/^HAL/, '#5b2a7a'], [/^ASA/, '#1d4f72']];
 
 export class Fleet {
-  tracks = new Map<string, Track>(); net: TrackNet | null = null; tracksFile: TracksFile | null = null; private replays = new Map<string, Replay>(); /** each aircraft's queue of reports, drawn FLIGHT_DELAY_MS behind */ private flights = new Map<string, Flight>(); private dying = new Set<string>(); rail: Record<string, RailRoute> = {}; bus: Record<string, Path[]> = {}; group = new THREE.Group(); private batch = new Map<string, Batch>(); hidden = new Set<string>(); selected: string | null = null; hover: string | null = null; trails = true; xray = 0; playback = 1; lines: THREE.Group = new THREE.Group(); private dots: THREE.Points; private dotN = 0; private trailMesh: THREE.LineSegments; private wake: THREE.InstancedMesh; private wakeN = 0; visible: Track[] = []; show: (t: Track) => boolean = () => true; stationsY = new Map<string, number>();
+  tracks = new Map<string, Track>(); net: TrackNet | null = null; tracksFile: TracksFile | null = null; private replays = new Map<string, Replay>(); /** each aircraft's queue of reports, drawn FLIGHT_DELAY_MS behind */ private flights = new Map<string, Flight>(); private flightClock = new FlightClock(); private lastFrame = 0; private dying = new Set<string>(); rail: Record<string, RailRoute> = {}; bus: Record<string, Path[]> = {}; group = new THREE.Group(); private batch = new Map<string, Batch>(); hidden = new Set<string>(); selected: string | null = null; hover: string | null = null; trails = true; xray = 0; playback = 1; lines: THREE.Group = new THREE.Group(); private dots: THREE.Points; private dotN = 0; private trailMesh: THREE.LineSegments; private wake: THREE.InstancedMesh; private wakeN = 0; visible: Track[] = []; show: (t: Track) => boolean = () => true; stationsY = new Map<string, number>();
   private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private E = new THREE.Euler(0, 0, 0, 'YXZ'); private V = new THREE.Vector3(); private S = new THREE.Vector3(); private o = { x: 0, y: 0, z: 0, tx: 0, tz: 0, u: 0 };
   constructor(private en: Engine) {
     this.group.matrixAutoUpdate = false; en.scene.add(this.group); const N = 3000, g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['col', 4]] as const) { const a = new THREE.BufferAttribute(new Float32Array(N * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
@@ -80,7 +80,7 @@ export class Fleet {
     t.e = e; this.style(t); t.speed = e.speed ?? t.speed;
     if (this.onRails(e, dur)) { this.dying.delete(e.id); (this.replays.get(e.id) ?? this.replays.set(e.id, new Replay()).get(e.id)!).push(this.fixOf(e)); t.lastFix = e.t; return; }
     if (e.t === t.lastFix && x === t.x1 && z === t.z1) return; const g = Math.max(800, e.t - t.lastFix); t.gap = t.gap * 0.6 + Math.min(g, 30000) * 0.4; t.lastFix = e.t; t.fixes++;
-    if (DR.has(e.kind)) { if (air) this.fly(e, x, z, y); const v = e.speed ?? 0, h = ((e.heading ?? t.hd) * Math.PI) / 180; t.vx = Math.sin(h) * v; t.vz = -Math.cos(h) * v; t.vy = Number(e.props.vr ?? 0) || 0; t.x1 = x; t.z1 = z; t.y1 = y; t.t0 = now; t.T = dur ?? Math.min(2500, t.gap); t.x0 = t.x; t.z0 = t.z; t.y0 = t.y; return; }
+    if (DR.has(e.kind)) { if (air) { this.dying.delete(e.id); this.fly(e, x, z, y); } const v = e.speed ?? 0, h = ((e.heading ?? t.hd) * Math.PI) / 180; t.vx = Math.sin(h) * v; t.vz = -Math.cos(h) * v; t.vy = Number(e.props.vr ?? 0) || 0; t.x1 = x; t.z1 = z; t.y1 = y; t.t0 = now; t.T = dur ?? Math.min(2500, t.gap); t.x0 = t.x; t.z0 = t.z; t.y0 = t.y; return; }
     const ox = t.x, oz = t.z; t.x0 = ox; t.z0 = oz; t.x1 = x; t.z1 = z; t.t0 = now; t.T = dur ?? Math.min(22000, Math.max(3000, t.gap * 1.08)); const op = t.path; this.snap(t, x, z); if (t.path && t.path === op) { t.s0 = t.s; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 12) t.sgn = Math.sign(ds); } else if (t.path) { const [s, d] = t.path.project(ox, oz); t.s0 = d < 260 ? s : t.s1; t.s = t.s0; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 6) t.sgn = Math.sign(ds); }
     if (Math.hypot(x - ox, z - oz) > 4000) { t.x = t.x0 = x; t.z = t.z0 = z; }
   }
@@ -95,7 +95,7 @@ export class Fleet {
       case 'vessel': t.model = ({ cargo: 'container', container: 'container', tanker: 'tanker', tug: 'tug', pilot: 'boat', passenger: 'ferry', ferry: 'ferry', cruise: 'cruise', sailing: 'sail', fishing: 'fishing', research: 'fishing' } as any)[String(p.class)] ?? 'boat'; { const m = CITY.ships?.[String(p.class)]; if (m && MODELS[m]) t.model = m; } c ||= ({ cargo: '#3a5a7a', container: '#3a5a7a', tanker: '#9a4a38', tug: '#c98a2b', cruise: '#2f6da8', sailing: '#e8dcc0', fishing: '#3d7d78' } as any)[String(p.class)] ?? '#56707f'; break; }
     if (c) t.color.set(c);
   }
-  drop(id: string) { if (this.replays.has(id) && this.playback === 1) { this.dying.add(id); return; } this.tracks.delete(id); this.replays.delete(id); this.flights.delete(id); if (this.selected === id) this.selected = null; }
+  drop(id: string) { if ((this.replays.has(id) || this.flights.has(id)) && this.playback === 1) { this.dying.add(id); return; } this.tracks.delete(id); this.replays.delete(id); this.flights.delete(id); if (this.selected === id) this.selected = null; }
   clear() { this.tracks.clear(); this.replays.clear(); this.flights.clear(); this.dying.clear(); }
   pos(id: string): THREE.Vector3 | null { const t = this.tracks.get(id); return t ? new THREE.Vector3(t.x, t.y, t.z) : null; }
   private b(k: string, ghost: boolean) { const key = k + (ghost ? '!' : ''); let b = this.batch.get(key); if (!b) this.batch.set(key, (b = new Batch(MODELS[k].geo, ghost, this.group, (o) => this.en.casters.push(o)))); return b; }
@@ -105,6 +105,7 @@ export class Fleet {
     const mpp = this.en.mpp, city = this.en.city, o = this.o, fr = this.en.frustum, sph = new THREE.Sphere(); this.visible.length = 0; this.dotN = 0; this.wakeN = 0; const dp = this.dots.geometry.getAttribute('position') as THREE.BufferAttribute, dc = this.dots.geometry.getAttribute('col') as THREE.BufferAttribute, dotA = Math.min(1, Math.max(0, (mpp - 4.5) / 6)), srv = Date.now() + skew, tide = U.uTide.value;
     const tp = this.trailMesh.geometry.getAttribute('position') as THREE.BufferAttribute, tc = this.trailMesh.geometry.getAttribute('col') as THREE.BufferAttribute; let tn = 0;
     for (const m of this.lines.children as THREE.Mesh[]) (m.material as THREE.ShaderMaterial).uniforms.uMpp.value = mpp;
+    const flightAt = this.flightClock.tick(srv - FLIGHT_DELAY_MS, this.lastFrame ? now - this.lastFrame : 0); this.lastFrame = now;
     for (const t of this.tracks.values()) {
       const rp = this.replays.get(t.e.id);
       if (rp && this.playback === 1) {
@@ -116,7 +117,8 @@ export class Fleet {
         t.t0 = now - 1; t.T = 1;
       }
       const k = Math.min(1, (now - t.t0) / t.T), px = t.x, pz = t.z; let pitch = 0, bank = 0;
-      const fl = this.playback === 1 ? this.flights.get(t.e.id) : undefined, p = fl?.at(srv - FLIGHT_DELAY_MS);
+      const fl = this.playback === 1 ? this.flights.get(t.e.id) : undefined, p = fl?.at(flightAt);
+      if (fl && this.dying.has(t.e.id) && (!p || p.coast >= COAST_MS)) { this.tracks.delete(t.e.id); this.flights.delete(t.e.id); this.dying.delete(t.e.id); continue; }
       if (p) {   // an aircraft, from its queue of reports: smooth between them, on along its course past the last
         const dh = ((((p.hd - t.hd) % 360) + 540) % 360) - 180; t.x = p.x; t.z = p.z; t.hd = p.hd; t.coast = p.coast;
         t.bank = (t.bank ?? 0) + (Math.max(-0.4, Math.min(0.4, (dh / Math.max(dt, 1e-3)) * 0.13)) - (t.bank ?? 0)) * (1 - Math.exp(-dt * 3)); bank = t.bank;
