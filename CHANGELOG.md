@@ -1,0 +1,124 @@
+# Living Toronto: change log
+
+Living Toronto is built on [Living Boston](https://github.com/RealMithrandir/living-boston), from its `main` at `a0ba8ba`
+(13 December 2026). Everything below was added on the `toronto` branch on 18 and 19 December 2026.
+
+Live at **https://living-toronto.verto-health-clone.workers.dev** (a personal, non-commercial project).
+
+Changes to the engine are generic: another city gets them through a setting in its own `cities/<id>/` folder, and Boston
+and Seattle are unchanged unless noted.
+
+## The city
+
+- **Toronto, as a city folder**, `cities/toronto/`. It uses metric units and a 24-hour clock, covers Pearson's five
+  runways, and runs from **Brampton and Mississauga to Whitby** (43.45–43.95 N, 79.85–78.90 W).
+- **Words for Toronto**: Streetcar rather than Trolley, and separate Subway, Streetcars, Buses and "GO trains &
+  UP Express" layers. Cities may now rename vehicle kinds (`text.kinds`) and add a note beside a layer (`text.layerNotes`).
+
+## Transit
+
+- **TTC buses and streetcars**, live from the TTC's GTFS-realtime feed. The engine now accepts timetables larger
+  than 30 MB (the TTC's is 52 MB); before that, every vehicle was drawn as a bus.
+- **Streetcars on their own rails:**
+  - **Track network.** All 216 km of OpenStreetMap tram track is baked into a network (`tracks.json`). The streetcar
+    routes are traced over it, one line per direction.
+  - **Placement.** Each streetcar is snapped to the rail for its direction of travel. It is replayed about 90 s behind
+    the present, moving only between its real reports along the track, through loops and diversions alike. It eases
+    in and out of stops, and nothing about its position is guessed.
+  - **Model.** A TTC Flexity Outlook in five modules of their own lengths: tapered nose, pillared windows, doors on
+    the right only, bellows, roof pods, and a pantograph raised to the overhead wire, with wire and poles along the
+    track up close.
+  - **Street track.** Drawn as two steel rails set in the pavement, with no sleepers.
+  - **Replacement buses.** Buses running on streetcar routes are drawn as buses, told apart by fleet number.
+  - **Settings.** A city opts in with `transit[].rails` and `bake.json` `"tram_tracks"`.
+- **GO trains and UP Express:**
+  - **Lines.** Drawn from Metrolinx's GO and UP timetables.
+  - **Models.** An MP40 locomotive with BiLevel coaches and a cab car, and a 3-car UP Express DMU, in their line
+    colours. Cities choose these with `transit[].consists`.
+  - **Until the Metrolinx key arrives,** trains are placed from the timetable. They are marked *scheduled*, and the
+    layer and legend say so. They step aside by themselves once `METROLINX_KEY` is set.
+  - **Engine support.** A feed may now take an access key (`transit[].key`), several timetables (`gtfs` as a list),
+    a timetable fallback (`schedule`, `note`) and a trip-updates feed (`trips`).
+- **Destinations and next stops.** These are named from the timetable only where a feed's trip and stop ids really
+  are the timetable's. The TTC's live ids are not (vehicles were a median 13 km from the stop their id named), so
+  TTC vehicles show neither rather than show a wrong one.
+
+## Following things
+
+- **A floating legend** hangs above the vehicle you follow. It shows route and car, destination, next stop, motion,
+  crowding, the model it is drawn as, and the age of the report. For aircraft it shows flight, type, route, altitude
+  and runway; for ships, type, destination, speed and length.
+- **Follow from the Layers panel.** The count beside a layer is a button: the first click follows a random one, each
+  further click the next. A crosshair shows on hover.
+- **Aircraft.** Following one starts at its height rather than at the ground under it, and comes close enough to see
+  it. The camera's limits were Boston's, hard-coded. They are now the city's own, and widen to 100 km while
+  following, so planes on approach far outside the map can be followed.
+
+## Buildings and landmarks
+
+- **Real heights.** The world bake clipped every building at 120 m. Towers now stand at their real height, and the
+  height byte reaches 420 m.
+- **Buildings from their OpenStreetMap parts** (`bake.json` `"parts"`):
+  - Each part is drawn at its own height with its roof (flat, skillion, pyramidal, dome) and material.
+  - A building uses its parts only when they cover most of it; each part has one owner.
+  - Heights can be corrected by name (`"heights"`).
+  - This gives the ROM's Crystal, the AGO's titanium, Royal Bank Plaza's gold glass and the TD towers' dark glass.
+- **Built by hand** (`cities/toronto/bake/landmarks.py`, from published dimensions):
+  - the **CN Tower** at 553 m: Y-shaped shaft, main pod with two glass bands, SkyPod, antenna;
+  - the **Rogers Centre**, with a ribbed wall, a dome and roof-panel seams;
+  - **Pearson Terminals 1 and 3**: floors, vault roof, piers, jet bridges, and a canopy over the departures curb;
+  - **Roy Thomson Hall**, a mirrored glass bowl;
+  - **One Bloor East**, with balcony bands that bulge in and out floor by floor;
+  - lit, colour-changing **screens around Sankofa Square**.
+
+  A model replaces only what it covers and leaves its neighbours standing.
+- **The Legislature** in pink-brown sandstone.
+- **New materials:** gold and dark glass, titanium, bright metal, concrete, sandstone, and lit screens.
+- **Aircraft obstruction lights** on tall towers are blinking points, not a red band (all cities).
+
+## Roads and airports
+
+- **Bridges at their tagged level**: 6 m per OpenStreetMap layer, easing at most 6 % to the roads they meet, with
+  joined ends at one shared height. Pearson's departures roadway rises to its third level, and the Gardiner and the
+  401/427 interchanges are stacked (all cities on the shared bake).
+- **Road restrictions (RODARS):** the City's live closures and significant lane restrictions, drawn along the
+  stretch of road each covers, with cause, contractor, impact and today's hours.
+
+## Water and ships
+
+- **Ships float on the lake.** They were placed at sea level, 75 m under Lake Ontario's surface; they now float on
+  the water wherever it stands (all cities).
+- **Ship models.** A Great Lakes bulk carrier joins the ship models, and cities choose a model per kind of ship
+  (`ships`). Toronto's cargo ships are lakers.
+
+## Trees
+
+- **Toronto's street tree inventory**: 663,411 trees with species and trunk diameter.
+  - Each is drawn in its kind's shape and size: broad, oak, airy, columnar, spruce, pine or flowering.
+  - Height comes from trunk diameter, and autumn colours follow the kind.
+  - Cities can supply their own inventory with `cities/<id>/bake/trees.py`.
+
+## Running it
+
+- **Deployment** as Living Boston is deployed:
+  - a 2 GB DigitalOcean Droplet in Toronto, with the Docker image behind a Cloudflare Tunnel and no open ports;
+  - a Worker on `workers.dev` (`deploy/worker/`) that reaches the server privately through a Workers VPC service.
+- **Updates:** `sh deploy/push.sh <server> tunnel`.
+- **Access keys** are blanked in error text.
+
+## Reviews and tests
+
+Every change was built test-first and checked in a real browser. Three whole-branch reviews found 16 serious
+issues, all of them fixed. Tests: 145 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
+trees).
+
+## Known and left for later
+
+- Live GO and UP data waits on the Metrolinx key, after which the "timetable" layer note can be removed.
+- **Not connected yet:**
+  - Brampton Transit, MiWay and Durham Region Transit buses;
+  - the City's 3D massing data;
+  - rail bridges at their tagged level.
+- **Boston's own bake** still writes the old height format.
+- **Terms to read** before any promotion: the TTC and Metrolinx data terms, and the street tree inventory's licence.
+- **Living World:** list the city at https://github.com/RealMithrandir/living-world#add-a-city.
