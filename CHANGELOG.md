@@ -68,9 +68,11 @@ and Seattle are unchanged unless noted.
 - **Smooth aircraft** (all cities):
   - **Queue and delay.** Each aircraft keeps a queue of its last 16 reports and is drawn 30 s behind the present, so
     several real reports always lie on each side of the moment drawn.
-  - **Path and orientation.** It moves on a curve through them. Where it points and how fast it goes at each report
-    come from the reports before and after it (the way it actually flew), not from the heading each report gives.
-    Each report is pulled halfway to the line between its neighbours, which evens out reports whose timing wobbles.
+  - **Path and orientation.** It moves on a curve through them. How fast it goes at each report comes from the
+    reports before and after it (the way it actually flew). Where it points balances that way against the heading
+    the report gives: within 15° of each other, it points halfway between; further apart, the reported heading is
+    taken to be wrong and the way is used. Each report is pulled halfway to the line between its neighbours, which
+    evens out reports whose timing wobbles.
   - **Steady clock.** Aircraft run on a clock that follows real time frame by frame and drifts at most 5 % toward the
     server's time, so network jitter never makes one jump, even on a slow device.
   - **Outages.** If the feed stalls or drops, an aircraft flies on through its queued reports, then carries on along
@@ -145,7 +147,7 @@ and Seattle are unchanged unless noted.
 ## Reviews and tests
 
 Every change was built test-first and checked in a real browser. Three whole-branch reviews found 16 serious
-issues, all of them fixed. Tests: 175 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
+issues, all of them fixed. Tests: 178 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
 trees).
 
 ## Known and left for later

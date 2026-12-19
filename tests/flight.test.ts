@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COAST_MS, Flight, FlightClock, FLIGHT_DELAY_MS, type FlightFix } from '../web/src/live/flight.ts';
+import { COAST_MS, Flight, FlightClock, FLIGHT_DELAY_MS, HEADING_TOLERANCE, type FlightFix } from '../web/src/live/flight.ts';
 
 // heading 90 is east (+x); 0 is north (-z), as in the fleet: vx = sin(h)·v, vz = -cos(h)·v
 const fix = (o: Partial<FlightFix> & { t: number }): FlightFix => ({ x: 0, z: 0, y: 1000, hd: 90, v: 100, vr: 0, ...o });
@@ -27,17 +27,16 @@ describe('a flight drawn from its queue of reports', () => {
   });
 
   it('turns smoothly from one heading to the next, never snapping', () => {
-    // a quarter turn from east to south, 5 s apart, at 100 m/s
-    const f = new Flight();
-    f.push(fix({ t: 0, x: 0, z: 0, hd: 90 })); f.push(fix({ t: 5000, x: 320, z: 320, hd: 180 }));
-    let last = f.at(0)!.hd; expect(last).toBeCloseTo(90, 0);
-    for (let t = 100; t <= 5000; t += 100) {
+    // a right turn on a circle of 1.5 km at 100 m/s, reported every 5 s with true headings
+    const f = new Flight(), R = 1500, w = 100 / R;
+    for (let i = 0; i < 8; i++) { const a = i * 5 * w; f.push(fix({ t: i * 5000, x: R * Math.sin(a), z: -R * Math.cos(a) + R, hd: ((a * 180) / Math.PI + 90) % 360 })); }
+    let last = f.at(5000)!.hd;
+    for (let t = 5100; t <= 30000; t += 100) {
       const h = f.at(t)!.hd, step = ((((h - last) % 360) + 540) % 360) - 180;
-      expect(step).toBeGreaterThanOrEqual(-0.5);   // turning one way only
-      expect(step).toBeLessThan(5);                // no more than 5° in a tenth of a second
+      expect(step).toBeGreaterThanOrEqual(-0.2);   // turning one way only
+      expect(step).toBeLessThan(1);                // about 0.38° in a tenth of a second at this rate
       last = h;
     }
-    expect(last).toBeCloseTo(180, 0);
   });
 
   it('moves smoothly: its speed between reports never jumps', () => {
@@ -55,6 +54,25 @@ describe('a flight drawn from its queue of reports', () => {
     const f = new Flight();
     f.push(fix({ t: 0, x: 0, hd: 270 })); f.push(fix({ t: 5000, x: 500, hd: 270 }));   // headings say west, it moved east
     for (let t = 0; t <= 5000; t += 250) expect(f.at(t)!.x).toBeGreaterThanOrEqual(-1);
+  });
+
+  it('points halfway between its way and its reported heading when they are within 15° of each other', () => {
+    expect(HEADING_TOLERANCE).toBe(15);
+    // flying due east (90°), every report says 100°
+    const f = new Flight(); for (let i = 0; i < 6; i++) f.push(fix({ t: i * 5000, x: i * 500, hd: 100 }));
+    for (const t of [5000, 10000, 15000, 20000]) expect(f.at(t)!.hd).toBeCloseTo(95, 0);
+  });
+
+  it('trusts its way over a reported heading more than 15° off it', () => {
+    const f = new Flight(); for (let i = 0; i < 6; i++) f.push(fix({ t: i * 5000, x: i * 500, hd: 106 }));
+    for (const t of [5000, 10000, 15000, 20000]) expect(f.at(t)!.hd).toBeCloseTo(90, 0);
+  });
+
+  it('weighs the newest report the same way, against the way from the one before', () => {
+    const g = new Flight(); g.push(fix({ t: 0, x: 0, hd: 90 })); g.push(fix({ t: 5000, x: 500, hd: 80 }));
+    expect(g.at(5000)!.hd).toBeCloseTo(85, 0);
+    const h = new Flight(); h.push(fix({ t: 0, x: 0, hd: 90 })); h.push(fix({ t: 5000, x: 500, hd: 60 }));
+    expect(h.at(5000)!.hd).toBeCloseTo(90, 0);
   });
 
   it('takes its orientation from the reports around it, not the heading each one reports', () => {

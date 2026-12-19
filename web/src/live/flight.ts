@@ -16,6 +16,16 @@ const JUMP = 450;
 const TURN_EASE = 20, TURN_MAX = 3;
 /** reports further apart than this (s) are not used to judge each other's way */
 const NEAR = 30;
+/** a reported heading within this many degrees of the way the reports go is averaged with it; further off, it is taken
+ *  to be wrong and the way is used */
+export const HEADING_TOLERANCE = 15;
+
+/** A velocity turned halfway to the reported heading, when that is within HEADING_TOLERANCE of it. */
+function balance(vx: number, vz: number, hd: number | null | undefined): [number, number] {
+  const sp = Math.hypot(vx, vz); if (hd == null || sp < 0.5) return [vx, vz];
+  const way = Math.atan2(vx, -vz) / R, d = wrap(hd - way); if (Math.abs(d) > HEADING_TOLERANCE) return [vx, vz];
+  const h = (way + d / 2) * R; return [Math.sin(h) * sp, -Math.cos(h) * sp];
+}
 
 /** One report, in scene metres: heading in degrees (0 north, 90 east), speed and climb in m/s; y is the altitude in
  *  metres, or -2 on the ground. */
@@ -51,14 +61,17 @@ export class Flight {
     let x = f.x, z = f.z, y = f.y, vx: number, vz: number, vy: number;
     if (both) {
       const span = (b.t - a.t) / 1000, k = (f.t - a.t) / (b.t - a.t);
-      vx = (b.x - a.x) / span; vz = (b.z - a.z) / span;
+      [vx, vz] = balance((b.x - a.x) / span, (b.z - a.z) / span, f.hd);
       x = (f.x + a.x + (b.x - a.x) * k) / 2; z = (f.z + a.z + (b.z - a.z) * k) / 2;   // halfway to the line between its neighbours
       const air = !ground && a.y !== -2 && b.y !== -2;
       vy = air ? (b.y - a.y) / span : 0; if (air) y = (f.y + a.y + (b.y - a.y) * k) / 2;
     } else {
-      // an end of the queue: its own report where it agrees with the way to its neighbour, else that way
-      const g = a ?? b, s = g ? (f.t - g.t) / 1000 : 0, cx = g ? (f.x - g.x) / s : 0, cz = g ? (f.z - g.z) / s : 0, v = vel(f);
-      [vx, vz] = v && (!g || v[0] * cx + v[1] * cz > 0) ? v : g && Math.abs(s) < NEAR ? [cx, cz] : v ?? [0, 0];
+      // an end of the queue: the way to its neighbour, at its reported speed, balanced with its reported heading
+      const g = a ?? b, s = g ? (f.t - g.t) / 1000 : 0, v = vel(f);
+      if (g && Math.abs(s) < NEAR && Math.hypot(f.x - g.x, f.z - g.z) > 1) {
+        const cx = (f.x - g.x) / s, cz = (f.z - g.z) / s, k = f.v != null ? f.v / Math.hypot(cx, cz) : 1;
+        [vx, vz] = balance(cx * k, cz * k, f.hd);
+      } else [vx, vz] = v ?? [0, 0];
       vy = ground ? 0 : f.vr ?? 0;
     }
     const sp = Math.hypot(vx, vz);
