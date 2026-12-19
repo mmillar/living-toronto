@@ -69,7 +69,8 @@ export class TrackNet {
   route(a: Snap, b: Snap, maxLen: number): Path | null {
     const sa: State = a.edge * 2 + (a.fwd ? 0 : 1), sb: State = b.edge * 2 + (b.fwd ? 0 : 1);
     const along = (p: Snap) => (p.fwd ? p.s : this.edges[p.edge].path.len - p.s);
-    if (sa === sb && along(b) >= along(a) - 1) return this.build([[sa, along(a), Math.max(along(a), along(b))]]);
+    // the same rail: ahead, or a few metres behind (a stopped car's GPS drifting), is no reason to go round a loop
+    if (sa === sb && along(b) >= along(a) - 15) return this.build([[sa, along(a), Math.max(along(a), along(b))]]);
     // Dijkstra over directed edges; dist is to the start of a state
     const dist = new Map<State, number>(), prev = new Map<State, State>(), q: [number, State][] = [];
     const start = this.len(sa) - along(a); let found = false;
@@ -82,9 +83,10 @@ export class TrackNet {
       for (const nx of this.out.get(this.endNode(st)) ?? []) if (nx >> 1 !== st >> 1 && this.allowed(nx) && dot(this.tin(st), this.tout(nx)) >= TURN) push(nd, nx, st);
     }
     if (!found) return null;
-    const chain: State[] = []; for (let st: State | undefined = sb; st !== undefined && st !== sa; st = prev.get(st)) chain.push(st);
+    // the edges between, walking back from the one before b (b may be a itself, after a whole lap)
+    const chain: State[] = []; for (let st = prev.get(sb); st !== undefined && st !== sa; st = prev.get(st)) chain.push(st);
     chain.reverse();
-    return this.build([[sa, along(a), this.len(sa)], ...chain.slice(0, -1).map((st): [State, number, number] => [st, 0, this.len(st)]), [sb, 0, along(b)]]);
+    return this.build([[sa, along(a), this.len(sa)], ...chain.map((st): [State, number, number] => [st, 0, this.len(st)]), [sb, 0, along(b)]]);
   }
   /** join pieces [state, from, to] (metres along the direction of travel) into one path */
   private build(pieces: [State, number, number][]): Path {
@@ -115,17 +117,17 @@ export function ease(k: number, fromRest: boolean, toRest: boolean): number {
 export type Placed = { path: Path; s: number; sgn: 1 | -1 } | { x: number; z: number };
 /** One car's recent reports, and where it was at any moment between them. */
 export class Replay {
-  fixes: Fix[] = []; private snaps = new Map<number, Snap | null>(); private segs = new Map<number, Path | null>();
+  fixes: Fix[] = []; private snaps = new Map<number, Snap | null>(); private segs = new Map<string, Path | null>();
   push(f: Fix) {
     if (this.fixes.some((g) => g.t === f.t)) return;
     // the recording saw this report up to a poll later than it was made: keep the report's own time
-    const same = this.fixes.findIndex((g) => g.recorded !== f.recorded && Math.abs(g.t - f.t) < 30e3 && Math.hypot(g.x - f.x, g.z - f.z) < 0.5);
-    if (same >= 0) { if (f.recorded) return; const g = this.fixes.splice(same, 1)[0]; this.snaps.delete(g.t); this.segs.clear(); }
+    const same = this.fixes.findIndex((g) => g.recorded !== f.recorded && Math.abs(g.t - f.t) < 30e3 && Math.hypot(g.x - f.x, g.z - f.z) < 1.5); // the recording rounds to about a metre
+    if (same >= 0) { if (f.recorded) return; const g = this.fixes.splice(same, 1)[0]; this.snaps.delete(g.t); }
     let i = this.fixes.length; while (i > 0 && this.fixes[i - 1].t > f.t) i--;
     this.fixes.splice(i, 0, f);
-    while (this.fixes.length > 12) { const g = this.fixes.shift()!; this.snaps.delete(g.t); this.segs.delete(g.t); }
-    // a report that arrives between two others changes the segments around it
-    if (i > 0) this.segs.delete(this.fixes[i - 1].t); this.segs.delete(f.t);
+    while (this.fixes.length > 12) { const g = this.fixes.shift()!; this.snaps.delete(g.t); }
+    // a new report can change the segments around it, and whether a neighbour was a GPS spike: route again (a few ms)
+    this.segs.clear();
   }
   get last() { return this.fixes.at(-1); }
   ended(t: number) { const l = this.last; return !l || t > l.t; }
@@ -133,15 +135,25 @@ export class Replay {
     const f = this.fixes[i]; if (this.snaps.has(f.t)) return this.snaps.get(f.t)!;
     const s = net.snap(f.x, f.z, f.hd, i > 0 ? this.snaps.get(this.fixes[i - 1].t) : null); this.snaps.set(f.t, s); return s;
   }
+  /** The reports to replay: all but a lone one off every rail between two on it (a GPS spike). */
+  private kept(net: TrackNet): number[] {
+    const out: number[] = [], F = this.fixes;
+    for (let i = 0; i < F.length; i++) { const s = this.snap(i, net); if (!s && i > 0 && i < F.length - 1 && this.snap(i - 1, net) && this.snap(i + 1, net)) continue; out.push(i); }
+    return out;
+  }
   /** Where the car was at time t, or null before it has two reports. */
   at(t: number, net: TrackNet): Placed | null {
-    const F = this.fixes; if (F.length < 2) return null;
-    let i = F.length - 2; while (i > 0 && F[i].t > t) i--;
-    const A = F[i], B = F[i + 1], k = Math.min(1, Math.max(0, (t - A.t) / (B.t - A.t)));
-    const a = this.snap(i, net), b = this.snap(i + 1, net);
-    if (!a || !b) { const e = ease(k, A.stopped, B.stopped); return { x: A.x + (B.x - A.x) * e, z: A.z + (B.z - A.z) * e }; }
-    if (!this.segs.has(A.t)) this.segs.set(A.t, net.route(a, b, 3 * Math.hypot(B.x - A.x, B.z - A.z) + 300));
-    const p = this.segs.get(A.t);
+    const K = this.kept(net), F = this.fixes; if (K.length < 2) return null;
+    let j = K.length - 2; while (j > 0 && F[K[j]].t > t) j--;
+    const i = K[j], n = K[j + 1], A = F[i], B = F[n], k = Math.min(1, Math.max(0, (t - A.t) / (B.t - A.t)));
+    const a = this.snap(i, net), b = this.snap(n, net);
+    if (!a || !b) { // off the network: straight, from and to the rail where one end is on it
+      const e = ease(k, A.stopped, B.stopped), p = a ? net.at(a) : A, q = b ? net.at(b) : B;
+      return { x: p.x + (q.x - p.x) * e, z: p.z + (q.z - p.z) * e };
+    }
+    const key = `${A.t}:${B.t}`;
+    if (!this.segs.has(key)) this.segs.set(key, net.route(a, b, 3 * Math.hypot(B.x - A.x, B.z - A.z) + 300));
+    const p = this.segs.get(key);
     if (!p) return net.hold(k >= 1 ? b : a);
     return { path: p, s: ease(k, A.stopped, B.stopped) * p.len, sgn: 1 };
   }

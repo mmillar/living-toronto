@@ -104,3 +104,40 @@ describe('Replay', () => {
     const a = r.at(5000, net)!; expect('x' in a && a.x).toBeCloseTo(-10, 2);
   });
 });
+
+describe('review fixes', () => {
+  const STRAIGHT: TracksFile = { v: 1, nodes: [[0, 0], [1500, 0]], edges: [[0, 1, 0, 0, 0, 0, 1500, 0]] };
+  const line = new TrackNet(STRAIGHT);
+  const place = (r: Replay, t: number, n: TrackNet) => { const a = r.at(t, n)!; if ('x' in a) return a; const o = { x: 0, y: 0, z: 0, tx: 0, tz: 0, u: 0 }; a.path.at(a.s, o); return o; };
+  // a ring of two half-circles, radius 50, centre (0, 0): a car can go right round it
+  const half = (a0: number) => Array.from({ length: 40 }, (_, i) => { const a = a0 + (Math.PI * i) / 39; return [50 * Math.cos(a), 50 * Math.sin(a)]; });
+  const RING = new TrackNet({ v: 1, nodes: [[50, 0], [-50, 0]], edges: [[0, 1, 1, 0, ...half(0).flat()], [1, 0, 1, 0, ...half(Math.PI).flat()]] });
+
+  it('stands still when a stopped car\'s position drifts back a few metres', () => {
+    // on a ring there is a way back round, which must not be taken for a few metres of drift
+    const a = RING.snap(50 * Math.cos(0.6), 50 * Math.sin(0.6))!, b = RING.snap(50 * Math.cos(0.52), 50 * Math.sin(0.52))!;
+    const p = RING.route(a, b, 1000)!;
+    expect(p.len).toBeLessThan(1);
+  });
+  it('goes right round when the way to a place behind is a whole lap', () => {
+    const a = RING.snap(50 * Math.cos(0.6), 50 * Math.sin(0.6))!, b = RING.snap(50 * Math.cos(0.1), 50 * Math.sin(0.1))!;
+    const p = RING.route(a, b, 1000)!;
+    expect(p).not.toBeNull();
+    expect(p.len).toBeGreaterThan(2 * Math.PI * 50 * 0.85);
+  });
+  it('replays a late report into a full buffer', () => {
+    const r = new Replay();
+    for (let s = 0; s <= 360; s += 30) if (s !== 300) r.push(fix(s * 1000, s * (10 / 3), 0, EAST));
+    expect(place(r, 285000, line).x).toBeCloseTo(950, 0);
+    r.push(fix(300000, 1050, 0, EAST));
+    expect(place(r, 285000, line).x).toBeCloseTo(975, 0);
+  });
+  it('keeps to the rails through a single GPS spike', () => {
+    const r = new Replay(); r.push(fix(0, 0, 0, EAST)); r.push(fix(10000, 400, 60, EAST)); r.push(fix(20000, 800, 0, EAST));
+    const p = place(r, 10000, line); expect(Math.abs(p.z)).toBeLessThan(0.01); expect(p.x).toBeCloseTo(400, 0);
+  });
+  it('matches a live report to its recorded copy despite the recording\'s rounding', () => {
+    const r = new Replay(); r.push({ ...fix(110000, 0, 2, EAST), recorded: true }); r.push(fix(100000, 1.0, 2.6, EAST));
+    expect(r.fixes.map((f) => f.t)).toEqual([100000]);
+  });
+});
