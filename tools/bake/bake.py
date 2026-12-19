@@ -458,7 +458,7 @@ if os.path.exists(_lm):
     import importlib.util
     _spec = importlib.util.spec_from_file_location('city_landmarks', _lm); _mod = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_mod)
     for m in _mod.MODELS: LM_MODELS.append((m, *(float(v) for v in fwd(m['lon'], m['lat']))))
-LM_XYR = [(x, n, m['radius']) for m, x, n in LM_MODELS]
+LM_XYR = [(x, n, m['radius'], m.get('outline')) for m, x, n in LM_MODELS]
 log('landmark models', len(LM_MODELS))
 def landmark(nm):
     for rx, sty, tint in LANDMARKS:

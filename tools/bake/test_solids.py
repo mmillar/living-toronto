@@ -86,6 +86,10 @@ def test_loft_is_closed():
     V, I = S.loft([sq(10), sq(8), sq(3)], [0, 50, 120])
     assert closed(I) and abs(V[:, 2].max() - 120) < 1e-9 and abs(V[V[:, 2] > 119][:, 0].max() - 3) < 1e-9
 
+def test_model_with_an_outline_replaces_what_lies_inside_it():
+    L = [(500.0, 0.0, 10.0, [[-200, -20], [200, -20], [200, 20], [-200, 20]])]
+    assert S.replaces(L, 650, 5) and not S.replaces(L, 500, 60)
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):

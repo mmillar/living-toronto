@@ -126,8 +126,14 @@ def level_profile(s, ground, level, z_start=None, z_end=None):
 
 # ---------------------------------------------------------------------------------------------------- landmark models
 def replaces(models, x, n):
-    """does a hand-built model (x, n, radius) stand where a building centred at (x, n) is? Then the model replaces it."""
-    return any(math.hypot(x - mx, n - mn) <= r for mx, mn, r in models)
+    """does a hand-built model stand where a building centred at (x, n) is? Models are (x, n, radius) or
+    (x, n, radius, outline) with the outline relative to the model's centre; either one counts."""
+    from shapely.geometry import Point, Polygon
+    for m in models:
+        mx, mn, r = m[:3]
+        if math.hypot(x - mx, n - mn) <= r: return True
+        if len(m) > 3 and m[3] is not None and Polygon(m[3]).contains(Point(x - mx, n - mn)): return True
+    return False
 
 def _cap(ring, z, up):
     t = earcut.triangulate_float64(np.asarray(ring, float), np.array([len(ring)], 'u4')).reshape(-1, 3)
