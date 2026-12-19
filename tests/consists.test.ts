@@ -39,3 +39,30 @@ describe('ships by kind', () => {
     expect(() => check({ ...CITY, ships: { cargo: 3 } }, CITY.id)).toThrow(/ships/);
   });
 });
+
+import { consistSources } from '../web/src/live/consists.ts';
+describe('TTC subway trains', () => {
+  const ttc = CITY.id === 'toronto' ? CITY.transit!.find((f) => f.id === 'ttc')! : JSON.parse(require('node:fs').readFileSync(new URL('../cities/toronto/city.json', import.meta.url), 'utf8')).transit.find((f: any) => f.id === 'ttc');
+  it('runs Toronto Rockets on Lines 1 (six cars) and 4 (four), and T1s on Line 2 (six)', () => {
+    expect(consistOf('1', ttc.consists)).toEqual({ model: 'rocket', cars: 6 });
+    expect(consistOf('2', ttc.consists)).toEqual({ model: 't1', cars: 6 });
+    expect(consistOf('4', ttc.consists)).toEqual({ model: 'rocket', cars: 4 });
+    expect(consistOf('504', ttc.consists)).toBeUndefined();   // a streetcar route: not a subway train
+  });
+  it('makes up each train with a cab car at each end, facing out', () => {
+    expect(trainOf('rocket', 6)).toEqual([['rocketcab', false], ...Array(4).fill(['rocket', false]), ['rocketcab', true]]);
+    expect(trainOf('t1', 4)).toEqual([['t1cab', false], ['t1', false], ['t1', false], ['t1cab', true]]);
+  });
+  it('has cars of the real lengths, red and silver, never in the line colour', () => {
+    expect([MODELS.rocketcab.len, MODELS.rocket.len, MODELS.t1cab.len, MODELS.t1.len]).toEqual([23.2, 22.4, 23, 23]);
+    for (const k of ['rocketcab', 'rocket', 't1cab', 't1']) {
+      const c = MODELS[k].geo.getAttribute('col'); let red = 0, green = 0, tinted = 0;
+      for (let i = 0; i < c.count; i++) { const r = c.getX(i), g = c.getY(i), b = c.getZ(i); if (r > 0.6 && g < 0.25 && b < 0.3) red++; if (g > r + 0.1 && g > b + 0.1) green++; if (c.getW(i) > 0) tinted++; }
+      expect(red, `${k} red`).toBeGreaterThan(0); expect(green, `${k} green`).toBe(0); expect(tinted, `${k} tinted`).toBe(0);
+    }
+    expect(MODELS.rocketcab.geo.boundingBox!.max.y).toBeGreaterThan(3.5); expect(MODELS.rocketcab.geo.boundingBox!.max.y).toBeLessThan(3.9);
+  });
+  it('applies a feed’s consists to its live, timetabled and simulated vehicles', () => {
+    expect(consistSources('ttc')).toEqual(['transit-ttc', 'schedule-ttc', 'subway-ttc']);
+  });
+});

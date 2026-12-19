@@ -1,15 +1,19 @@
 """Transit lines with elevation, from the GTFS files the city lists in bake.json -> city/shapes.json
+Rail routes run in the tunnels and over the bridges OpenStreetMap maps for them (levels.py).
 
 bake.json:  "gtfs": ["https://.../gtfs.zip", ...]   (tools/bake/world.sh downloads them to .geo/<city>/misc/gtfs_<n>.zip)
 Rail, metro and tram routes are keyed by route_id, buses by their short name: a vehicle feed that reports the same
 route_id has its trains drawn on these lines."""
-import sys, os, re, json, csv, io, zipfile, gzip, collections, numpy as np, shapely
+import sys, os, re, json, csv, io, zipfile, gzip, collections, pickle, numpy as np, shapely
 from shapely.geometry import box
 from scipy import ndimage
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
+from levels import levels
 
 GEO, OUT = sys.argv[1:3]
+# the city's railways from OpenStreetMap, with their tunnels and bridges: where each rail route runs below or above the ground
+RAILS = pickle.load(open(GEO + '/osm/layers.pkl', 'rb'))['rail'] if os.path.exists(GEO + '/osm/layers.pkl') else []
 _h = gzip.open(OUT + '/height.bin.gz').read()
 if _h[:4] == b'LBH2':
     _n = GH * GW
@@ -91,11 +95,11 @@ def load_gtfs(zip_path):
                 if mode != 'bus':
                     m = max(2, int(g.length / 40) + 1)
                     p = shapely.get_coordinates(shapely.line_interpolate_point(g, np.linspace(0, g.length, m)))
-                    yy = ndimage.gaussian_filter1d(height(p[:, 0], p[:, 1]) + 0.4, 1.5, mode='nearest')
+                    yy, uu = levels(p, height(p[:, 0], p[:, 1]), mode, RAILS, line=r.get('route_short_name') if mode == 'subway' else None)
                     col = '#' + r['route_color'] if re.fullmatch(r'[0-9A-Fa-f]{6}', r.get('route_color') or '') else DEFAULT[mode]
                     # keyed without a timetable version ("11260127-LW" → "LW"), as live feeds are read (server routeKey)
                     R = rail.setdefault(re.sub(r'^\d{6,}-', '', rid), dict(color=col, name=r.get('route_long_name') or r.get('route_short_name') or rid, type=mode, lines=[]))
-                    R['lines'].append([round(float(val), 1) for row in zip(p[:, 0], -p[:, 1], yy, np.zeros(len(p), int)) for val in row])
+                    R['lines'].append([round(float(val), 1) for row in zip(p[:, 0], -p[:, 1], yy, uu.astype(int)) for val in row])
                 else:
                     coords = shapely.get_coordinates(g)
                     L_ = []

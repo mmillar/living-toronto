@@ -101,6 +101,34 @@ function flexity(k: string): B {
  *  white with GO green; UP Express: a Nippon Sharyo DMU car, light with a dark window band and a blue stripe. Approximate
  *  liveries, from photographs. Forward is -Z. */
 const GO = { green: '#0d7a3e', dark: '#0a4f2a', white: '#eeeeea', grey: '#5d6166' };
+/** The TTC's subway cars. Toronto Rocket (Bombardier, 2011–; Lines 1 and 4): stainless steel, a red band along the
+ *  sides, four doors a side, open gangways, and a red cab front with a black windscreen. T1 (Bombardier, 1995–2001;
+ *  Line 2): stainless steel with a red stripe that wraps round a flatter cab end. Neither takes the line's colour.
+ *  3.1 m wide, 3.65 m tall. Forward is -Z; the cab is at the front. */
+const TTC_RED = '#d8141f', SILVER = '#c4c8cb', ROOF = '#9fa4a7', DOOR = '#a6abae';
+function ttcCar(L: number, cab: boolean, rocket: boolean) {
+  const b = new B(), W = 3.1, H = 3.65, fl = 1.05;
+  b.box(0, 0.25, 0, W * 0.78, 0.8, L * 0.92, dark);                                             // underframe and bogies
+  b.box(0, fl, 0, W, H - fl - 0.35, L, SILVER);                                                 // stainless body
+  b.box(0, H - 0.35, 0, W, 0.35, L, ROOF, { tx: 0.35, tz: 0.15 });                              // roof
+  b.box(0, fl + 0.95, 0, W + 0.05, 1.05, L * 0.96, glass, { glow: 1 });                         // windows
+  b.box(0, fl + (rocket ? 0.62 : 0.72), 0, W + 0.07, rocket ? 0.3 : 0.18, L * 0.998, TTC_RED);  // the red band
+  for (const z of [-0.36, -0.12, 0.12, 0.36].slice(0, rocket ? 4 : 3).map((k) => (rocket ? k : k * 1.33) * L))
+    for (const sx of [-1, 1]) b.box((sx * (W + 0.09)) / 2, fl + 0.05, z, 0.04, 2.0, 1.4, DOOR); // doors
+  if (cab) {
+    const zf = -L / 2;
+    if (rocket) {
+      b.box(0, fl, zf + 0.7, W, H - fl - 0.4, 1.4, TTC_RED, { dz: 0.45, tz: 0.1 });            // the red cab front, leaning back
+      b.box(0, fl + 1.05, zf + 0.42, W * 0.84, 1.0, 0.5, glass, { dz: 0.35 });                  // windscreen
+    } else {
+      b.box(0, fl, zf + 0.12, W, H - fl - 0.4, 0.24, SILVER);                                   // flat stainless end
+      b.box(0, fl + 1.1, zf - 0.02, W * 0.8, 0.95, 0.1, glass);                                 // windscreen
+      b.box(0, fl + 0.66, zf - 0.03, W * 0.98, 0.18, 0.1, TTC_RED);                             // the stripe across the front
+    }
+    for (const sx of [-1, 1]) { b.box(sx * W * 0.32, fl + 0.3, zf - 0.08, 0.3, 0.22, 0.1, '#fff', { glow: 2 }); b.box(sx * W * 0.42, fl + 0.3, zf - 0.08, 0.16, 0.22, 0.1, '#a00', { glow: 3 }); }
+  }
+  return b;
+}
 function mp40() {
   const b = new B(), L = 21.5, W = 3.15;
   b.box(0, 0.35, 0, W * 0.8, 0.9, L * 0.92, dark); for (const z of [-6.3, 6.3]) b.box(0, 0.05, z, 2.6, 0.75, 3.8, '#1c1d1f');
@@ -232,6 +260,7 @@ export const MODELS: Record<string, { geo: THREE.BufferGeometry; len: number }> 
   subway: [railcar(20, 3, 3.7, '#c9cccd', 'stripe'), 20], trolley: [railcar(21, 2.65, 3.6, '#ffffff', 'full', '#dfe0dc'), 21], coach: [railcar(25.5, 3.1, 4.7, '#b4b8ba', 'stripe'), 25.5],
   loco: [(() => { const b = new B(); b.box(0, 0.4, 0, 2.7, 1, 17.5, dark); b.box(0, 1.3, 0.8, 3.05, 3.1, 16, '#b9b6c2', { tint: 0.55 }); b.box(0, 1.3, -8.2, 3.05, 2.4, 2.4, '#80276C', { tint: 0.6, tz: 0.5, dz: 0.5 }); b.box(0, 3, -7.2, 2.8, 0.9, 1.2, glass); b.box(0, 4.4, 2, 1.8, 0.4, 8, '#6f6f73'); for (const s of [-0.9, 0.9]) b.box(s, 1.6, -9.4, 0.4, 0.3, 0.2, '#fff', { glow: 2 }); return b; })(), 18.5],
   ...Object.fromEntries(FLEX.modules.map(([k, l]) => [k, [flexity(k), l]])),
+  rocketcab: [ttcCar(23.2, true, true), 23.2], rocket: [ttcCar(22.4, false, true), 22.4], t1cab: [ttcCar(23, true, false), 23], t1: [ttcCar(23, false, false), 23],
   mp40: [mp40(), 21.5], bilevel: [bilevel(false), 25.9], bilevelcab: [bilevel(true), 25.9], updmu: [updmu(false), 26], updmucab: [updmu(true), 26],
   bus: [bus(12.2, false, 1), 12.2], artic: [bus(18.3, true, 1), 18.3], shuttle: [bus(8, false, 0.9), 8], ferry: [ferry(), 30],
   ...Object.fromEntries(Object.entries(AIRCRAFT).map(([k, a]) => [k, [k === 'ga' ? ga() : k === 'heli' ? heli() : plane(a), a.L]])),

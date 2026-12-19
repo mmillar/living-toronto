@@ -51,6 +51,19 @@ and Seattle are unchanged unless noted.
     overnight and Sunday service on Christmas and New Year's Day.
   - They are marked *simulated* on the layer, their cards and the floating legend.
   - Buses and streetcars stay live only.
+- **The TTC's own trains.** Lines 1 and 4 run Toronto Rockets (six cars and four) and Line 2 runs T1s (six), each
+  with a cab car at either end. Rockets are stainless with a red band and a red cab; T1s are stainless with a red
+  stripe round a flatter cab. Neither takes the line colour. Set with `transit[].consists`, which now applies to a
+  feed's subway trains and its simulated subway as well as its commuter trains.
+- **Subway in its tunnels** (all cities on the shared bake). Rail routes take their tunnels and bridges from
+  OpenStreetMap (`tools/bake/levels.py`): each point takes the tags of the nearest track named for its own line
+  within 60 m, else any track of its kind within 22 m.
+  - **Tunnels:** 12 m below ground, drawn as the underground marker.
+  - **Bridges:** level between their ends, so trains cross the Prince Edward Viaduct instead of dipping into the Don
+    Valley.
+  - **Portals:** trains ramp down into tunnels.
+  - **Result:** Lines 1, 2 and 4 are now 79 %, 80 % and 96 % underground, and at the surface only on the Allen Road,
+    the open cuts at Davisville and Rosedale, the Prince Edward Viaduct, and the Kipling and Warden–Kennedy stretches.
 - **Destinations and next stops.** These are named from the timetable only where a feed's trip and stop ids really
   are the timetable's. The TTC's live ids are not (vehicles were a median 13 km from the stop their id named), so
   TTC vehicles show neither rather than show a wrong one.
@@ -174,8 +187,8 @@ and Seattle are unchanged unless noted.
 ## Reviews and tests
 
 Every change was built test-first and checked in a real browser. Three whole-branch reviews found 16 serious
-issues, all of them fixed. Tests: 185 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
-trees).
+issues, all of them fixed. Tests: 189 in Vitest, plus the bake's own Python suites (geometry, track, tunnel levels,
+landmarks and trees).
 
 ## Known and left for later
 
