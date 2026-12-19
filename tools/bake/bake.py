@@ -21,7 +21,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-from solids import hbyte, extrude, part_levels, parts_usable, parts_cover, part_solid, part_material, level_profile, joint_height, LEVEL, replaces, residual
+from solids import hbyte, extrude, part_levels, parts_usable, parts_cover, part_solid, part_material, level_profile, joint_height, joins, LEVEL, replaces, residual
 
 GEO, OUT = sys.argv[1], sys.argv[2]
 # what only someone local knows, all optional: {"fresh": [names of dammed or fresh water], "dense": [area names], "landmarks": [[regex, style, tint]]}
@@ -142,7 +142,7 @@ def layer_of(r):
 ROAD_TREE = STRtree([r[0] for r in ROADS]) if ROADS else None
 def meets(i, q):
     """the one height every road meeting road i's end at q shares (solids.joint_height), or None where nothing meets it"""
-    g = float(height(np.array([q[0]]), np.array([q[1]]))[0]); near = [j for j in ROAD_TREE.query(shapely.points(q[0], q[1]).buffer(1.0), predicate='intersects') if j != i]
+    g = float(height(np.array([q[0]]), np.array([q[1]]))[0]); near = [j for j in ROAD_TREE.query(shapely.points(q[0], q[1]).buffer(1.0), predicate='intersects') if j != i and joins(shapely.get_coordinates(ROADS[j][0]), q)]
     if not near: return None
     on_ground = any(not ROADS[j][4] or layer_of(ROADS[j]) < 1 for j in near)
     return joint_height(g, [layer_of(ROADS[i])] + [layer_of(ROADS[j]) for j in near if ROADS[j][4] and layer_of(ROADS[j]) >= 1], on_ground)

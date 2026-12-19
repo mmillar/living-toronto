@@ -184,3 +184,7 @@ def lathe(profile, n=32, cx=0.0, cn=0.0):
             elif len(Bv) == 1: I += [A[j], A[j2], Bv[0]]
             else: I += [A[j], A[j2], Bv[j], A[j2], Bv[j2], Bv[j]]
     return np.array(V, float), np.array(I, int)
+
+def joins(coords, q, tol=1.0):
+    """does a road join another's end at q? Joined ways share a node there; a road passing underneath does not."""
+    c = np.asarray(coords, float)[:, :2]; return bool(len(c) and (np.hypot(c[:, 0] - q[0], c[:, 1] - q[1]) <= tol).any())

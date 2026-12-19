@@ -9,7 +9,7 @@ describe('the floating legend', () => {
   it('tells a streetcar by its route, car, destination, next stop and motion', () => {
     const r = legendRows(e({ kind: 'lightrail', label: 'King', heading: 270, speed: 0, props: { route: '504', routeName: 'King', vehicle: '4508', to: 'Dundas West Station', next: 'King St W at Spadina Ave', status: 'stopped', occupancy: 'few seats available' } }), { now: T, kind: 'Streetcar', model: 'flexA', delayS: 90 });
     expect(r.title).toBe('504 King · Streetcar 4508');
-    expect(r.rows).toEqual(['→ Dundas West Station', 'Next stop  King St W at Spadina Ave', `Stopped · ${speed(0)} · heading west`, 'Few seats available · Flexity Outlook', 'Seen 12 s ago · shown 90 s behind']);
+    expect(r.rows).toEqual(['→ Dundas West Station', 'Next stop  King St W at Spadina Ave', `Stopped · ${speed(0)} · heading west`, 'Few seats available · Drawn as a Flexity Outlook', 'Seen 12 s ago · shown 90 s behind']);
     expect(r.foot).toBeUndefined();
   });
   it('tells an airliner by flight, type, route, height and speed', () => {
@@ -28,8 +28,15 @@ describe('the floating legend', () => {
   it('footnotes a train placed from the timetable', () => {
     const r = legendRows(e({ kind: 'commuter', basis: 'scheduled', label: 'Lakeshore West', props: { route: 'LW', routeName: 'Lakeshore West', to: 'Aldershot GO', next: 'Exhibition GO' } }), { now: T, kind: 'Train', model: 'mp40', note: 'From the timetable: live GO data is not connected yet.' });
     expect(r.title).toBe('LW Lakeshore West · Train');
-    expect(r.rows).toContain('→ Aldershot GO'); expect(r.rows).toContain('MP40 and BiLevel coaches');
+    expect(r.rows).toContain('→ Aldershot GO'); expect(r.rows).toContain('Drawn as an MP40 and BiLevel coaches');
     expect(r.rows.some((x) => x.startsWith('Seen'))).toBe(false);
     expect(r.foot).toBe('From the timetable: live GO data is not connected yet.');
+  });
+});
+
+describe('the model in the legend', () => {
+  it('says what the train is drawn as, not what it is', () => {
+    const r = legendRows(e({ kind: 'commuter', label: 'Lakeshore West', props: { route: 'LW', routeName: 'Lakeshore West' } }), { now: T, kind: 'Train', model: 'mp40' });
+    expect(r.rows).toContain('Drawn as an MP40 and BiLevel coaches');
   });
 });

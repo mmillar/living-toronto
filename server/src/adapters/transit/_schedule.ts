@@ -1,4 +1,4 @@
-import { csv } from '../../core/adapter.ts';
+import { csv, localDate, localTime } from '../../core/adapter.ts';
 import { unzip } from './_gtfs.ts';
 
 /** "25:10:00" → seconds after the service day's midnight (GTFS times run past 24:00 for trips after midnight). */
@@ -11,6 +11,13 @@ export function activeServices(calendarTxt: string, datesTxt: string, ymd: strin
   for (const r of csv(calendarTxt)) if (r[day] === '1' && r.start_date <= ymd && ymd <= r.end_date) on.add(r.service_id);
   for (const r of csv(datesTxt)) if (r.date === ymd) { if (r.exception_type === '1') on.add(r.service_id); else on.delete(r.service_id); }
   return on;
+}
+
+/** The service days a moment may belong to, today's first: each with its GTFS reference time, noon less twelve hours
+ *  (local midnight except on the days the clocks change). Yesterday is counted on the calendar, not 24 hours back. */
+export function serviceDays(now: number): { day: string; ref: number }[] {
+  const today = localDate(now), [y, m, d] = today.split('-').map(Number), prev = new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+  return [today, prev].map((iso) => ({ day: iso.replace(/-/g, ''), ref: localTime(iso + ' 12:00')! - 12 * 3600e3 }));
 }
 
 export interface Stop { arr: number; dep: number; d: number }
@@ -27,29 +34,39 @@ export function positionAt(S: Stop[], t: number): { d: number; next: number; sto
   return { d: S[S.length - 1].d, next: S.length - 1, stopped: true };
 }
 
-export interface Trip { id: string; route: string; service: string; headsign?: string; stops: Stop[]; names: string[]; line: [number, number][]; cum: number[] }
+export interface Trip { id: string; route: string; service: string; headsign?: string; color?: string; stops: Stop[]; names: string[]; line: [number, number][]; cum: number[] }
 /** The trips of the routes of the given GTFS route types, with their stops placed along their shapes (metres). */
-export function loadSchedule(zips: Buffer[], types: Set<number>): { trips: Trip[]; calendar: string; dates: string; routes: Record<string, { name: string; short?: string; type: number }> } {
-  const trips: Trip[] = [], routes: Record<string, { name: string; short?: string; type: number }> = {}; let calendar = '', dates = '';
+export function loadSchedule(zips: Buffer[], types: Set<number>, days?: string[]): { trips: Trip[]; calendar: string; dates: string; routes: Record<string, { name: string; short?: string; type: number; color?: string }> } {
+  const trips: Trip[] = [], routes: Record<string, { name: string; short?: string; type: number; color?: string }> = {}; let calendar = '', dates = '';
   for (const zip of zips) {
     const f = unzip(zip, ['routes.txt', 'trips.txt', 'stop_times.txt', 'stops.txt', 'shapes.txt', 'calendar.txt', 'calendar_dates.txt']);
     calendar += (calendar ? (f['calendar.txt'] ?? '').replace(/^[^\n]*\n/, '') : f['calendar.txt'] ?? '');
     dates += (dates ? (f['calendar_dates.txt'] ?? '').replace(/^[^\n]*\n/, '') : f['calendar_dates.txt'] ?? '');
     const rs = new Set<string>();
-    for (const r of csv(f['routes.txt'] ?? '')) if (types.has(+r.route_type)) { rs.add(r.route_id); routes[r.route_id] = { name: r.route_long_name || r.route_short_name, short: r.route_short_name || undefined, type: +r.route_type }; }
+    for (const r of csv(f['routes.txt'] ?? '')) if (types.has(+r.route_type)) { rs.add(r.route_id); routes[r.route_id] = { name: r.route_long_name || r.route_short_name, short: r.route_short_name || undefined, type: +r.route_type, color: /^[0-9a-f]{6}$/i.test(r.route_color) ? '#' + r.route_color : undefined }; }
     const tr = new Map<string, { route: string; service: string; headsign?: string; shape: string }>();
-    for (const r of csv(f['trips.txt'] ?? '')) if (rs.has(r.route_id)) tr.set(r.trip_id, { route: r.route_id, service: r.service_id, headsign: r.trip_headsign || undefined, shape: r.shape_id });
+    // only the trips of the days asked for (the timetable holds weeks of them; GO: 36,000 trips, about 300 a day)
+    const keep = days ? new Set(days.flatMap((d) => [...activeServices(f['calendar.txt'] ?? '', f['calendar_dates.txt'] ?? '', d)])) : undefined;
+    for (const r of csv(f['trips.txt'] ?? '')) if (rs.has(r.route_id) && (!keep || keep.has(r.service_id))) tr.set(r.trip_id, { route: r.route_id, service: r.service_id, headsign: r.trip_headsign || undefined, shape: r.shape_id });
     const stops: Record<string, { name: string; lat: number; lon: number }> = {};
     for (const r of csv(f['stops.txt'] ?? '')) stops[r.stop_id] = { name: r.stop_name, lat: +r.stop_lat, lon: +r.stop_lon };
     // stop_times is large (GO: 41 MB): read it line by line, keeping only the chosen trips
     const st = new Map<string, [number, number, number, string][]>(), text = f['stop_times.txt'] ?? '', head = text.slice(0, text.indexOf('\n')).replace(/^﻿/, '').trim().split(',');
     const iT = head.indexOf('trip_id'), iA = head.indexOf('arrival_time'), iD = head.indexOf('departure_time'), iS = head.indexOf('stop_id'), iQ = head.indexOf('stop_sequence');
-    for (const line of text.split('\n').slice(1)) {
-      const c = line.split(','); if (!tr.has(c[iT])) continue;
+    for (let a = text.indexOf('\n') + 1, b; a > 0 && a < text.length; a = b + 1) {   // without splitting 41 MB at once
+      b = text.indexOf('\n', a); if (b < 0) b = text.length;
+      const comma = text.indexOf(',', a), id = iT === 0 ? text.slice(a, comma) : undefined;
+      if (id !== undefined && !tr.has(id)) continue;
+      const c = text.slice(a, b).replace(/\r$/, '').split(','); if (!tr.has(c[iT])) continue;
       (st.get(c[iT]) ?? st.set(c[iT], []).get(c[iT])!).push([+c[iQ], secs(c[iA]), secs(c[iD]), c[iS]]);
     }
     const shp = new Map<string, [number, number, number][]>(), want = new Set([...tr.values()].map((t) => t.shape));
-    for (const r of csv(f['shapes.txt'] ?? '')) if (want.has(r.shape_id)) (shp.get(r.shape_id) ?? shp.set(r.shape_id, []).get(r.shape_id)!).push([+r.shape_pt_sequence, +r.shape_pt_lat, +r.shape_pt_lon]);
+    const sx = f['shapes.txt'] ?? '', sh = sx.slice(0, sx.indexOf('\n')).replace(/^\uFEFF/, '').trim().split(','), jI = sh.indexOf('shape_id'), jQ = sh.indexOf('shape_pt_sequence'), jA = sh.indexOf('shape_pt_lat'), jO = sh.indexOf('shape_pt_lon');
+    for (let a = sx.indexOf('\n') + 1, b; a > 0 && a < sx.length; a = b + 1) {      // line by line, keeping the shapes in use
+      b = sx.indexOf('\n', a); if (b < 0) b = sx.length;
+      const c = sx.slice(a, b).replace(/\r$/, '').split(','); if (!want.has(c[jI])) continue;
+      (shp.get(c[jI]) ?? shp.set(c[jI], []).get(c[jI])!).push([+c[jQ], +c[jA], +c[jO]]);
+    }
     const lines = new Map<string, { line: [number, number][]; cum: number[] }>();
     for (const [id, pts] of shp) {
       pts.sort((a, b) => a[0] - b[0]); const line = pts.map((p): [number, number] => [p[1], p[2]]), cum = [0];
@@ -60,7 +77,7 @@ export function loadSchedule(zips: Buffer[], types: Set<number>): { trips: Trip[
       const s = (st.get(id) ?? []).sort((a, b) => a[0] - b[0]), L = lines.get(t.shape); if (s.length < 2 || !L) continue;
       let from = 0; const out: Stop[] = [];
       for (const [, arr, dep, sid] of s) { const p = stops[sid]; const d = p ? along(L, [p.lat, p.lon], from) : from; from = d; out.push({ arr, dep, d }); }
-      trips.push({ id, route: t.route, service: t.service, headsign: t.headsign, stops: out, names: s.map(([, , , sid]) => stops[sid]?.name ?? ''), ...L });
+      trips.push({ id, route: t.route, service: t.service, headsign: t.headsign, color: routes[t.route]?.color, stops: out, names: s.map(([, , , sid]) => stops[sid]?.name ?? ''), ...L });
     }
   }
   return { trips, calendar, dates, routes };

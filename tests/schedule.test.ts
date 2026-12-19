@@ -25,3 +25,15 @@ describe('where a trip is', () => {
     expect(positionAt(S, secs('07:59:00'))).toBeUndefined(); expect(positionAt(S, secs('08:07:01'))).toBeUndefined();
   });
 });
+
+import { serviceDays } from '../server/src/adapters/transit/_schedule.ts';
+describe('service days across a clock change', () => {
+  it('counts GTFS time from noon less twelve hours, which moves on the day the clocks do', () => {
+    const d = serviceDays(Date.UTC(2027, 2, 14, 15)); // 14 March 2027, the clocks went forward at 02:00
+    expect(d.find((x) => x.day === '20270314')!.ref).toBe(Date.UTC(2027, 2, 14, 4));
+  });
+  it('looks back to the day before, even just after midnight on the day after a change', () => {
+    const d = serviceDays(Date.UTC(2027, 2, 15, 4, 30)); // 00:30 on 15 March, local
+    expect(d.map((x) => x.day)).toEqual(['20270315', '20270314']);
+  });
+});

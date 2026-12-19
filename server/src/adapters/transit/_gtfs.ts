@@ -66,16 +66,20 @@ export function gtfsRoutes(zip: Buffer): Record<string, GtfsRoute> {
   return out;
 }
 
-/** Where each trip is going (trips.txt trip_headsign), by trip_id. */
-export function headsigns(tripsTxt: string): Record<string, string> {
-  const out: Record<string, string> = {}; for (const r of csv(tripsTxt)) if (r.trip_headsign) out[r.trip_id] = r.trip_headsign; return out;
+export interface Headsign { route: string; headsign: string }
+/** Where each trip is going (trips.txt trip_headsign) and on which route, by trip_id. */
+export function headsigns(tripsTxt: string): Record<string, Headsign> {
+  const out: Record<string, Headsign> = {}; for (const r of csv(tripsTxt)) if (r.trip_headsign) out[r.trip_id] = { route: r.route_id, headsign: r.trip_headsign }; return out;
 }
+/** A live trip's destination from the timetable, only if the timetable's trip of that id runs the same route: live trip
+ *  ids need not be the timetable's, and one may collide with another route's (the TTC's do). */
+export const headsignFor = (h: Record<string, Headsign> | undefined, trip: string, route?: string) => { const x = h?.[trip]; return x && route != null && routeKey(x.route) === routeKey(route) ? x.headsign : undefined; };
 /** Stop names (stops.txt), by stop_id. */
 export function stopNames(stopsTxt: string): Record<string, string> {
   const out: Record<string, string> = {}; for (const r of csv(stopsTxt)) if (r.stop_name) out[r.stop_id] = r.stop_name; return out;
 }
 /** Route names, trip destinations and stop names from one GTFS zip. */
-export function gtfsNames(zip: Buffer): { routes: Record<string, GtfsRoute>; heads: Record<string, string>; stops: Record<string, StopPlace> } {
+export function gtfsNames(zip: Buffer): { routes: Record<string, GtfsRoute>; heads: Record<string, Headsign>; stops: Record<string, StopPlace> } {
   const f = unzip(zip, ['trips.txt', 'stops.txt']);
   return { routes: gtfsRoutes(zip), heads: headsigns(f['trips.txt'] ?? ''), stops: stopPlaces(f['stops.txt'] ?? '') };
 }

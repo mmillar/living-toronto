@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import type { Entity } from '../../../shared/model.ts';
 import { airSpeed, altitude, boatSpeed, height, speed } from '../../../shared/units.ts';
 
-/** What the models drawn for a vehicle are, in words. */
-const MODEL_NAMES: Record<string, string> = { flexA: 'Flexity Outlook', mp40: 'MP40 and BiLevel coaches', updmucab: 'Nippon Sharyo DMU' };
+/** What the models drawn for a vehicle are, in words: the model, not necessarily the vehicle itself. */
+const MODEL_NAMES: Record<string, string> = { flexA: 'a Flexity Outlook', mp40: 'an MP40 and BiLevel coaches', updmucab: 'a Nippon Sharyo DMU' };
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const join = (xs: (string | undefined | null | false)[]) => xs.filter((x): x is string => !!x).join(' · ');
@@ -25,7 +25,7 @@ export function legendRows(e: Entity, x: { now: number; kind?: string; model?: s
     title = join([route, [x.kind, p.vehicle].filter(Boolean).join(' ') || undefined]);
     rows.push(p.to ? `→ ${p.to}` : undefined, p.next ? `Next stop  ${p.next}` : undefined,
       join([p.status ? cap(String(p.status)) : undefined, e.speed != null ? speed(e.speed) : undefined, heading(e.heading)]),
-      join([p.occupancy ? cap(String(p.occupancy)) : undefined, x.model ? MODEL_NAMES[x.model] : undefined]));
+      join([p.occupancy ? cap(String(p.occupancy)) : undefined, x.model && MODEL_NAMES[x.model] ? `Drawn as ${MODEL_NAMES[x.model]}` : undefined]));
   }
   rows.push(seen);
   return { title, rows: rows.filter((r): r is string => !!r), foot: e.basis === 'scheduled' ? x.note : undefined };

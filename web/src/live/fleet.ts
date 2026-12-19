@@ -18,7 +18,7 @@ const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
 /** Feeds whose streetcars run on their rails, replayed behind the present (city.json transit[].rails). */
 const RAILS = new Map<string, Rails>((CITY.transit ?? []).filter((f) => f.rails).map((f) => ['transit-' + f.id, f.rails!]));
 /** Feeds that say which train runs each route (city.json transit[].consists). */
-const CONSISTS = new Map((CITY.transit ?? []).filter((f) => f.consists).map((f) => ['transit-' + f.id, f.consists!]));
+const CONSISTS = new Map((CITY.transit ?? []).filter((f) => f.consists).flatMap((f) => [['transit-' + f.id, f.consists!], ['schedule-' + f.id, f.consists!]] as [string, [string, string, number][]][]));
 
 const ICAO_W = /^(B76|B77|B78|A33|A34|A35|A30|A31[0]|MD11|DC10|B74|A38|IL96)/, ICAO_R = /^(E1[0-9]|E7|E9[0]|CRJ|E45|E135|E145|E170|E75)/, ICAO_P = /^(DH8|AT[4-7]|DHC|SF34|C402|TECN|P212|PC12|C208|B190|BE[129]|SW4|JS|E120)/, ICAO_B = /^(GL|CL[36]|C25|C5[0-9]|C6[0-9]|C7[0-9]|LJ|F2T|F9|FA|E5|H25|G[A1-9]|GA|ASTR|BE40|HDJT|PRM|PC24|SF50|EA50)/;
 export function aircraftModel(type = '', cat = ''): string { if (/^B74|A38|A34/.test(type)) return 'quad'; if (ICAO_W.test(type) || cat === 'A5') return 'wide'; if (ICAO_R.test(type)) return 'regional'; if (ICAO_P.test(type)) return 'prop'; if (ICAO_B.test(type)) return 'bizjet'; if (cat === 'A7' || /^(H60|EC|AS3|B40|B06|R44|R22|S76|A109|A139|B429)/.test(type)) return 'heli'; if (cat === 'A1' || /^(C1|P28|SR2|DA|BE3|M20|PA|C82)/.test(type)) return 'ga'; return cat === 'A2' ? 'bizjet' : 'narrow'; }

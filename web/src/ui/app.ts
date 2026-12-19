@@ -86,7 +86,7 @@ export class App {
   private floating = new Legend(document.body);
   private legendFor(): void {
     const id = this.en.rig.follow && this.sel?.t === 'entity' ? this.sel.id : null, t = id ? this.fleet.tracks.get(id) : undefined;
-    if (!id || !t || !this.clock.isLive) { this.floating.update(null, null, this.en.rig.cam, 0, 0); return; }
+    if (!id || !t || !this.clock.isLive || !this.fleet.show(t)) { this.floating.update(null, null, this.en.rig.cam, 0, 0); return; }
     const e = this.live.entities.get(id) ?? t.e, feed = (CITY.transit ?? []).find((f) => e.source === 'transit-' + f.id || e.source === 'schedule-' + f.id);
     const rows = legendRows(e, { now: Date.now() + this.live.skew, kind: kindName(e.kind), model: t.model, delayS: e.kind === 'lightrail' && feed?.rails ? feed.rails.delayS ?? 90 : undefined, note: feed?.note });
     this.floating.update(rows, this.fleet.pos(id), this.en.rig.cam, this.en.canvas.clientWidth, this.en.canvas.clientHeight, 4 + this.fleet.scaleOf(t, this.en.mpp) * 5);

@@ -110,6 +110,10 @@ def test_residual_keeps_what_a_model_does_not_cover():
     r = S.residual(b, (0.0, 0.0, 30.0, None)); assert r is not None and r.area > 0.7 * b.area
     assert S.residual(Point(0, 0).buffer(25), (0.0, 0.0, 30.0, None)) is None
 
+def test_a_road_passing_under_a_bridge_end_does_not_join_it():
+    under = np.array([[-50.0, 0.4], [50.0, 0.4]]); joined = np.array([[0.0, 0.0], [0.0, 80.0]])
+    assert not S.joins(under, (0.0, 0.0)) and S.joins(joined, (0.0, 0.0))
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):

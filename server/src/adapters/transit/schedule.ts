@@ -1,8 +1,8 @@
-import { defineAdapter, localDate, localTime } from '../../core/adapter.ts';
+import { defineAdapter } from '../../core/adapter.ts';
 import { inBounds, type Entity } from '../../../../shared/model.ts';
 import { CITY } from '../../../../shared/city.ts';
 import { kindOf } from './gtfs-rt.ts';
-import { activeServices, loadSchedule, pointAt, positionAt, type Trip } from './_schedule.ts';
+import { activeServices, loadSchedule, pointAt, positionAt, serviceDays, type Trip } from './_schedule.ts';
 import { routeKey } from './_gtfs.ts';
 
 /**
@@ -23,14 +23,16 @@ export default (CITY.transit ?? []).filter((f) => f.schedule && f.gtfs).map((f) 
       if (f.key && ctx.secret(f.key)) { ctx.setEntities([]); return; }                  // the live feed runs instead
       const now = Date.now();
       if (!tt || now - tt.at > 24 * 3600e3) {
-        const zips = await Promise.all([f.gtfs!].flat().map((u) => ctx.buffer(u, { timeoutMs: 90e3, maxBytes: 200e6 })));
-        tt = { at: now, ...loadSchedule(zips, RAIL) };
+        const days = serviceDays(now), next = serviceDays(now + 86400e3)[0].day;
+        try {
+          const zips = await Promise.all([f.gtfs!].flat().map((u) => ctx.buffer(u, { timeoutMs: 90e3, maxBytes: 200e6 })));
+          tt = { at: now, ...loadSchedule(zips, RAIL, [...days.map((d) => d.day), next]) };
+        } catch (e) { if (!tt) throw e; tt.at = now - 23 * 3600e3; }          // keep yesterday's and try again in an hour
       }
       const out: Entity[] = [];
       // a trip belongs to the service day it started on, so trips after midnight are found on yesterday's
-      for (const back of [0, 1]) {
-        const day = localDate(now - back * 86400e3), midnight = localTime(day)!, on = activeServices(tt.calendar, tt.dates, day.replace(/-/g, ''));
-        const t = (now - midnight) / 1000;
+      for (const { day, ref } of serviceDays(now)) {
+        const on = activeServices(tt.calendar, tt.dates, day), t = (now - ref) / 1000;
         for (const trip of tt.trips as Trip[]) {
           if (!on.has(trip.service)) continue;
           const at = positionAt(trip.stops, t); if (!at) continue;
@@ -39,7 +41,7 @@ export default (CITY.transit ?? []).filter((f) => f.schedule && f.gtfs).map((f) 
           out.push({
             id: `${id}:${trip.id}`, kind: kindOf(r?.type), source: id, basis: 'scheduled', label: r?.name ?? trip.route,
             lat: p.lat, lon: p.lon, heading: p.heading, t: now, expires: now + 60e3,
-            props: { route: routeKey(trip.route), routeName: r?.name, agency: f.name, trip: trip.id, to: trip.headsign ?? trip.names[trip.names.length - 1], next: at.stopped ? undefined : next, status: at.stopped ? 'stopped' : 'moving', note: f.note },
+            props: { route: routeKey(trip.route), routeName: r?.name, color: trip.color, agency: f.name, trip: trip.id, to: trip.headsign ?? trip.names[trip.names.length - 1], next: at.stopped ? undefined : next, status: at.stopped ? 'stopped' : 'moving', note: f.note },
           });
         }
       }

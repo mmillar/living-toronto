@@ -44,10 +44,14 @@ describe('a feed that needs a key', () => {
   });
 });
 
-import { headsigns, stopNames } from '../server/src/adapters/transit/_gtfs.ts';
+import { headsignFor, headsigns, stopNames } from '../server/src/adapters/transit/_gtfs.ts';
 describe('names from the timetable', () => {
   it('reads where each trip is going', () => {
-    expect(headsigns('route_id,service_id,trip_id,trip_headsign\n504,1,T1,504A King towards Dundas West Station\n504,1,T2,\n')).toEqual({ T1: '504A King towards Dundas West Station' });
+    expect(headsigns('route_id,service_id,trip_id,trip_headsign\n504,1,T1,504A King towards Dundas West Station\n504,1,T2,\n')).toEqual({ T1: { route: '504', headsign: '504A King towards Dundas West Station' } });
+  });
+  it("takes a trip's destination only when the live trip is on the same route", () => {
+    const H = { T1: { route: '16', headsign: '16 McCowan towards Scarborough Centre' } };
+    expect(headsignFor(H, 'T1', '512')).toBeUndefined(); expect(headsignFor(H, 'T1', '16')).toBe('16 McCowan towards Scarborough Centre');
   });
   it('reads stop names, quoted commas and all', () => {
     expect(stopNames('stop_id,stop_code,stop_name,stop_lat\n8778,1,"King St West at Spadina Ave, East Side",43.6\n9,2,Union Station,43.6\n')).toEqual({ '8778': 'King St West at Spadina Ave, East Side', '9': 'Union Station' });
