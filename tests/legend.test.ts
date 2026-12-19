@@ -40,3 +40,11 @@ describe('the model in the legend', () => {
     expect(r.rows).toContain('Drawn as an MP40 and BiLevel coaches');
   });
 });
+
+import { followDist } from '../web/src/ui/legend.ts';
+describe('how far the camera keeps from what it follows', () => {
+  it('comes close enough to see an aircraft or a ship', () => {
+    expect(followDist('aircraft', 1800)).toBe(650); expect(followDist('helicopter', 1800)).toBe(400); expect(followDist('vessel', 3000)).toBe(500);
+  });
+  it('leaves a train or bus where you had it, unless far out', () => { expect(followDist('bus', 900)).toBe(900); expect(followDist('lightrail', 8000)).toBe(1900); });
+});

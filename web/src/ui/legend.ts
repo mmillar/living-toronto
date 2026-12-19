@@ -31,14 +31,20 @@ export function legendRows(e: Entity, x: { now: number; kind?: string; model?: s
   return { title, rows: rows.filter((r): r is string => !!r), foot: e.basis === 'scheduled' ? x.note : undefined };
 }
 
+/** How far the camera keeps from a vehicle it starts to follow: close enough to see a plane or a ship; trains and
+ *  buses stay as you had them unless the view is far out. */
+export function followDist(kind: string, current: number): number {
+  return kind === 'aircraft' ? 650 : kind === 'helicopter' ? 400 : kind === 'vessel' || kind === 'ferry' ? 500 : current > 5200 ? 1900 : current;
+}
+
 /** The legend floating above the vehicle being followed; hidden when nothing is followed or it is off screen. */
 export class Legend {
   el: HTMLDivElement; private key = ''; private v = new THREE.Vector3();
   constructor(parent: HTMLElement) { this.el = document.createElement('div'); this.el.className = 'floatlegend'; this.el.hidden = true; this.el.setAttribute('aria-live', 'off'); parent.appendChild(this.el); }
   /** pos: the vehicle's place in the scene (null when gone); lift: metres above it to anchor at */
-  update(content: ReturnType<typeof legendRows> | null, pos: THREE.Vector3 | null, cam: THREE.Camera, w: number, h: number, lift = 12) {
+  update(content: ReturnType<typeof legendRows> | null, pos: THREE.Vector3 | null, cam: THREE.Camera, w: number, h: number, liftPx = 26) {
     if (!content || !pos) { this.el.hidden = true; return; }
-    this.v.copy(pos).setY(pos.y + lift).project(cam);
+    this.v.copy(pos).project(cam);
     const sx = ((this.v.x + 1) / 2) * w, sy = ((1 - this.v.y) / 2) * h;
     if (this.v.z > 1 || sx < 0 || sx > w || sy < 0 || sy > h) { this.el.hidden = true; return; }
     const key = content.title + '¦' + content.rows.join('¦') + '¦' + (content.foot ?? '');
@@ -48,6 +54,6 @@ export class Legend {
       if (content.foot) { const f = document.createElement('small'); f.textContent = content.foot; kids.push(f); }
       this.el.replaceChildren(...kids);
     }
-    this.el.hidden = false; this.el.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px) translate(-50%, -100%)`;
+    this.el.hidden = false; this.el.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy - liftPx)}px) translate(-50%, -100%)`;
   }
 }

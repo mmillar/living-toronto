@@ -6,7 +6,7 @@ import type { Live } from '../live/store.ts';
 import type { Fleet, Track } from '../live/fleet.ts';
 import type { World } from '../live/world.ts';
 import { iconPath } from '../live/world.ts';
-import { Legend, legendRows } from './legend.ts';
+import { followDist, Legend, legendRows } from './legend.ts';
 import { kindName, LAYERS, layer, layerOfEntity, layerOfEvent, nextToFollow, saveLayers, type Layer } from '../live/layers.ts';
 import { airSpeed, altitude, areaSqFt, boatSpeed, height, LOCALE, METRIC, speed, temp } from '../../../shared/units.ts';
 import { ago, dayKey, fDay, fTime, fWhen, h, safeUrl, svg } from './dom.ts';
@@ -63,7 +63,7 @@ export class App {
   renderFeed() { if (this.feedEl.hidden) return; const items = this.feedItems(), now = this.clock.now(), key = items.map((i) => i.id + i.text).join('|') + this.hood; if (key !== this.feedKey) { const had = new Set([...this.feedEl.children].map((c) => (c as any).k)); this.feedKey = key; this.feedEl.replaceChildren(...items.map((i) => { const li = h('li', { class: i.c + (had.size && !had.has(i.id) ? ' new' : '') }, h('button', { onclick: i.act }, h('time', {}, ago(now - i.t)), h('span', {}, i.text, i.sub ? h('em', {}, i.sub) : null))); (li as any).k = i.id; (li as any).ts = i.t; return li; })); if (!items.length) this.feedEl.append(h('li', { class: 'quiet' }, 'Nothing notable right now.')); } else for (const li of this.feedEl.children) { const tm = li.querySelector('time'); if (tm) tm.textContent = ago(now - (li as any).ts); } }
   // ------------------------------------------------------------ selection
   select(s: Sel | null, fly = false) {
-    this.sel = s; this.fleet.selected = s?.t === 'entity' ? s.id : null; this.world.selected = s && (s.t === 'entity' || s.t === 'event') ? s.id : null; this.world.invalidate(); this.lastPanel = ''; if (!s) { this.panel.hidden = true; if (this.en.rig.follow) this.en.rig.follow = null; return; } const p = this.where(s); if (fly && p) { const d = this.en.rig.goal.dist; this.en.rig.flyTo({ x: p[0], z: p[1], dist: Math.min(d, s.t === 'entity' && MOVING.has((this.live.entities.get(s.id)?.kind ?? 'other') as any) ? 1800 : 2600) }); if (s.t === 'entity' && this.fleet.tracks.has(s.id)) setTimeout(() => this.follow(), 60); } this.refreshPanel(true);
+    this.sel = s; this.fleet.selected = s?.t === 'entity' ? s.id : null; this.world.selected = s && (s.t === 'entity' || s.t === 'event') ? s.id : null; this.world.invalidate(); this.lastPanel = ''; if (!s) { this.panel.hidden = true; if (this.en.rig.follow) this.en.rig.follow = null; return; } const p = this.where(s); if (fly && s.t === 'entity' && this.fleet.tracks.has(s.id) && MOVING.has(this.fleet.tracks.get(s.id)!.kind)) { this.follow(); } /* a moving thing is followed from the start, at its height, not flown to the ground under it */ else if (fly && p) { const d = this.en.rig.goal.dist; this.en.rig.flyTo({ x: p[0], z: p[1], dist: Math.min(d, s.t === 'entity' && MOVING.has((this.live.entities.get(s.id)?.kind ?? 'other') as any) ? 1800 : 2600) }); if (s.t === 'entity' && this.fleet.tracks.has(s.id)) setTimeout(() => this.follow(), 60); } this.refreshPanel(true);
   }
   private where(s: Sel): [number, number] | null { if (s.t === 'entity') { const t = this.fleet.tracks.get(s.id); if (t) return [t.x, t.z]; const e = this.live.entities.get(s.id); return e ? [toX(e.lon), toZ(e.lat)] : null; } if (s.t === 'event') { const e = this.live.events.get(s.id); if (!e) return null; const v = e.props.venue ? this.world.venues.get(String(e.props.venue)) : null; return e.lat != null ? [toX(e.lon!), toZ(e.lat)] : v ? [toX(v.lon), toZ(v.lat)] : null; } if (s.t === 'obs') { const o = this.live.obs.get(s.id) ?? this.clock.pastObs.find((x) => x.id === s.id); return o?.lat != null ? [toX(o.lon!), toZ(o.lat)] : null; } return [s.x, s.z]; }
   // ---- ride along: the camera sits low behind a vehicle and turns as it turns, until the visitor takes the camera back
@@ -81,7 +81,7 @@ export class App {
     }, 120); }
     this.refreshPanel(true);
   }
-  follow() { if (this.sel?.t !== 'entity') return; const id = this.sel.id; this.en.rig.startFollow(() => this.fleet.pos(id)); if (this.en.rig.goal.dist > 5200) this.en.rig.goal.dist = 1900; this.refreshPanel(true); }
+  follow() { if (this.sel?.t !== 'entity') return; const id = this.sel.id; this.en.rig.startFollow(() => this.fleet.pos(id)); this.en.rig.goal.dist = followDist(this.fleet.tracks.get(id)?.kind ?? '', this.en.rig.goal.dist); this.refreshPanel(true); }
   /** The floating legend beside the vehicle being followed (web/src/ui/legend.ts). */
   private floating = new Legend(document.body);
   private legendFor(): void {
@@ -89,7 +89,7 @@ export class App {
     if (!id || !t || !this.clock.isLive || !this.fleet.show(t)) { this.floating.update(null, null, this.en.rig.cam, 0, 0); return; }
     const e = this.live.entities.get(id) ?? t.e, feed = (CITY.transit ?? []).find((f) => e.source === 'transit-' + f.id || e.source === 'schedule-' + f.id);
     const rows = legendRows(e, { now: Date.now() + this.live.skew, kind: kindName(e.kind), model: t.model, delayS: e.kind === 'lightrail' && feed?.rails ? feed.rails.delayS ?? 90 : undefined, note: feed?.note });
-    this.floating.update(rows, this.fleet.pos(id), this.en.rig.cam, this.en.canvas.clientWidth, this.en.canvas.clientHeight, 4 + this.fleet.scaleOf(t, this.en.mpp) * 5);
+    this.floating.update(rows, this.fleet.pos(id), this.en.rig.cam, this.en.canvas.clientWidth, this.en.canvas.clientHeight, 18 + Math.min(60, (this.fleet.scaleOf(t, this.en.mpp) * 12) / Math.max(0.05, this.en.mpp)));
   }
   tick(now: number) { this.legendFor(); if (now - this.panelT > 900) { this.panelT = now; this.refreshPanel(false); } if (this.ambient && now > this.cineHold && now > this.cineNext) this.cinematic(now); }
   private row(k: string, v: any) { return v == null || v === '' ? null : h('div', { class: 'row' }, h('dt', {}, k), h('dd', {}, v)); }
