@@ -61,7 +61,7 @@ export default (CITY.transit ?? []).map((f) => {
           lat: v.lat, lon: v.lon, heading: v.bearing, speed: v.speed, t, expires: now + 90e3,
           props: {
             route: rail ? routeKey(v.route ?? '') : short || v.route, routeName: name || undefined, agency: f.name, vehicle: v.label ?? v.id, color: r?.color, trip: v.trip, to: v.trip ? routes?.heads[v.trip] ?? (trusted && ends.m[v.trip] ? routes?.stops[ends.m[v.trip]]?.name : undefined) : undefined, next: trusted && v.stop ? nearStopName(v, routes?.stops[v.stop]) : undefined,
-            status: statusName(v.status), stop: v.stop,
+            status: statusName(v.status), stop: trusted ? v.stop : undefined,
             occupancy: v.occupancy == null ? undefined : OCC[v.occupancy]?.toLowerCase().replace(/_/g, ' '),
           },
         });
