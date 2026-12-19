@@ -165,5 +165,8 @@
       "schedule": true,
       "note": "Placed from the timetable: live GO data isn't connected yet."
     }
-  ]
+  ],
+  "ships": {
+    "cargo": "bulk"
+  }
 }

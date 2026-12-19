@@ -27,6 +27,8 @@ export interface City {
   sea?: [number, number, number, number];
   /** where aircraft are asked for: a point and a radius in nautical miles. Left out, the centre and 40. */
   air?: { lat: number; lon: number; nm: number };
+  /** the model drawn for a kind of ship, by AIS class: { "cargo": "bulk" } where cargo ships are mostly bulk carriers */
+  ships?: Record<string, string>;
   /** the main airport, for runway use and for telling an arrival from an overflight */
   airport?: {
     icao: string; iata: string; name: string; lat: number; lon: number;
@@ -192,6 +194,7 @@ export function check(c: any, id: string): City {
       if (!ok) bad(`"transit" "${f.id}": "consists" entries are [route pattern, model, cars from 1 to 16]`);
     }
   }
+  if (c.ships !== undefined && (typeof c.ships !== 'object' || Object.values(c.ships).some((v) => typeof v !== 'string'))) bad('"ships" maps a kind of ship to a model name, such as { "cargo": "bulk" }');
   if (c.seasons !== undefined && !['north', 'south', 'evergreen'].includes(c.seasons)) bad('"seasons" is "north", "south" or "evergreen"');
   return c as City;
 }

@@ -24,3 +24,18 @@ describe('which train runs a route', () => {
 describe('a consist naming a model that does not exist', () => {
   it('is set aside rather than drawn', () => { expect(trainOf('nosuch', 3, (k) => k in MODELS)).toBeUndefined(); expect(trainOf('gotrain', 3, (k) => k in MODELS)?.length).toBe(3); });
 });
+
+import { check, CITY } from '../shared/city.ts';
+describe('ships by kind', () => {
+  it('has a Great Lakes bulk carrier: long, low, her bridge at the stern', () => {
+    const b = MODELS.bulk.geo.boundingBox!;
+    expect(MODELS.bulk.len).toBe(100); expect(b.max.z - b.min.z).toBeGreaterThan(95);
+    const pos = MODELS.bulk.geo.getAttribute('position'); let tallest = { y: -1, z: 0 };
+    for (let i = 0; i < pos.count; i++) if (pos.getY(i) > tallest.y) tallest = { y: pos.getY(i), z: pos.getZ(i) };
+    expect(tallest.z).toBeGreaterThan(30); // the bridge is aft (+Z is the stern)
+  });
+  it('lets a city choose the model for a kind of ship', () => {
+    expect(() => check({ ...CITY, ships: { cargo: 'bulk' } }, CITY.id)).not.toThrow();
+    expect(() => check({ ...CITY, ships: { cargo: 3 } }, CITY.id)).toThrow(/ships/);
+  });
+});
