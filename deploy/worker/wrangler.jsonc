@@ -1,0 +1,11 @@
+{
+  // Deploy:  npx wrangler deploy --config deploy/worker/wrangler.jsonc
+  "name": "living-toronto",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "account_id": "01896408668b0880c6d87c7ad5609f76",
+  "workers_dev": true,
+  // the server, reached through the living-toronto tunnel (wrangler vpc service create … --hostname app --http-port 8787)
+  "vpc_services": [{ "binding": "APP", "service_id": "01a28d4b-fe4e-7973-937a-adda046b0f77" }],
+  "observability": { "enabled": true }
+}
