@@ -67,6 +67,7 @@ Three optional files make the bake better. Add them when you want to, and bake a
 | File | What it adds |
 |---|---|
 | `bake.json` → `"gtfs": [addresses]` | Transit lines drawn on the map, from each agency's static GTFS zip. Vehicles then follow them. |
+| `bake.json` → `"tram_tracks": true` | Streetcar routes traced over the OpenStreetMap tram track, one line per direction, and the track network written to `tracks.json`, so streetcars can follow the rails (see `rails` under transit in `shared/city.ts`). |
 | `bake.json` → `"landmarks": [[regex, style, tint]]` | Materials for named buildings. Styles: wood, brick, brownstone, stone, concrete, glass, industrial, civic, structure, modern. |
 | `areas.geojson` | Named neighborhoods as polygons with a `name`. They label the map and mark where streets are lit and built up. `bake.json` → `"dense"` can limit that to some of them. Without the file, the 2.5 km about the centre is one area named after the city. |
 

@@ -23,5 +23,6 @@ i=0; cfg gtfs | while read -r u; do [ -n "$u" ] || continue; get "$u" "$G/misc/g
 "$PY" $B/bake.py "$G" "$OUT"
 "$PY" $B/shore.py "$G" "$OUT"
 "$PY" $B/shapes.py "$G" "$OUT"
+[ "$(cfg tram_tracks)" = "True" ] && "$PY" $B/tracks.py "$G" "$OUT"
 "$PY" $B/codec.py "$OUT"
 echo "$CITY baked into $OUT"
