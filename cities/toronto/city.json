@@ -115,10 +115,12 @@
     "layers": {
       "subway": "Subway",
       "lightrail": "Streetcars",
-      "bus": "Buses"
+      "bus": "Buses",
+      "commuter": "GO trains & UP Express"
     },
     "kinds": {
-      "lightrail": "Streetcar"
+      "lightrail": "Streetcar",
+      "commuter": "Train"
     }
   },
   "units": "metric",
@@ -134,6 +136,28 @@
         "delayS": 90,
         "vehicles": "^4[4-6]\\d\\d$"
       }
+    },
+    {
+      "id": "go",
+      "name": "GO Transit and UP Express",
+      "vehicles": "https://api.openmetrolinx.com/OpenDataAPI/api/V1/Gtfs/Feed/VehiclePosition",
+      "key": "METROLINX_KEY",
+      "gtfs": [
+        "https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/GO-GTFS.zip",
+        "https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/UP-GTFS.zip"
+      ],
+      "consists": [
+        [
+          "^UP$",
+          "updmu",
+          3
+        ],
+        [
+          ".",
+          "gotrain",
+          12
+        ]
+      ]
     }
   ]
 }

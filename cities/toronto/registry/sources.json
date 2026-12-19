@@ -22,5 +22,29 @@
   },
   "limitations": "Not yet checked which modes the vehicle feed carries.",
   "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+ },
+ {
+  "id": "transit-go",
+  "name": "GO trains, GO buses and UP Express",
+  "provider": "Metrolinx",
+  "category": "transit",
+  "docs": "https://api.openmetrolinx.com/OpenDataAPI/Help/Index/en",
+  "endpoint": "https://api.openmetrolinx.com/OpenDataAPI/api/V1/Gtfs/Feed/VehiclePosition",
+  "dataType": "GTFS-realtime vehicle positions",
+  "coverage": "Greater Toronto and Hamilton Area",
+  "auth": "free access key (METROLINX_KEY), by registration",
+  "pricing": "free",
+  "rateLimit": "not yet known; polled every 15 s",
+  "updateFrequency": "seconds",
+  "observedLatency": null,
+  "license": "Metrolinx Open Data terms (not yet read; read them before going public). Static timetables: GO-GTFS.zip and UP-GTFS.zip from assets.metrolinx.com",
+  "class": "live",
+  "status": "needs-key",
+  "tested": {
+   "at": "2026-12-19",
+   "result": "HTTP 401 without a key; static GTFS for GO (11 MB) and UP Express (0.9 MB) download without one"
+  },
+  "limitations": "Dormant until a key is set. Train models and liveries are approximations.",
+  "adapter": "server/src/adapters/transit/gtfs-rt.ts"
  }
 ]
