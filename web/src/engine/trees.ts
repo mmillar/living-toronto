@@ -2,18 +2,21 @@ import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
 
 const V_BODY = /* glsl */ `
-attribute vec4 inst; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp; uniform float uKeep,uLeaf;
+attribute vec4 inst; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp; varying float vG; uniform float uKeep,uLeaf;
 float hh(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 void main(){
-  vec4 I=inst*32767.; float r=hh(I.xyz*.01); float H=I.w*.1; vec3 p=position; float rad=min(H*(.30+.14*r),6.4); bool con=r>.86; if(!con) rad*=mix(.84,1.,uLeaf); vR=r; vY=position.y;
-  if(con){ float t=clamp((p.y-.12)/.88,0.,1.); p.xz*=mix(1.25,.18,t)*.62; rad*=.85; H*=1.08; }
+  vec4 I=inst*32767.; float r=hh(I.xyz*.01); ${'' /* group × 1000 + height in decimetres (tools/bake/solids.py TREE): 0 unknown, 1 broad, 2 oak, 3 airy, 4 columnar, 5 spruce, 6 pine, 7 flowering */}
+  float code=floor(I.w+.5), G=floor(code/1000.), H=mod(code,1000.)*.1; vG=G; vec3 p=position;
+  float rad=min(H*(.30+.14*r),6.4)*(G==1.?1.12:G==2.?1.18:G==3.?.95:G==7.?1.15:1.); if(G==4.) rad=min(H*(.12+.04*r),2.6);
+  bool con=G==5.||G==6.||(G==0.&&r>.86); if(!con) rad*=mix(.84,1.,uLeaf); vR=G==0.?r:(con?.87+.12*r:.85*r); vY=position.y;
+  if(con){ float t=clamp((p.y-.12)/.88,0.,1.); p.xz*=G==6.?mix(.75,.9,sin(t*3.1416))*.62*(1.-.35*t):mix(1.25,.18,t)*.62; rad*=G==6.?1.05:.85; H*=1.08; } ${'' /* pine: a rounder, flatter crown */}
   else { float w=.82+.36*hh(position*3.1+I.xyz*.01); p.xz*=w; p.y*=.92+.16*hh(position+I.zxy*.013); }
   float a=r*40.; p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; vec3 q=vec3(p.x*rad,p.y*H,p.z*rad); q.x+=sin(uTime*1.3+I.x*.02+I.z*.013)*.02*H*p.y*p.y; vLp=position;
   if(hh(I.zyx*.017)>uKeep) q*=0.;
   vec4 w=modelMatrix*vec4(I.xyz*.0625+q,1.); vW=w.xyz; vN=normalize(vec3(p.x/max(rad*.4,.1),(position.y-.55)*1.6,p.z/max(rad*.4,.1)));
   gl_Position=projectionMatrix*viewMatrix*w; }`;
 const FRAG = COMMON_FRAG + /* glsl */ `
-uniform float uA2C; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp;
+uniform float uA2C; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp; varying float vG;
 void main(){
   bool con=vR>.86; float r2=fract(vR*13.7), r3=fract(vR*31.3); vec3 N=normalize(vN); float bare=con?0.:1.-uLeaf;
   float alpha=1.;
@@ -26,7 +29,10 @@ void main(){
     if(alpha<.1||(uA2C<.5&&alpha<fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))) discard;
   }
   vec3 g=mix(vec3(.115,.170,.070),vec3(.185,.225,.095),r2); if(con) g=mix(vec3(.060,.112,.072),vec3(.092,.140,.084),r2);
-  vec3 fall=r3<.28?vec3(.62,.20,.07):r3<.55?vec3(.70,.40,.08):r3<.78?vec3(.66,.52,.12):vec3(.42,.30,.12); vec3 spr=mix(vec3(.42,.50,.20),vec3(.82,.55,.60),step(.9,r3));
+  vec3 fall=r3<.28?vec3(.62,.20,.07):r3<.55?vec3(.70,.40,.08):r3<.78?vec3(.66,.52,.12):vec3(.42,.30,.12);
+  ${'' /* autumn by kind: oaks russet, honey locust and birch yellow, ginkgo gold, flowering trees red */}
+  if(vG==2.) fall=mix(vec3(.45,.20,.08),vec3(.36,.24,.12),r3); else if(vG==3.) fall=mix(vec3(.72,.60,.14),vec3(.62,.52,.18),r3); else if(vG==4.) fall=vec3(.82,.66,.10); else if(vG==7.) fall=mix(vec3(.62,.12,.10),vec3(.50,.16,.24),r3);
+  if(vG==3.) g=mix(g,vec3(.20,.26,.10),.5); if(vG==5.&&r2>.55) g=mix(g,vec3(.20,.30,.33),.6); ${'' /* airy foliage lighter; some spruces blue */} vec3 spr=mix(vec3(.42,.50,.20),vec3(.82,.55,.60),step(.9,r3));
   if(!con){ g=mix(g,fall,uAutumn*smoothstep(0.,.35,uAutumn+.35-r2*.5)); g=mix(g,spr,uSpring*.6); g=mix(g,mix(vec3(.20,.17,.15),vec3(.27,.23,.20),r2),bare); }
   float ao=mix(.42,1.,smoothstep(.05,.85,vY)); vec3 alb=mix(g,vec3(.86,.89,.93),uSnow*smoothstep(.1,.8,N.y)*(con?.75:.5)); alb*=.9+.2*h21(floor(vLp.xy*9.)+vR*77.);
   vec3 c=lit(alb,N,vW,ao); float back=pow(max(dot(normalize(vW-cameraPosition),uSunDir),0.),3.); c+=g*uSunCol*back*.35*(1.-bare);

@@ -494,7 +494,24 @@ def gable(c, z0, eave, ridge, hip, below=4.0):
 OSM_TREES = collections.defaultdict(list)
 for x, y, lt, ht in L.get('tree', []):
     h = parse_num(ht) or (7.5 + rnd01(x, y) * 6.5)
-    OSM_TREES[(int(x // TILE), int(y // TILE))].append((x, y, float(np.clip(h, 3.0, 26.0))))
+    OSM_TREES[(int(x // TILE), int(y // TILE))].append((x, y, float(np.clip(h, 3.0, 26.0)), 0))
+# A city may know its street trees, kind and size (cities/<id>/bake/trees.py, TREES(geo) -> [(lon, lat, height, group)]):
+# they replace OpenStreetMap's tree points within 4 m of one, and carry their group to the renderer (solids.TREE).
+_tf = os.path.join(CITY_DIR, 'bake', 'trees.py')
+if os.path.exists(_tf):
+    import importlib.util
+    from scipy.spatial import cKDTree
+    _sp = importlib.util.spec_from_file_location('city_trees', _tf); _tm = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_tm)
+    _st = np.array(_tm.TREES(GEO), 'f8').reshape(-1, 4)
+    _sx, _sn = fwd(_st[:, 0], _st[:, 1]); _in = (_sx > X0) & (_sx < X1) & (_sn > N0) & (_sn < N1)
+    _sx, _sn, _st = _sx[_in], _sn[_in], _st[_in]
+    if len(_st):
+        _kd = cKDTree(np.column_stack([_sx, _sn]))
+        for key in list(OSM_TREES):
+            lst = OSM_TREES[key]; d, _ = _kd.query(np.array([t[:2] for t in lst]), distance_upper_bound=4.0)
+            OSM_TREES[key] = [t for t, dd in zip(lst, d) if not np.isfinite(dd)]
+        for x, n_, (lo, la, h, g) in zip(_sx, _sn, _st): OSM_TREES[(int(x // TILE), int(n_ // TILE))].append((float(x), float(n_), float(h), int(g)))
+    log('street trees', len(_st))
 
 LIGHTS = collections.defaultdict(list)
 for x, y in L.get('lamp', []):
@@ -630,8 +647,8 @@ def building_tile(tx, ty):
 
     # ---- trees: OSM tree nodes + organic woodland/park canopy scatter
     pts_list = []
-    for px, py, ph in OSM_TREES.get((tx, ty), []):
-        pts_list.append((px - x0, py - n0, ph))
+    for px, py, ph, pg in OSM_TREES.get((tx, ty), []):
+        pts_list.append((px - x0, py - n0, ph, pg))
     canopy_hits = [k for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] in CANOPY_DENSITY]
     if canopy_hits:
         kill = list(bld_geoms)
@@ -664,18 +681,18 @@ def building_tile(tx, ty):
             gx_, gy_ = gx_[ok], gy_[ok]
             for px, py in zip(gx_, gy_):
                 th = (8.5 if cls == 'wood' else 6.5 if cls != 'scrub' else 4.2) + rng.uniform(0, 6.5 if cls == 'wood' else 4.0)
-                pts_list.append((float(px - x0), float(py - n0), float(th)))
+                pts_list.append((float(px - x0), float(py - n0), float(th), 0))
                 if len(pts_list) >= 3200: break
             if len(pts_list) >= 3200: break
 
-    pts = np.array(pts_list, 'f4') if pts_list else np.zeros((0, 3), 'f4')
+    pts = np.array(pts_list, 'f4') if pts_list else np.zeros((0, 4), 'f4')
     tr = np.zeros((len(pts), 4), 'i2')
     if len(pts):
         z = height(pts[:, 0] + x0, pts[:, 1] + n0)
         tr[:, 0] = np.clip(np.round((pts[:, 0] - 500) * Q), -32767, 32767)
         tr[:, 1] = np.clip(np.round(z * Q), -32767, 32767)
         tr[:, 2] = np.clip(np.round(-(pts[:, 1] - 500) * Q), -32767, 32767)
-        tr[:, 3] = np.clip(np.round(pts[:, 2] * 10), 20, 350)
+        tr[:, 3] = pts[:, 3].astype('i4') * 1000 + np.clip(np.round(pts[:, 2] * 10), 20, 350)   # solids.tree_code
         tr = tr[np.random.default_rng((tx + 100) * 1000 + ty + 100).permutation(len(tr))]
     li = LIGHTS.get((tx, ty)); la = np.zeros((0, 4), 'i2')
     if li is not None and len(li):
