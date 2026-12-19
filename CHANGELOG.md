@@ -106,10 +106,21 @@ and Seattle are unchanged unless noted.
 - **Updates:** `sh deploy/push.sh <server> tunnel`.
 - **Access keys** are blanked in error text.
 
+## Credit
+
+- **A credit line on the map at all times**, in every screenshot: OpenStreetMap, Overture, the City of Toronto (Open
+  Government Licence – Toronto), the TTC, Metrolinx, adsb.fi and Open-Meteo, then "Built on Living Boston" and "Part of
+  Living World". It is also on the fallback page shown to browsers without a graphics card, and it wraps on phones.
+  Cities opt in with `text.attribution`.
+- **"by Michael Millar · Part of Living World"** under the title, and a "Who made this" section in About with the
+  source on GitHub.
+- **Every data provider** named in About, with its licence. The disclaimer now names the TTC, Metrolinx and the City of
+  Toronto as not affiliated.
+
 ## Reviews and tests
 
 Every change was built test-first and checked in a real browser. Three whole-branch reviews found 16 serious
-issues, all of them fixed. Tests: 145 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
+issues, all of them fixed. Tests: 149 in Vitest, plus the bake's own Python suites (geometry, track, landmarks and
 trees).
 
 ## Known and left for later
@@ -121,4 +132,3 @@ trees).
   - rail bridges at their tagged level.
 - **Boston's own bake** still writes the old height format.
 - **Terms to read** before any promotion: the TTC and Metrolinx data terms, and the street tree inventory's licence.
-- **Living World:** list the city at https://github.com/RealMithrandir/living-world#add-a-city.

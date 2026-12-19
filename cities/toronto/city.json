@@ -111,7 +111,7 @@
     ]
   ],
   "text": {
-    "standing": "An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.",
+    "standing": "A personal, non-commercial project built with AI-assisted development. Not affiliated with or endorsed by the TTC, Metrolinx, the City of Toronto or any data provider. Not for navigation, safety or travel decisions. No accounts, no tracking.",
     "layers": {
       "subway": "Subway",
       "lightrail": "Streetcars",
@@ -124,7 +124,60 @@
     },
     "layerNotes": {
       "commuter": "timetable"
-    }
+    },
+    "form": "City form is from OpenStreetMap and Overture, with landmarks modelled by hand from published dimensions; street trees are the City's inventory, drawn by species. Colours and windows are stylized.",
+    "buildingRest": "Footprint and height: OpenStreetMap and Overture, estimated from the kind of building where not recorded",
+    "credits": [
+      "Map: ",
+      ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
+      " (ODbL) and the ",
+      ["Overture Maps Foundation", "https://overturemaps.org/"],
+      ". Terrain: ",
+      ["Mapzen Terrain Tiles", "https://registry.opendata.aws/terrain-tiles/"],
+      ". ",
+      "Street trees, road restrictions (RODARS) and TTC schedules: ",
+      ["City of Toronto Open Data", "https://open.toronto.ca/"],
+      ", under the ",
+      ["Open Government Licence – Toronto", "https://open.toronto.ca/open-data-license/"],
+      ". ",
+      "Live vehicles: ",
+      ["Toronto Transit Commission", "https://www.ttc.ca/"],
+      " (GTFS-realtime). GO trains and UP Express: ",
+      ["Metrolinx", "https://www.metrolinx.com/en/about-us/open-data"],
+      " timetables. ",
+      "Aircraft: ",
+      ["adsb.fi", "https://adsb.fi/"],
+      " and ",
+      ["adsb.lol", "https://adsb.lol/"],
+      " (ODbL). Ships: ",
+      ["Open Waters", "https://openwaters.io/"],
+      " AIS. ",
+      "Weather: ",
+      ["Open-Meteo", "https://open-meteo.com/"],
+      " (CC BY 4.0). Sky and Earth: CelesTrak, NASA JPL, USGS. Wildlife: ",
+      ["iNaturalist", "https://www.inaturalist.org/"],
+      ". ",
+      "Engine: ",
+      ["Living Boston", "https://github.com/RealMithrandir/living-boston"],
+      " by ",
+      ["Philip Anderson", "https://pja.fyi"],
+      "."
+    ],
+    "attribution": [
+      ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
+      ["Overture", "https://overturemaps.org/"],
+      ["City of Toronto (OGL – Toronto)", "https://open.toronto.ca/open-data-license/"],
+      ["TTC", "https://www.ttc.ca/"],
+      ["Metrolinx", "https://www.metrolinx.com/en/about-us/open-data"],
+      ["adsb.fi", "https://adsb.fi/"],
+      ["Open-Meteo", "https://open-meteo.com/"]
+    ]
+  },
+  "repo": "https://github.com/mmillar/living-toronto",
+  "home": "https://living-toronto.verto-health-clone.workers.dev",
+  "by": {
+    "name": "Michael Millar",
+    "url": "https://github.com/mmillar"
   },
   "units": "metric",
   "transit": [

@@ -87,6 +87,8 @@ export interface City {
     form?: string;
     /** the Sources paragraph: strings, and [label, address] pairs for links */
     credits?: (string | [string, string])[];
+    /** a short credit line kept on the map at all times, the same way: [["© OpenStreetMap contributors", "https://…"], "City of Toronto"] */
+    attribution?: (string | [string, string])[];
     /** who runs this, and what it is not */
     standing?: string;
     /** the local name of the bike share, and of any layer in the Layers panel by its id */
@@ -178,6 +180,8 @@ export function check(c: any, id: string): City {
   const n = c.newsletter;
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');
   if (c.credit !== undefined && typeof c.credit !== 'boolean') bad('"credit" is true or false');
+  const at = c.text?.attribution;
+  if (at !== undefined && !(Array.isArray(at) && at.every((x: unknown) => (typeof x === 'string' && x) || (Array.isArray(x) && typeof x[0] === 'string' && x[0] && web(x[1]))))) bad('"text.attribution" is a list of strings and [text, https address] pairs');
   for (const f of c.transit ?? []) {
     const r = f?.rails; if (r === undefined) continue;
     if (typeof r !== 'object' || r === null) bad(`"transit" "${f.id}": "rails" must be an object`);
