@@ -44,6 +44,9 @@ export const LAYERS: Layer[] = [
 ];
 // a city may call a layer by its own name: city.json text.layers, by layer id
 for (const l of LAYERS) { const n = CITY.text?.layers?.[l.id]; if (n) l.name = n; }
+/** What a moving thing is called on its card. A city may use its own word: city.json text.kinds, by kind. */
+const KIND_WORDS: Record<string, string> = { subway: 'Subway', lightrail: 'Trolley', commuter: 'Commuter rail', bus: 'Bus', silverline: 'Silver Line', ferry: 'Ferry', shuttle: 'Shuttle', amtrak: 'Amtrak' };
+export const kindName = (kind: string): string | undefined => CITY.text?.kinds?.[kind] ?? KIND_WORDS[kind];
 const eMap = new Map<string, Layer[]>(), vMap = new Map<string, Layer[]>();
 for (const l of LAYERS) { for (const k of l.kinds ?? []) eMap.set(k, [...(eMap.get(k) ?? []), l]); for (const k of l.events ?? []) vMap.set(k, [...(vMap.get(k) ?? []), l]); }
 const choose = (ls: Layer[] | undefined, src: string) => ls?.find((l) => (!l.sources || l.sources.test(src)) && (!l.notSources || !l.notSources.test(src)));
