@@ -18,3 +18,11 @@ describe('words for kinds of vehicle', () => {
     expect([l.kindName('lightrail'), l.kindName('subway')]).toEqual(['Streetcar', 'Subway']);
   });
 });
+
+describe('a note beside a layer', () => {
+  afterEach(() => { vi.doUnmock('../shared/city.ts'); vi.resetModules(); });
+  it("shows the city's note, such as where a layer's positions come from", async () => {
+    const l = await withText({ layerNotes: { commuter: 'timetable' } });
+    expect(l.LAYERS.find((x) => x.id === 'commuter')?.note).toBe('timetable');
+  });
+});

@@ -44,7 +44,7 @@ export const LAYERS: Layer[] = [
   { id: 'infra', name: 'Internet & radio', group: 'World', on: false, kinds: ['radio', 'satellite', 'place', 'other'], events: ['other'], icon: 'sensor', color: '#7a6fb0', far: 24, sources: /./ },
 ];
 // a city may call a layer by its own name: city.json text.layers, by layer id
-for (const l of LAYERS) { const n = CITY.text?.layers?.[l.id]; if (n) l.name = n; }
+for (const l of LAYERS) { const n = CITY.text?.layers?.[l.id]; if (n) l.name = n; const k = CITY.text?.layerNotes?.[l.id]; if (k) l.note = k; }
 /** What a moving thing is called on its card. A city may use its own word: city.json text.kinds, by kind. */
 const KIND_WORDS: Record<string, string> = { subway: 'Subway', lightrail: 'Trolley', commuter: 'Commuter rail', bus: 'Bus', silverline: 'Silver Line', ferry: 'Ferry', shuttle: 'Shuttle', amtrak: 'Amtrak' };
 export const kindName = (kind: string): string | undefined => CITY.text?.kinds?.[kind] ?? KIND_WORDS[kind];

@@ -89,6 +89,8 @@ export interface City {
     standing?: string;
     /** the local name of the bike share, and of any layer in the Layers panel by its id */
     bikeshare?: string; layers?: Record<string, string>;
+    /** a short note beside a layer in the Layers panel, by its id: { "commuter": "timetable" } */
+    layerNotes?: Record<string, string>;
     /** the local word for a kind of vehicle on its card, by kind: { "lightrail": "Streetcar" } */
     kinds?: Record<string, string>;
     /** short paragraphs for About, on what else this city has to find */

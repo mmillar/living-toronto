@@ -34,7 +34,7 @@ export function legendRows(e: Entity, x: { now: number; kind?: string; model?: s
 /** The legend floating above the vehicle being followed; hidden when nothing is followed or it is off screen. */
 export class Legend {
   el: HTMLDivElement; private key = ''; private v = new THREE.Vector3();
-  constructor(parent: HTMLElement) { this.el = document.createElement('div'); this.el.className = 'legend'; this.el.hidden = true; this.el.setAttribute('aria-live', 'off'); parent.appendChild(this.el); }
+  constructor(parent: HTMLElement) { this.el = document.createElement('div'); this.el.className = 'floatlegend'; this.el.hidden = true; this.el.setAttribute('aria-live', 'off'); parent.appendChild(this.el); }
   /** pos: the vehicle's place in the scene (null when gone); lift: metres above it to anchor at */
   update(content: ReturnType<typeof legendRows> | null, pos: THREE.Vector3 | null, cam: THREE.Camera, w: number, h: number, lift = 12) {
     if (!content || !pos) { this.el.hidden = true; return; }
