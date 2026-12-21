@@ -5,7 +5,7 @@ Living Toronto is built on [Living Boston](https://github.com/RealMithrandir/liv
 [Living Vancouver](https://github.com/mattsname/living-vancouver) code and ideas (the floating legend among them) were
 shared along the way. Everything below was added on the `toronto` branch on 18 and 19 December 2026.
 
-Live at **https://living-toronto.verto-health-clone.workers.dev** (a personal, non-commercial project).
+Live at **https://living-toronto.verto.ca** (a personal, non-commercial project).
 
 Changes to the engine are generic: another city gets them through a setting in its own `cities/<id>/` folder, and Boston
 and Seattle are unchanged unless noted.
@@ -188,6 +188,9 @@ and Seattle are unchanged unless noted.
 - **Deployment** as Living Boston is deployed:
   - a 2 GB DigitalOcean Droplet in Toronto, with the Docker image behind a Cloudflare Tunnel and no open ports;
   - a Worker on `workers.dev` (`deploy/worker/`) that reaches the server privately through a Workers VPC service.
+- **The address** `living-toronto.verto.ca` is a small Worker in the account that holds `verto.ca` (`deploy/forward/`).
+  It passes each request to the `workers.dev` Worker with a shared key and the visitor's address. The `workers.dev`
+  address sends anyone else on to `living-toronto.verto.ca`.
 - **Updates:** `sh deploy/push.sh <server> tunnel`.
 - **Access keys** are blanked in error text.
 
