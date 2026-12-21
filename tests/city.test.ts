@@ -5,7 +5,7 @@ import { ADAPTER_DIRS, loadAdapters, loadRegistry, REGISTRY_DIRS, ROOT, tilesCit
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CENTER } from '../shared/model.ts';
-import { check, CITY, ENGINE } from '../shared/city.ts';
+import { check, CITY, csp, ENGINE, tagHead } from '../shared/city.ts';
 import { phenology, sunMoon } from '../web/src/engine/sky.ts';
 import { toLat, toLon, toX, toZ } from '../shared/geo.ts';
 import { Path, aircraftModel, skyY } from '../web/src/live/fleet.ts';
@@ -70,6 +70,20 @@ describe('files', () => {
     expect(ok({ newsletter: { action: 'https://example.org/subscribe' } })).toBe(false);
     expect(ok({ home: 'boston.example.org' })).toBe(false);
     expect(ok({ credit: 'no' })).toBe(false);
+  });
+  it('takes a Google Tag Manager container id and nothing else for "gtm"', () => {
+    const base = JSON.parse(readFileSync(join(ROOT, 'cities/seattle/city.json'), 'utf8')), ok = (gtm: unknown) => { try { check({ ...base, gtm }, 'seattle'); return true; } catch { return false; } };
+    for (const g of [undefined, 'GTM-MQ65VKDN']) expect(ok(g)).toBe(true);
+    for (const g of ['G-ABC123', 'GTM-abc', 'GTM-X"><script>', '', 1]) expect(ok(g)).toBe(false);
+  });
+  it('loads Tag Manager only for a city that names a container, and lets its hosts through the page policy', () => {
+    const base = JSON.parse(readFileSync(join(ROOT, 'cities/seattle/city.json'), 'utf8')), tagged = { ...base, gtm: 'GTM-MQ65VKDN' };
+    expect(tagHead(base)).toBe('');
+    expect(csp(base)).not.toMatch(/google/);
+    expect(tagHead(tagged)).toBe('<script src="/datalayer.js"></script><script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MQ65VKDN"></script>');
+    expect(csp(tagged)).toMatch(/script-src [^;]*https:\/\/www\.googletagmanager\.com/);
+    expect(csp(tagged)).toMatch(/connect-src [^;]*https:\/\/\*\.google-analytics\.com/);
+    expect(csp(tagged)).not.toMatch(/unsafe-inline'[^;]*;[^;]*$|script-src [^;]*unsafe-inline/);
   });
   it('takes the three kinds of seasons and no other', () => {
     const base = JSON.parse(readFileSync(join(ROOT, 'cities/seattle/city.json'), 'utf8')), ok = (seasons: unknown) => { try { check({ ...base, seasons }, 'seattle'); return true; } catch { return false; } };

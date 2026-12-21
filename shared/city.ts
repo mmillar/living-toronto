@@ -114,6 +114,8 @@ export interface City {
   newsletter?: { action: string; label: string; tag?: string; note?: string; credit?: [string, string] };
   /** false takes away the engine's own credit: "Part of Living World" under the title and in About, and "Built on Living Boston" in About */
   credit?: boolean;
+  /** a Google Tag Manager container ("GTM-…") loaded on the page, with its hosts let through the page's security policy */
+  gtm?: string;
 }
 
 /**
@@ -180,6 +182,7 @@ export function check(c: any, id: string): City {
   const n = c.newsletter;
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');
   if (c.credit !== undefined && typeof c.credit !== 'boolean') bad('"credit" is true or false');
+  if (c.gtm !== undefined && !(typeof c.gtm === 'string' && /^GTM-[A-Z0-9]+$/.test(c.gtm))) bad('"gtm" is a Tag Manager container id, like "GTM-ABC1234"');
   const at = c.text?.attribution;
   if (at !== undefined && !(Array.isArray(at) && at.every((x: unknown) => (typeof x === 'string' && x) || (Array.isArray(x) && typeof x[0] === 'string' && x[0] && web(x[1]))))) bad('"text.attribution" is a list of strings and [text, https address] pairs');
   for (const f of c.transit ?? []) {
@@ -204,3 +207,14 @@ export function check(c: any, id: string): City {
 }
 
 export const CITY: City = read();
+
+/** The page's tags for a city's Tag Manager container: /datalayer.js sets up the queue (the policy allows no inline script), then the container loads. */
+export const tagHead = (c: City) => (c.gtm ? `<script src="/datalayer.js"></script><script async src="https://www.googletagmanager.com/gtm.js?id=${c.gtm}"></script>` : '');
+
+/** The page's content security policy: the city's signup form, and Tag Manager's hosts when it has a container. */
+export function csp(c: City): string {
+  const g = c.gtm ? ['https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com'] : [];
+  return [`default-src 'self'`, `script-src 'self' https://static.cloudflareinsights.com${c.gtm ? ' https://www.googletagmanager.com' : ''}`, `worker-src 'self' blob:`, `style-src 'self' 'unsafe-inline'`,
+    `img-src 'self' data: blob:${g.slice(1).map((h) => ' ' + h).join('')}`, `media-src 'self'`, `font-src 'self' data:`, `connect-src 'self' https://cloudflareinsights.com${g.slice(1).map((h) => ' ' + h).join('')}`,
+    `frame-ancestors 'self'`, `base-uri 'none'`, `form-action ${c.newsletter ? new URL(c.newsletter.action).origin : "'none'"}`].join('; ');
+}
