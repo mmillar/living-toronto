@@ -22,6 +22,7 @@ from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
 from conform import conform
+from grade import grade, runway_lines
 from solids import hbyte, extrude, part_levels, parts_usable, parts_cover, part_solid, part_material, level_profile, joint_height, joins, LEVEL, replaces, residual
 
 GEO, OUT = sys.argv[1], sys.argv[2]
@@ -65,6 +66,10 @@ land10 = np.maximum(land10, 1.15)
 gx = GX0 + np.arange(GW) * CELL; gn = GN0 + np.arange(GH) * CELL
 HG = ndimage.map_coordinates(land10, np.meshgrid((N_END - gn) / 10 - .5, (gx - GX0) / 10 - .5, indexing='ij'), order=1, mode='nearest').astype('f4')
 HG = np.round(HG * Q) / Q
+# runways graded to an even slope end to end, level across, before anything reads the ground (grade.py)
+_lines = [(c, w) for c, w in runway_lines(L['runway']) if np.hypot(*(c[-1] - c[0])) > 300]
+if _lines:
+    HG = np.round(grade(HG, GX0, GN0, CELL, _lines) * Q) / Q; log('runways graded', len(_lines))
 LOWG = ndimage.minimum_filter(ndimage.gaussian_filter(HG, 1), 13); LOWG = ndimage.gaussian_filter(LOWG, 4)
 log('height grid', HG.shape, float(HG.min()), float(HG.max()))
 def bil(G, x, n):
