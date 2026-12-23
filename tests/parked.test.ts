@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import type { Entity } from '../shared/model.ts';
+import { Parked, type ParkedRow } from '../server/src/adapters/air/_parked.ts';
+
+const AIRPORT = { lat: 43.6777, lon: -79.6248 }, H = 3600e3;
+/** a point `m` metres north of the airport's centre */
+const north = (m: number) => AIRPORT.lat + m / 111_320;
+const ac = (id: string, o: { lat?: number; lon?: number; speed?: number; onGround?: boolean; alt?: number; t?: number; heading?: number } = {}): Entity => ({
+  id, kind: 'aircraft', source: 'aircraft', basis: 'observed', label: 'Air Canada 101',
+  lat: o.lat ?? north(500), lon: o.lon ?? AIRPORT.lon, alt: o.alt ?? 173, heading: o.heading ?? 237, speed: o.speed ?? 0, t: o.t ?? 0,
+  props: { onGround: o.onGround ?? true, type: 'B738', typeName: 'Boeing 737-800', callsign: 'ACA101' },
+});
+
+describe('parked aircraft, from their last ADS-B report', () => {
+  it('parks a plane that drops out after stopping on the ground at the airport', () => {
+    const p = new Parked(AIRPORT), t0 = 1_000_000;
+    p.update([ac('aircraft:c01e11', { t: t0 })], t0);
+    const out = p.update([], t0 + 5e3);
+    expect(out).toHaveLength(1);
+    const e = out[0];
+    expect(e.id).toBe('parked:aircraft:c01e11');
+    expect(e.kind).toBe('aircraft'); expect(e.basis).toBe('estimated');
+    expect(e.props).toMatchObject({ parked: true, live: 'aircraft:c01e11', since: t0, type: 'B738', typeName: 'Boeing 737-800', onGround: true });
+    expect([e.lat, e.lon, e.heading, e.label, e.speed]).toEqual([north(500), AIRPORT.lon, 237, 'Air Canada 101', 0]);
+  });
+
+  it('does not park a plane that drops out in the air, while taxiing, or away from the airport', () => {
+    for (const a of [ac('aircraft:a', { onGround: false, alt: 900 }), ac('aircraft:b', { speed: 8 }), ac('aircraft:c', { lat: north(6000) })]) {
+      const p = new Parked(AIRPORT); p.update([a], 0); expect(p.update([], 5e3)).toEqual([]);
+    }
+  });
+
+  it('clears a parked plane when the same plane reports again', () => {
+    const p = new Parked(AIRPORT); p.update([ac('aircraft:x')], 0); expect(p.update([], 5e3)).toHaveLength(1);
+    expect(p.update([ac('aircraft:x', { speed: 3, t: 9e3 })], 10e3)).toEqual([]);
+  });
+
+  it('clears a parked plane when another reports within 25 m, not at 40 m', () => {
+    const p = new Parked(AIRPORT); p.update([ac('aircraft:x')], 0); p.update([], 5e3);
+    expect(p.update([ac('aircraft:other', { lat: north(540), speed: 5 })], 10e3)).toHaveLength(1);
+    expect(p.update([ac('aircraft:other', { lat: north(520), speed: 5 })], 15e3)).toEqual([]);
+  });
+
+  it('clears a parked plane 36 hours after its last report', () => {
+    const p = new Parked(AIRPORT); p.update([ac('aircraft:x', { t: 0 })], 0); p.update([], 5e3);
+    expect(p.update([], 36 * H - 1)).toHaveLength(1);
+    expect(p.update([], 36 * H + 1)).toEqual([]);
+  });
+
+  it('parks, clears and parks again without a second copy', () => {
+    const p = new Parked(AIRPORT);
+    p.update([ac('aircraft:x')], 0); p.update([], 5e3); p.update([ac('aircraft:x', { t: 9e3 })], 10e3);
+    const out = p.update([], 15e3);
+    expect(out).toHaveLength(1); expect(out[0].props.since).toBe(9e3);
+  });
+
+  it('seeds from saved rows: the planes whose last row was parked at the airport, seen in the last 36 hours', () => {
+    const now = 100 * H, row = (id: string, t: number, o: Partial<ParkedRow> = {}): ParkedRow => ({ t, id, lat: north(500), lon: AIRPORT.lon, alt: 173, heading: 90, speed: 0, label: id, type: 'A321', ground: true, ...o });
+    const p = new Parked(AIRPORT);
+    p.seed([
+      row('aircraft:a', now - 3 * H, { speed: 9 }), row('aircraft:a', now - 2 * H),                       // taxied in, then parked
+      row('aircraft:b', now - 2 * H), row('aircraft:b', now - H, { ground: false, alt: 900, speed: 80 }),  // parked, then flew away
+      row('aircraft:c', now - 40 * H),                                                                     // parked too long ago
+    ], now);
+    const out = p.update([], now);
+    expect(out.map((e) => e.id)).toEqual(['parked:aircraft:a']);
+    expect(out[0].props).toMatchObject({ since: now - 2 * H, type: 'A321', parked: true });
+  });
+});
