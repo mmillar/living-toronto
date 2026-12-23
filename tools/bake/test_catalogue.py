@@ -50,6 +50,19 @@ def test_part_override():
 def test_material_for_a_look():
     assert C.look_style('glass') == 'glass' and C.look_style('matte') == 'modern'
 
+def test_piece_tint():
+    assert C.piece_tint(13, {}) == 13 and C.piece_tint('gold', LOOKS) == 33
+    raises(lambda: C.piece_tint('blue', LOOKS), 'blue')
+
+def test_far_pieces_default_is_each_piece_as_a_plain_block():
+    import solids as S, numpy as np
+    podium, tower = S.extrude(box(-30, -30, 30, 30), 100, 120, 0), S.twist(box(-10, -10, 10, 10), 120, 220, 90, 40)
+    full = [(*podium, 'concrete', 14), (*tower, 'glass', 32)]
+    far = C.far_pieces({'name': 'T'}, 0, 0, 100, full)
+    V = np.vstack([v for v, _, _, _ in far]); assert abs(V[:, 2].min() - 100) < 1e-6 and abs(V[:, 2].max() - 220) < 1e-6
+    assert sum(len(t) // 3 for _, t, _, _ in far) <= 200 and [p[3] for p in far] == [32, 14]
+    assert C.far_pieces({'name': 'T', 'far': lambda x, n, g: ['own']}, 0, 0, 100, full) == ['own']
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):

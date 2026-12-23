@@ -24,7 +24,7 @@ from geo import *
 from conform import conform
 from grade import grade, runway_lines
 from looks import load_looks, palette
-from catalogue import load_catalogue, look_style, piece_tint, Matcher
+from catalogue import load_catalogue, look_style, piece_tint, far_pieces, Matcher
 from solids import hbyte, extrude, part_levels, parts_usable, parts_cover, part_solid, part_material, level_profile, joint_height, joins, LEVEL, replaces, residual
 
 GEO, OUT = sys.argv[1], sys.argv[2]
@@ -467,10 +467,12 @@ log('building parts', len(PARTS), 'owned', sum(len(v) for v in OWNED.values()))
 # Hand-built landmarks: cities/<id>/bake/landmarks.py exports MODELS, each {name, lat, lon, radius, pieces(x, n, ground)}
 # returning [(vertices [x, n, z], triangles, style, tint)]. A model stands in for the buildings centred within its radius.
 LM_MODELS = []
-_lm = os.path.join(CITY_DIR, 'bake', 'landmarks.py')
-if os.path.exists(_lm):
+# skyline.py holds the recognisable towers, each with levels of detail (catalogue.far_pieces)
+for _f in ('landmarks.py', 'skyline.py'):
+    _lm = os.path.join(CITY_DIR, 'bake', _f)
+    if not os.path.exists(_lm): continue
     import importlib.util
-    _spec = importlib.util.spec_from_file_location('city_landmarks', _lm); _mod = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_mod)
+    _spec = importlib.util.spec_from_file_location('city_' + _f[:-3], _lm); _mod = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_mod)
     for m in _mod.MODELS: LM_MODELS.append((m, *(float(v) for v in fwd(m['lon'], m['lat']))))
 LM_XYR = [(x, n, m['radius'], m.get('outline')) for m, x, n in LM_MODELS]
 log('landmark models', len(LM_MODELS))
@@ -655,10 +657,16 @@ def building_tile(tx, ty):
     for m, mx, mn in LM_MODELS:
         if (int(mx // TILE), int(mn // TILE)) != (tx, ty): continue
         ground = float(height(np.array([mx]), np.array([mn]))[0]); top_all = ground
-        for v, t, sty_n, tint in m['pieces'](mx, mn, ground):
-            v = np.asarray(v, float); base, top = float(v[:, 2].min()), float(v[:, 2].max()); top_all = max(top_all, top)
-            for MM in (B, M): MM.add(v, base, STY[sty_n], 0.5, t, top, ox, on, tint)
-            tall.append((v, base, STY[sty_n], 0.5, t, top, 1e6, tint))
+        def put(MM, ps):
+            nonlocal top_all
+            for v, t, sty_n, tint in ps:
+                v = np.asarray(v, float); base, top = float(v[:, 2].min()), float(v[:, 2].max()); top_all = max(top_all, top); tint = piece_tint(tint, LOOKS)
+                if MM is None: tall.append((v, base, STY[sty_n], 0.5, t, top, 1e6, tint))
+                else: MM.add(v, base, STY[sty_n], 0.5, t, top, ox, on, tint)
+        if m.get('lod'):       # near, mid and far each get their own version, so the skyline costs little at a distance
+            full = m['pieces'](mx, mn, ground, 1.0); put(B, full); put(M, m['pieces'](mx, mn, ground, 0.3)); put(None, far_pieces(m, mx, mn, ground, full))
+        else:
+            ps = m['pieces'](mx, mn, ground); put(B, ps); put(M, ps); put(None, ps)
         rec(mx - m['radius'], mn - m['radius'], mx + m['radius'], mn + m['radius'], ground, top_all, m['name'])
     out = None
     if B.n:

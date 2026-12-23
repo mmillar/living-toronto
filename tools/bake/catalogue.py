@@ -3,8 +3,8 @@ verdict on its drawn shape (ok, look for colour only, reshape for hand-built) an
 
 Each entry belongs to one drawn building: the footprint that holds its point or, failing that, the nearest within
 15 m. An entry with no building fails the bake, so a building never ships without its look unnoticed."""
-import os, shapely
-from shapely.geometry import Point
+import os, shapely, numpy as np
+from shapely.geometry import Point, MultiPoint
 
 VERDICTS = ('ok', 'look', 'reshape')
 REACH = 15.0
@@ -47,6 +47,24 @@ def piece_tint(tint, looks):
         if tint not in looks: raise CatalogueError(f'no look named {tint!r}')
         return looks[tint]
     return int(tint)
+
+
+FAR_BUDGET = 200
+def far_pieces(model, x, n, g, full):
+    """A hand-built model as drawn in the 4 km far tiles, the version seen across the whole city and so the cheapest:
+    its own `far` if it has one, else each full piece as a plain block (its outline's hull, at most 8 corners, from
+    its base to its top), tallest first, within 200 triangles."""
+    if 'far' in model: return model['far'](x, n, g)
+    from solids import extrude
+    out, left = [], FAR_BUDGET
+    for v, t, sty, tint in sorted(full, key=lambda p: -float(np.asarray(p[0])[:, 2].max())):
+        v = np.asarray(v, float); hull = MultiPoint(v[:, :2]).convex_hull; tol = 0.5
+        if hull.geom_type != 'Polygon': continue
+        while len(hull.exterior.coords) > 9: hull = hull.simplify(tol); tol *= 2
+        fv, ft = extrude(hull, float(v[:, 2].min()), float(v[:, 2].max()), 0)
+        if len(ft) // 3 > left: break
+        left -= len(ft) // 3; out.append((fv, ft, sty, tint))
+    return out
 
 
 class Matcher:
