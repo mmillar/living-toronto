@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
+import { LOOKS } from './looks.ts';
 
 const VERT = COMMON_VERT + /* glsl */ `
 attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL;
@@ -9,7 +10,7 @@ void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.93
 
 // styles: 0 wood 1 brick 2 brownstone 3 stone 4 concrete 5 glass 6 industrial 7 civic 8 structure 9 modern
 const FRAG = COMMON_FRAG + /* glsl */ `
-varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo;
+varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo; uniform sampler2D uLooks;
 vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,float r){return r<.25?a:r<.5?b:r<.75?c:d;}
 void main(){
   REFLCLIP
@@ -38,7 +39,11 @@ void main(){
   ${'' /* 16 sandstone (pink-brown, small windows), 17 screens (lit panels slowly changing colour) */}
   if(tint==16){ wall=vec3(.60,.42,.35)*(.92+.12*r2); roof=vec3(.30,.34,.33); fh=4.4; ww=3.6; wf=.28; wfh=.6; }
   if(tint==17){ wall=vec3(.04); roof=vec3(.08); wf=0.; }
-  wall=mix(vec3(dot(wall,vec3(.333))),wall,.92); wall*=.92+.18*r3;
+  ${'' /* tints from 32 are looks from the city palette (looks.ts): one building's colours, matched to photos of it */}
+  vec4 lk0=vec4(0.), lk2=vec4(0.); bool look=tint>=32;
+  if(look){ int k=tint-32; lk0=texelFetch(uLooks,ivec2(0,k),0); lk2=texelFetch(uLooks,ivec2(2,k),0); vec4 l3=texelFetch(uLooks,ivec2(3,k),0);
+    wall=lk0.rgb; roof=texelFetch(uLooks,ivec2(1,k),0).rgb; fh=l3.x; ww=l3.y; wf=l3.z; wfh=l3.w; glass=lk0.a>.5&&lk0.a<1.5?1.:0.; }
+  else { wall=mix(vec3(dot(wall,vec3(.333))),wall,.92); wall*=.92+.18*r3; }
   float up=N.y, spec=0.; vec3 alb; vec3 emit=vec3(0.); float ao=1.;
   if(up>.32){ alb=roof*(.9+.2*r3); float pitched=1.-smoothstep(.93,.985,up); alb*=.94+.1*noise(vP.xz*.07+r);
     if(pitched>.5&&px<.5) alb*=.93+.09*step(.5,fract(vP.y*3.2));
@@ -52,6 +57,7 @@ void main(){
       float wx=smoothstep(wf*.5+ax*.5,wf*.5-ax*.5,abs(fr.x)), wy=smoothstep(wfh*.5+ay*.5,wfh*.5-ay*.5,abs(fr.y-.04)); if(st==5&&r2<.4) wx=1.; if(st==4&&r2>.6) wx=1.;
       ${'' /* too far to resolve windows, a facade still shows its floors as bands of glazing */}
       win=mix(mix(wf*wfh*.92,wy*wf*.96,lodF),wx*wy,lod)*top; id=h21(ce+vec2(r*311.,floor(th*20.)));
+      if(look) alb=mix(lk2.rgb,wall,wy); ${'' /* the spandrel bands between window rows */}
       vec3 gl=mix(vec3(.13,.15,.17),vec3(.26,.31,.35),r3); alb=mix(alb,mix(gl,wall*.55,glass*.35),win*(.86));
       if(st!=5&&px<.45&&lod>.5) alb*=1.-.18*smoothstep(wf*.5+.06,wf*.5,abs(fr.x))*smoothstep(wfh*.5+.02,wfh*.5+.10,-(fr.y-.04)+.02)*(1.-win);
       ${'' /* who is awake: homes peak in the evening, offices in the day with a sparse late floor */}
@@ -78,6 +84,7 @@ void main(){
   if(tint==11){ alb=vec3(.26,.40,.58)*(.88+.18*noise(vP.xz*.35+vP.y*.4)); spec=.5; emit*=.15; }
   if(tint==12){ alb=vec3(.72,.74,.76)*(.9+.14*noise(vP.xz*.3+vP.y*.5)); spec=.65; emit*=.12; }
   if(tint==13) spec=max(spec,.45);
+  if(look){ float fin=lk0.a; if(fin>2.5){ alb*=vec3(1.06,.96,.74); spec=max(spec,.55); } else if(fin>1.5){ alb*=.9+.14*noise(vP.xz*.3+vP.y*.5); spec=.65; emit*=.12; } else if(fin>.5) spec=max(spec,.45); }
   if(tint==17&&up<.5){ float cell=h21(floor(vP.xz/9.)+floor(vP.y/7.)); vec3 k=.55+.45*cos(6.2832*(vec3(0.,.33,.67)+fract(uTime*.03+cell)));
     alb=vec3(.04); emit+=k*(.35+uLamps*1.7)*(.85+.15*sin(uTime*2.+cell*20.)); }
   if(tint==6){ alb=vec3(.92,.92,.94); emit=mix(vec3(1.,.96,.92),vec3(1.,.12,.08),smoothstep(.22,.3,abs(vH/max(H,1.)-.55)))*uLamps*1.4; }
@@ -94,7 +101,7 @@ void main(){
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;
 export function buildingMaterial(far: boolean) {
-  return new THREE.ShaderMaterial({ uniforms: { ...U, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+  return new THREE.ShaderMaterial({ uniforms: { ...U, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 }, uLooks: LOOKS }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
 }
 
 /** Depth-only material used by the shadow pass for static meshes. */
