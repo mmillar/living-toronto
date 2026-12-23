@@ -127,6 +127,10 @@ and Seattle are unchanged unless noted.
   span, fuselage width and height, wing sweep, chord and taper, wingtips (winglets or raked), engine size and where
   the engines hang, propellers, and a low or T tail.
 - **Unknown types:** the floating legend says what an aircraft of unknown type is drawn as.
+- **Parked aircraft** (all cities with an `airport`): a plane that stops on the ground there and turns its
+  transponder off stays where it was last reported, marked *estimated*, until the same aircraft (by ICAO hex)
+  reports again, another plane reports within 25 m, or 36 hours pass. Never on a runway, one plane to a stand, never a
+  plane withheld for privacy. A restarting server fills the stands from its last 36 hours of saved positions.
 
 ## Buildings and landmarks
 
@@ -164,6 +168,9 @@ and Seattle are unchanged unless noted.
 - **Bridges at their tagged level**: 6 m per OpenStreetMap layer, easing at most 6 % to the roads they meet, with
   joined ends at one shared height. Pearson's departures roadway rises to its third level, and the Gardiner and the
   401/427 interchanges are stacked (all cities on the shared bake).
+- **Runways graded to an even slope** (all cities on the shared bake, `tools/bake/grade.py`): one straight slope
+  along each runway, level across it and its shoulders, with crossing runways meeting at one height. Runways and
+  taxiways are cut along the ground's own triangles and meet cleanly at tile edges (`tools/bake/conform.py`).
 - **Road restrictions (RODARS):** the City's live closures and significant lane restrictions, drawn along the
   stretch of road each covers, with cause, contractor, impact and today's hours.
 
