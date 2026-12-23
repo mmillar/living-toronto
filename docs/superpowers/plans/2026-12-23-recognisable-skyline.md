@@ -17,7 +17,19 @@
 - Vertex attributes stay 4 bytes (style, random, height, tint); tints 0 to 17 keep their current behaviour.
 - Look tint ids are 32 + position in the `looks` list; the list is append-only (an id never changes once shipped).
 - Height byte reaches 420 m; a taller model is split into pieces.
-- A hand-built model has at most 5,000 triangles.
+- Frame rate comes first. Every model has three levels of detail: full (near tiles, at most 5,000 triangles, typically
+  1,000 to 2,500), mid (the mid tiles, at most 1,500) and far (the 4 km far tiles, at most 200, by default the model's
+  outline extruded to its height). The far version is the one seen across the whole city, so it is the cheapest.
+- Triangle budget for all 100: at most 10% more triangles than today at each of the three perf poses (Task 8). A model
+  replaces the generic building it stands on, so its net cost is its triangles minus the ones it removes; the perf
+  tool reports the difference.
+- Frame-time gate per batch: median frame time at each perf pose, on the high and the low quality tier, no more than
+  5% above the baseline taken before batch 1. A batch over the gate is simplified before it deploys, never shipped
+  over it.
+- The look shader branch runs only for pixels with tint 32 or more and costs 4 texel fetches there; no new texture
+  sampling for other buildings.
+- Out of scope, planned as the next stage: correcting the general shape of other large buildings at low polygon cost.
+  The shape builders and level-of-detail rules here are written to be reused by it.
 - Rebakes: forked workers, `Pool(2)`, `nice -n 10`, `OMP_NUM_THREADS=1`, `OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES`, inputs from `.geo/toronto` as they are (dated 19 December).
 - Each batch deploys as soon as it is done; its contact sheet goes to the user afterwards.
 - User-facing text (commit messages, sheet captions): plain literal wording, no em or en dashes.
@@ -166,7 +178,10 @@ Entry style: `sty` for a look is `glass` when the finish is `glass`, else `moder
 - [ ] **Step 2: Run to verify it fails.** `.geo/venv-world/bin/python tools/bake/test_solids.py` Expected: FAIL lines for the four new tests (`AttributeError`).
 - [ ] **Step 3: Implement** the three functions.
 - [ ] **Step 4: Run to verify it passes.** Expected: all `ok`.
-- [ ] **Step 5: Commit**: "Solids: twist, setback stack and taper builders".
+- [ ] **Step 5: Level of detail.** Each builder takes `detail: float = 1.0` (1 full, 0.3 mid): `twist` scales its
+  floor count (at least 6), `taper` its resampled vertex count; add `test_detail_cuts_triangles` (`twist` at 0.3 has
+  at most 35% of the triangles at 1.0 and the same z range), run it failing first, then implement.
+- [ ] **Step 6: Commit**: "Solids: twist, setback stack and taper builders, with level of detail".
 
 ### Task 5: Hand-built models file and named looks on model pieces
 
@@ -178,10 +193,20 @@ Entry style: `sty` for a look is `glass` when the finish is `glass`, else `moder
 **Interfaces:**
 - Consumes: `LOOKS` (Task 1), `load_catalogue(..., models=...)` (Task 3) gets the set of model names from both files.
 - Produces: `piece_tint(tint: int | str, looks: dict[str, int]) -> int` in `catalogue.py` (raises `CatalogueError` for an unknown name).
+- Produces: model dicts in `skyline.py` take `pieces(x, n, g, detail=1.0)`; the bake calls it with 1.0 for the
+  building tile, 0.3 for the mid tile, and builds the far tile's version with `far_pieces(model, x, n, g)` in
+  `catalogue.py`: the model's `far` function if it has one, else its `outline` extruded to its top, in the style and
+  tint of its tallest piece (at most 200 triangles). `landmarks.py` models, which take no `detail`, keep using the same
+  pieces at every level, as today.
 
 - [ ] **Step 1: Failing test** `test_piece_tint`: `piece_tint(13, {}) == 13`, `piece_tint('gold-rbc', {'gold-rbc': 40}) == 40`, unknown name raises.
 - [ ] **Step 2: Run, expect FAIL** (`AttributeError: piece_tint`).
-- [ ] **Step 3: Implement** and wire into the model loop at `bake.py:643-650`.
+- [ ] **Step 1b: Failing tests** `test_far_pieces_default_is_the_outline` (a model with an outline and two pieces
+  topping out at 120 m gives one piece with z range ground to 120 and at most 200 triangles) and
+  `test_models_within_budget` (every model in `skyline.py` at detail 1.0, 0.3 and far stays within 5,000, 1,500 and
+  200 triangles; it passes trivially while `MODELS` is empty and guards every model added in the batches).
+- [ ] **Step 3: Implement** and wire into the model loop at `bake.py:643-650`: `B` gets detail 1.0, `M` detail 0.3,
+  `tall` gets `far_pieces`.
 - [ ] **Step 4: Run** the catalogue tests and `python -m py_compile tools/bake/bake.py`. Expected: all `ok`, no output.
 - [ ] **Step 5: Commit**: "Bake: hand-built skyline models, pieces may name a look".
 
@@ -223,7 +248,7 @@ No code. Research the candidates (tallest lists for Toronto, Mississauga, Vaugha
 
 **Interfaces:**
 - Consumes: `tools/dev/browser.mjs` `launch`, the pose format of `tools/dev/look.mjs` (`[x, z, dist, az, tilt]`, `z` is minus north).
-- Produces: `node tools/dev/skyline.mjs <batch> <before|after>` → `shots/skyline/<batch>/<slug>-<before|after>.png` per building (two poses: 900 m away at 20° tilt from the south-west, and 350 m away at 8° tilt from the south-east, both in daylight; plus one night pose) and `node tools/dev/skyline.mjs sheet <batch>` → `shots/skyline/<batch>/sheet.html` (before and after side by side with the building name, in Poppins); `node tools/dev/skyline.mjs perf` → median frame time at the fixed downtown pose `[260, -400, 4300, 58, 24]` over 10 s, printed and appended to `shots/skyline/perf.txt`.
+- Produces: `node tools/dev/skyline.mjs <batch> <before|after>` → `shots/skyline/<batch>/<slug>-<before|after>.png` per building (two poses: 900 m away at 20° tilt from the south-west, and 350 m away at 8° tilt from the south-east, both in daylight; plus one night pose) and `node tools/dev/skyline.mjs sheet <batch>` → `shots/skyline/<batch>/sheet.html` (before and after side by side with the building name, in Poppins); `node tools/dev/skyline.mjs perf` → at three poses (the skyline from the lake `[260, -400, 4300, 58, 24]`, downtown at street height looking north up Bay Street, and Mississauga City Centre from 2 km), on the `high` and `low` quality tiers with the frame-rate limit off (`perf` launch flags of `look.mjs`): median frame time over 10 s, triangles drawn and draw calls, printed and appended to `shots/skyline/perf.txt`; `perf --gate` exits non-zero when any pose and tier is over the frame-time gate or the triangle budget against the first (baseline) entry.
 
 On macOS the launch uses `--use-angle=metal --enable-gpu --ignore-gpu-blocklist` (software rendering otherwise). No unit test: this is a dev tool; Step 2 is its check.
 
@@ -240,7 +265,7 @@ Each batch repeats these steps for its 25 or so buildings. Batch 1 also sets the
 - [ ] **Step 3: Looks.** Append each building's look to `bake.json` `looks` and set `look` (and `parts` where a podium or crown differs).
 - [ ] **Step 4: Models.** For each `reshape`, write its function in `skyline.py` from the shape builders and `lathe`/`loft`/`extrude`, with published dimensions; add a test in `cities/toronto/tests/` (or the existing city test location) that its triangle count is at most 5,000 and its top is within 2% of the published height.
 - [ ] **Step 5: Rebake.** `rebake.py ... <the batch's names>` per Task 6, then the codec and copy steps. Expected: no catalogue failures.
-- [ ] **Step 6: After shots and frame time.** `skyline.mjs <n> after`, `skyline.mjs perf`. If frame time is more than 10% above the baseline, simplify the batch's models for the mid tiles (fewer twist floors, fewer lathe segments) and repeat Step 5.
+- [ ] **Step 6: After shots and frame time.** `skyline.mjs <n> after`, then `skyline.mjs perf --gate`. Expected: exit 0. If it fails, simplify the batch's heaviest models (lower `detail` at mid, fewer lathe segments, a plainer far version) and repeat Step 5. The batch does not deploy until the gate passes.
 - [ ] **Step 7: Release and deploy.** Pack with macOS tar as before (`find city -type f | LC_ALL=C sort > list; COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata --uid 0 --gid 0 --numeric-owner -cf release/living-toronto-city-$V.tar -T list`), write `cities/toronto/tiles.env`, `CITY=toronto sh deploy/push.sh root@167.99.178.171 tunnel`, check `/api/health`, commit and push to GitHub: "Skyline batch <n>: <count> buildings".
 - [ ] **Step 8: Contact sheet to the user.** `skyline.mjs sheet <n>`; send the sheet. Their corrections go into the next batch, or into a palette-only update (edit `looks`, `codec.py web/public/city`, release) when only colours change.
 
