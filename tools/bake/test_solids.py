@@ -114,6 +114,47 @@ def test_a_road_passing_under_a_bridge_end_does_not_join_it():
     under = np.array([[-50.0, 0.4], [50.0, 0.4]]); joined = np.array([[0.0, 0.0], [0.0, 80.0]])
     assert not S.joins(under, (0.0, 0.0)) and S.joins(joined, (0.0, 0.0))
 
+# ---- shape builders for hand-built towers
+from shapely.geometry import box as _box
+from shapely import affinity
+def closed(I):
+    """every edge shared by exactly two triangles: no holes, no seams"""
+    import collections; T = np.asarray(I).reshape(-1, 3); c = collections.Counter()
+    for a, b, d in T:
+        for e in ((a, b), (b, d), (d, a)): c[tuple(sorted(map(int, e)))] += 1
+    return all(v == 2 for v in c.values())
+RECT = _box(-15, -10, 15, 10)
+
+def test_twist_closed_height_and_turn():
+    V, I = S.twist(RECT, 0, 180, 200, 50)
+    assert closed(I) and abs(V[:, 2].min()) < 1e-9 and abs(V[:, 2].max() - 180) < 1e-9
+    top = V[np.isclose(V[:, 2], 180)][:, :2]; want = np.asarray(affinity.rotate(RECT, 200, origin=RECT.centroid).exterior.coords)[:-1]
+    assert all(np.min(np.hypot(*(top - w).T)) < 0.01 for w in want)
+
+def test_stack_tiers():
+    tiers = [(_box(-20, -20, 20, 20), 0, 40), (_box(-12, -12, 12, 12), 40, 150), (_box(-6, -6, 6, 6), 150, 170)]
+    V, I = S.stack(tiers)
+    assert abs(V[:, 2].min()) < 1e-9 and abs(V[:, 2].max() - 170) < 1e-9 and closed(I)
+    for poly, z0, z1 in tiers:                       # what stands above a tier's base and up to its top is within it
+        assert inside(V[(V[:, 2] > z0 + 1e-6) & (V[:, 2] <= z1 + 1e-6)], poly)
+
+def test_taper_closed():
+    V, I = S.taper(_box(-20, -20, 20, 20), _box(-8, -8, 8, 8), 10, 210)
+    assert closed(I) and abs(V[:, 2].min() - 10) < 1e-9 and abs(V[:, 2].max() - 210) < 1e-9
+    assert inside(V[np.isclose(V[:, 2], 210)], _box(-8, -8, 8, 8), 0.05)
+
+def test_triangle_budget():
+    twelve = Point(0, 0).buffer(20, quad_segs=3)
+    V, I = S.twist(twelve, 0, 200, 90, 60); assert len(I) // 3 < 5000
+
+def test_detail_cuts_triangles():
+    twelve = Point(0, 0).buffer(20, quad_segs=3)
+    full, mid = S.twist(twelve, 0, 200, 90, 60), S.twist(twelve, 0, 200, 90, 60, detail=0.3)
+    assert len(mid[1]) <= 0.35 * len(full[1]) and mid[0][:, 2].max() == full[0][:, 2].max() and closed(mid[1])
+    assert len(S.twist(twelve, 0, 200, 90, 60, detail=0.01)[1]) // 3 >= 6 * 2 * 12     # at least 6 floors
+    a, b = S.taper(_box(-20, -20, 20, 20), _box(-8, -8, 8, 8), 0, 100), S.taper(_box(-20, -20, 20, 20), _box(-8, -8, 8, 8), 0, 100, detail=0.3)
+    assert len(b[1]) < len(a[1]) and closed(b[1])
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):

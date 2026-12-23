@@ -169,6 +169,38 @@ def loft(rings, zs):
     I.append(_cap(rings[0], zs[0], False).reshape(-1)); I.append((_cap(rings[-1], zs[-1], True) + (len(rings) - 1) * k).reshape(-1))
     return V, np.concatenate(I)
 
+def _ring(p):
+    """a polygon's outline, counter-clockwise, without the closing point"""
+    return np.asarray(orient(p).exterior.coords)[:-1, :2]
+
+def twist(plan, z0, z1, turn, floors, detail=1.0):
+    """a tower whose floor plate turns by `turn` degrees (counter-clockwise) about its centre from bottom to top, as
+    `floors` slabs; detail below 1 uses fewer slabs (at least 6) for the distant versions"""
+    r = _ring(plan); c = np.asarray(plan.centroid.coords[0]); f = max(6, round(floors * detail))
+    rings = []
+    for k in range(f + 1):
+        a = math.radians(turn * k / f); R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+        rings.append((r - c) @ R.T + c)
+    return loft(rings, np.linspace(z0, z1, f + 1))
+
+def stack(tiers):
+    """a setback tower: tiers [(plan, z0, z1)] from the bottom up, each a closed prism"""
+    V, I, n = [], [], 0
+    for p, z0, z1 in tiers:
+        v, i = loft([_ring(p)] * 2, [z0, z1]); V.append(v); I.append(i + n); n += len(v)
+    return np.vstack(V), np.concatenate(I)
+
+def _resample(p, k):
+    """k points evenly along a polygon's outline, from the vertex at the smallest angle counter-clockwise from east"""
+    r = _ring(p); c = np.asarray(p.centroid.coords[0]); a = np.mod(np.arctan2(r[:, 1] - c[1], r[:, 0] - c[0]), 2 * math.pi)
+    r = np.roll(r, -int(np.argmin(a)), axis=0); seg = np.vstack([r, r[:1]]); d = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(seg, axis=0).T))])
+    s = np.linspace(0, d[-1], k, endpoint=False)
+    return np.column_stack([np.interp(s, d, seg[:, 0]), np.interp(s, d, seg[:, 1])])
+
+def taper(plan0, plan1, z0, z1, detail=1.0, k=48):
+    """one outline at z0 blended into another at z1; detail below 1 uses fewer points round them (at least 8)"""
+    n = max(8, round(k * detail)); return loft([_resample(plan0, n), _resample(plan1, n)], [z0, z1])
+
 def lathe(profile, n=32, cx=0.0, cn=0.0):
     """a closed solid of revolution about (cx, cn): profile [(radius, z)] from the bottom centre round to the top centre"""
     ang = np.linspace(0, 2 * math.pi, n, endpoint=False); V, idx = [], []
