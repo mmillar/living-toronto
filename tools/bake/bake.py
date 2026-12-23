@@ -24,6 +24,7 @@ from geo import *
 from conform import conform
 from grade import grade, runway_lines
 from looks import load_looks, palette
+from catalogue import load_catalogue, look_style, piece_tint, Matcher
 from solids import hbyte, extrude, part_levels, parts_usable, parts_cover, part_solid, part_material, level_profile, joint_height, joins, LEVEL, replaces, residual
 
 GEO, OUT = sys.argv[1], sys.argv[2]
@@ -473,6 +474,12 @@ if os.path.exists(_lm):
     for m in _mod.MODELS: LM_MODELS.append((m, *(float(v) for v in fwd(m['lon'], m['lat']))))
 LM_XYR = [(x, n, m['radius'], m.get('outline')) for m, x, n in LM_MODELS]
 log('landmark models', len(LM_MODELS))
+# The named buildings people look for (bake/skyline.json): each one's drawn building gets its look (catalogue.py)
+LOOK_FINISH = {p['id']: p['finish'] for p in palette(BAKE)}
+SKYLINE = load_catalogue(os.path.join(CITY_DIR, 'bake', 'skyline.json'), LOOKS, {m['name'] for m, _, _ in LM_MODELS}, fwd, draft=os.environ.get('SKYLINE_DRAFT') == '1')
+MATCH = Matcher(SKYLINE, list(bg), within=LIMIT)
+log('named buildings', len(SKYLINE), 'matched', len(MATCH.of))
+def look_of(lid): return (look_style(LOOK_FINISH[lid]), lid)
 def landmark(nm):
     for rx, sty, tint in LANDMARKS:
         if rx.search(nm or ''): return sty, tint
@@ -608,7 +615,8 @@ def building_tile(tx, ty):
             elif BAREA[k] < 240: h = 6.8 + rnd01(x, n) * 2.2
             else: h = 8.0
         h = float(np.clip(h, 2.6, 700)); r = rnd01(x, n)
-        lm = landmark(nm)
+        lm = landmark(nm); entry = MATCH.entry_for(k)
+        if entry and entry['look_id']: lm = look_of(entry['look_id'])
         if PART_TREE is not None:
             mine = OWNED.get(k, []) if not kept else []
             lv = [(PARTS[j][0], *(part_levels(PARTS[j][1]) or (0.0, None))) for j in mine]
@@ -617,6 +625,7 @@ def building_tile(tx, ty):
                 sty_b, tint_b = lm if lm else (style(hood, h, BAREA[k], bcls, sub or '', r), 0)
                 for j, (pg, b0, t0) in zip(mine, lv):
                     tg = PARTS[j][1]; sty_n, tint = part_material(tg) or (sty_b, tint_b); rs_ = tg.get('roof:shape', 'flat')
+                    if entry and entry['look_id']: sty_n, tint = look_of(MATCH.part(entry, pg) or entry['look_id'])   # a named building's look covers its parts
                     for pp in polys(pg):
                         v, t = part_solid(pp, z0 + b0, z0 + t0, rs_, parse_num(tg.get('roof:height')), floor=b0 > 1)
                         B.add(v, z0, STY[sty_n], r, t, z0 + t0, ox, on, tint)

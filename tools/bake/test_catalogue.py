@@ -1,0 +1,59 @@
+"""Tests for catalogue.py: the city's named buildings and which drawn building each one is.
+Run: .geo/venv-world/bin/python tools/bake/test_catalogue.py"""
+import sys
+sys.path.insert(0, __file__.rsplit('/', 1)[0])
+import catalogue as C
+from shapely.geometry import box
+
+fwd = lambda lon, lat: (lon, lat)          # the tests place points in local metres directly
+LOOKS = {'red': 32, 'gold': 33}
+def entry(**o): return {'name': 'A', 'lat': 10, 'lon': 10, 'verdict': 'look', 'look': 'red', **o}
+def load(es, models=(), **k): return C.load_catalogue(es, LOOKS, set(models), fwd, **k)
+
+def raises(f, word):
+    try: f()
+    except C.CatalogueError as e: assert word in str(e), str(e); return
+    assert False, 'no CatalogueError'
+
+def test_load_checks_every_entry():
+    raises(lambda: load([entry(look='blue')]), 'A')
+    raises(lambda: load([entry(verdict='reshape')]), 'A')
+    raises(lambda: load([entry(verdict=None)]), 'A')
+    raises(lambda: load([entry(verdict='maybe')]), 'A')
+    raises(lambda: load([entry(parts=[[1, 1, 'blue']])]), 'A')
+    raises(lambda: load([entry(), entry()]), 'twice')
+    raises(lambda: load([entry(verdict='tbd')]), 'A')
+    assert load([entry(verdict='tbd')], draft=True)[0]['verdict'] == 'tbd'
+    e = load([entry(verdict='reshape')], models=['A'])[0]
+    assert (e['x'], e['n'], e['look_id']) == (10, 10, 32)
+    assert load([entry(look=None, verdict='ok')])[0]['look_id'] is None
+
+FOOT = [box(0, 0, 20, 20), box(30, 0, 50, 20)]
+
+def test_point_in_footprint_picks_the_building():
+    m = C.Matcher(load([entry(name='A', lon=40, lat=10)]), FOOT)
+    assert m.entry_for(0) is None and m.entry_for(1)['name'] == 'A'
+
+def test_a_point_just_outside_picks_the_nearest_building_only():
+    m = C.Matcher(load([entry(name='A', lon=28, lat=10)]), FOOT)      # 8 m outside the first, 2 m outside the second
+    assert m.entry_for(0) is None and m.entry_for(1)['name'] == 'A'
+
+def test_a_point_by_no_building_fails_with_its_name():
+    raises(lambda: C.Matcher(load([entry(name='Far', lon=10, lat=-30)]), FOOT), 'Far')
+    C.Matcher(load([entry(name='M', lon=10, lat=-30, verdict='reshape')], models=['M']), FOOT)   # stands in on its own
+    C.Matcher(load([entry(name='Out', lon=9000, lat=9000)]), FOOT, within=box(-100, -100, 100, 100))  # outside the bake
+
+def test_part_override():
+    es = load([entry(parts=[[5, 5, 'gold']])]); m = C.Matcher(es, FOOT); e = m.entry_for(0)
+    assert m.part(e, box(0, 0, 10, 10)) == 33 and m.part(e, box(10, 10, 20, 20)) is None
+
+def test_material_for_a_look():
+    assert C.look_style('glass') == 'glass' and C.look_style('matte') == 'modern'
+
+if __name__ == '__main__':
+    fails = 0
+    for k, f in list(globals().items()):
+        if k.startswith('test_'):
+            try: f(); print('ok  ', k)
+            except Exception as e: fails += 1; print('FAIL', k, '-', type(e).__name__, e)
+    sys.exit(1 if fails else 0)
