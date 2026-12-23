@@ -59,7 +59,7 @@ catalogue. **The user reviews the list before any modelling starts.**
 Catalogue: `cities/toronto/bake/skyline.json`, one entry per building:
 
 ```json
-{ "name": "Scotia Plaza", "lat": 43.6489, "lon": -79.3795, "osm": ["way/12345678"],
+{ "name": "Scotia Plaza", "lat": 43.6489, "lon": -79.3795, "batch": 1,
   "verdict": "reshape", "why": "notched chevron top",
   "look": "scotia-red", "refs": ["https://..."] }
 ```
@@ -97,10 +97,11 @@ budget of 5,000 triangles, as a ceiling, not a target.
 - night lighting keeps following the style byte (office, home, shop), so a look sets colour and finish, not use
 
 The bake gives each look a tint id from 32 up and writes the palette to `meta.json` as `"looks"`. A building gets a
-look either from its catalogue entry (matched by OSM id, falling back to name) or, for hand-built pieces, by naming
+look either from its catalogue entry (the building whose footprint holds the entry's point; the bake keeps no OSM
+ids, and re-extracting to get them would refresh the inputs) or, for hand-built pieces, by naming
 the look in place of a tint. A catalogue look covers every part of the building, overriding the OSM material; an
-entry may also give `"parts": {"way/123": "look-name"}` for a podium or crown that differs (builder's call: two looks
-on one building should not force a hand-built model). The bake carries OSM ids through extraction to make this match. The shader reads the palette for any tint of 32 or more; the 18 existing tints keep
+entry may also give `"parts": [[lat, lon, "look-name"]]` for a podium or crown that differs, matched the same way
+(builder's call: two looks on one building should not force a hand-built model). The shader reads the palette for any tint of 32 or more; the 18 existing tints keep
 their current behaviour.
 
 ### 4. Process per building
