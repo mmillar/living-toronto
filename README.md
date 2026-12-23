@@ -98,7 +98,7 @@ No keys are needed. `CITY=toronto npm run dev` gives hot reload on port 5173. A 
 and UP trains from scheduled to live.
 
 **Deploy it** on a small server with Docker and Cloudflare: [docs/DEPLOY.md](docs/DEPLOY.md). The live site runs on a
-2 GB DigitalOcean Droplet in Toronto behind a Cloudflare Tunnel, with `deploy/worker/` and `deploy/forward/` in front.
+2 GB DigitalOcean Droplet in Toronto behind a Cloudflare Tunnel; `deploy/worker/` sends the old workers.dev address there.
 Updates go out with `CITY=toronto sh deploy/push.sh <server> tunnel`.
 
 ## Using it

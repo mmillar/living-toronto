@@ -187,10 +187,10 @@ and Seattle are unchanged unless noted.
 
 - **Deployment** as Living Boston is deployed:
   - a 2 GB DigitalOcean Droplet in Toronto, with the Docker image behind a Cloudflare Tunnel and no open ports;
-  - a Worker on `workers.dev` (`deploy/worker/`) that reaches the server privately through a Workers VPC service.
-- **The address** `living-toronto.verto.ca` is a small Worker in the account that holds `verto.ca` (`deploy/forward/`).
-  It passes each request to the `workers.dev` Worker with a shared key and the visitor's address. The `workers.dev`
-  address sends anyone else on to `living-toronto.verto.ca`.
+  - `living-toronto.verto.ca` is a Cloudflare Tunnel in the account that holds `verto.ca`, with no Worker in front, so
+    there is no daily request limit and Cloudflare caches the map tiles.
+- **The old address** on `workers.dev` is a Worker (`deploy/worker/`) that sends visitors on to `living-toronto.verto.ca`.
+  Workers used to carry every request, and the free plan's 100,000 a day ran out on 23 December 2026.
 - **Updates:** `sh deploy/push.sh <server> tunnel`.
 - **Access keys** are blanked in error text.
 

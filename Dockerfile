@@ -16,7 +16,6 @@ COPY server server
 COPY tests tests
 COPY web web
 COPY deploy/worker/index.ts deploy/worker/
-COPY deploy/forward/index.ts deploy/forward/
 RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim

@@ -9,7 +9,6 @@
 !tests
 !web
 !deploy/worker/index.ts
-!deploy/forward/index.ts
 web/public
 **/*.log
 **/.DS_Store
