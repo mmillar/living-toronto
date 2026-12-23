@@ -43,6 +43,9 @@ def test_a_point_by_no_building_fails_with_its_name():
     C.Matcher(load([entry(name='M', lon=10, lat=-30, verdict='reshape')], models=['M']), FOOT)   # stands in on its own
     C.Matcher(load([entry(name='Out', lon=9000, lat=9000)]), FOOT, within=box(-100, -100, 100, 100))  # outside the bake
 
+def test_two_entries_on_one_building_fail_with_both_names():
+    raises(lambda: C.Matcher(load([entry(name='East', lon=5, lat=10), entry(name='West', lon=15, lat=10)]), FOOT), 'East')
+
 def test_part_override():
     es = load([entry(parts=[[5, 5, 'gold']])]); m = C.Matcher(es, FOOT); e = m.entry_for(0)
     assert m.part(e, box(0, 0, 10, 10)) == 33 and m.part(e, box(10, 10, 20, 20)) is None
