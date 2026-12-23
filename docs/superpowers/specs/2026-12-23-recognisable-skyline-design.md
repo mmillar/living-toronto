@@ -106,10 +106,12 @@ their current behaviour.
 
 ### 4. Process per building
 
-1. Research: shape, height and photos in daylight and at night, recorded in the catalogue's `refs`.
+1. Research: shape, height and photos of the building looked up on the web (daylight from more than one side, and
+   night), recorded in the catalogue's `refs`. The photos are what colours are picked from and validated against.
 2. Screenshot what is drawn today from a fixed camera (GPU-enabled headless Chromium, as before).
 3. Decide the verdict, write the look, and build the model if `reshape`.
-4. Screenshot again from the same camera; put before and after side by side on a contact sheet for review.
+4. Screenshot again from the same camera; put the web photos, our render before and our render after side by side on
+   a contact sheet, and check the colours against the photos before the batch is reviewed.
 
 Research is split across a few parallel research agents (more tokens, faster); modelling and review stay in this
 session.

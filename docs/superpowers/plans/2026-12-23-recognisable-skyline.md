@@ -12,7 +12,9 @@
 
 ## Global Constraints
 
-- Photos are reference only: never stored in the repo or shipped. `refs` hold links only.
+- Colours are validated against photos of each building looked up on the web. Photos are reference only: `refs`
+  hold their links; copies are downloaded to the session scratchpad to view and sample, never into the repo or a
+  release.
 - No third-party 3D models; every model is our own geometry.
 - Vertex attributes stay 4 bytes (style, random, height, tint); tints 0 to 17 keep their current behaviour.
 - Look tint ids are 32 + position in the `looks` list; the list is append-only (an id never changes once shipped).
@@ -234,7 +236,9 @@ Behaviour: bakes all 16 `b` jobs of each block with `mp.get_context('fork').Pool
 **Files:**
 - Modify: `cities/toronto/bake/skyline.json`
 
-No code. Research the candidates (tallest lists for Toronto, Mississauga, Vaughan, North York; well-known landmarks of any height) with 3 to 4 parallel research agents, each given a slice (e.g., downtown core, rest of old Toronto, Mississauga and west, north and east). Each returns per building: name, lat/lon of a point inside the main tower's footprint, a one-line reason it is recognisable, and 2 to 4 reference links (photos day and night, and a source for height and shape).
+No code. Research the candidates (tallest lists for Toronto, Mississauga, Vaughan, North York; well-known landmarks of any height) with 3 to 4 parallel research agents, each given a slice (e.g., downtown core, rest of old Toronto, Mississauga and west, north and east). Each returns per building: name, lat/lon of a point inside the main tower's footprint, a one-line reason it is recognisable, and reference links: 3 to 5 direct image links to photos that show the building clearly (at least two in daylight
+from different sides, one at night where available, recent enough to show its current cladding) and a source for
+height and shape.
 
 - [ ] **Step 1:** Dispatch the agents; merge and rank to 100 by distinctiveness and how often the building is photographed.
 - [ ] **Step 2:** Write the 100 into `skyline.json` with `verdict` left as `"tbd"` (the loader accepts `tbd` only when `SKYLINE_DRAFT=1` is set; add that to Task 3's loader in this step with a test), grouped into four batches by a `"batch": 1..4` field (downtown core first).
@@ -248,7 +252,7 @@ No code. Research the candidates (tallest lists for Toronto, Mississauga, Vaugha
 
 **Interfaces:**
 - Consumes: `tools/dev/browser.mjs` `launch`, the pose format of `tools/dev/look.mjs` (`[x, z, dist, az, tilt]`, `z` is minus north).
-- Produces: `node tools/dev/skyline.mjs <batch> <before|after>` → `shots/skyline/<batch>/<slug>-<before|after>.png` per building (two poses: 900 m away at 20° tilt from the south-west, and 350 m away at 8° tilt from the south-east, both in daylight; plus one night pose) and `node tools/dev/skyline.mjs sheet <batch>` → `shots/skyline/<batch>/sheet.html` (before and after side by side with the building name, in Poppins); `node tools/dev/skyline.mjs perf` → at three poses (the skyline from the lake `[260, -400, 4300, 58, 24]`, downtown at street height looking north up Bay Street, and Mississauga City Centre from 2 km), on the `high` and `low` quality tiers with the frame-rate limit off (`perf` launch flags of `look.mjs`): median frame time over 10 s, triangles drawn and draw calls, printed and appended to `shots/skyline/perf.txt`; `perf --gate` exits non-zero when any pose and tier is over the frame-time gate or the triangle budget against the first (baseline) entry.
+- Produces: `node tools/dev/skyline.mjs <batch> <before|after>` → `shots/skyline/<batch>/<slug>-<before|after>.png` per building (two poses: 900 m away at 20° tilt from the south-west, and 350 m away at 8° tilt from the south-east, both in daylight; plus one night pose) and `node tools/dev/skyline.mjs sheet <batch>` → `shots/skyline/<batch>/sheet.html`: per building, its web photos (linked from `refs`, not copied), then our render before and after, from a pose close to the photo's viewpoint, with the building name, in Poppins. The sheet is a local review page, never shipped; `node tools/dev/skyline.mjs perf` → at three poses (the skyline from the lake `[260, -400, 4300, 58, 24]`, downtown at street height looking north up Bay Street, and Mississauga City Centre from 2 km), on the `high` and `low` quality tiers with the frame-rate limit off (`perf` launch flags of `look.mjs`): median frame time over 10 s, triangles drawn and draw calls, printed and appended to `shots/skyline/perf.txt`; `perf --gate` exits non-zero when any pose and tier is over the frame-time gate or the triangle budget against the first (baseline) entry.
 
 On macOS the launch uses `--use-angle=metal --enable-gpu --ignore-gpu-blocklist` (software rendering otherwise). No unit test: this is a dev tool; Step 2 is its check.
 
@@ -262,11 +266,17 @@ Each batch repeats these steps for its 25 or so buildings. Batch 1 also sets the
 
 - [ ] **Step 1: Before shots.** `node tools/dev/skyline.mjs <n> before`.
 - [ ] **Step 2: Verdicts.** Compare each before shot with its refs. Set `verdict` and `why` per the spec's rule (a feature visible from about 1 km missing or wrong, or height off by more than 10%).
-- [ ] **Step 3: Looks.** Append each building's look to `bake.json` `looks` and set `look` (and `parts` where a podium or crown differs).
+- [ ] **Step 3: Looks from the photos.** For each building, download its photo links to the scratchpad and view
+  them. Pick the facade, spandrel and roof colours from the daylight photos (sample a crop of a sunlit and a shaded
+  face with a short script and take the colour between them, since a photo's lighting is not the render's) and the
+  finish (matte, glass, metal, gold) from how the facade reflects. Append the look to `bake.json` `looks` and set
+  `look` (and `parts` where a podium or crown differs).
 - [ ] **Step 4: Models.** For each `reshape`, write its function in `skyline.py` from the shape builders and `lathe`/`loft`/`extrude`, with published dimensions; add a test in `cities/toronto/tests/` (or the existing city test location) that its triangle count is at most 5,000 and its top is within 2% of the published height.
 - [ ] **Step 5: Rebake.** `rebake.py ... <the batch's names>` per Task 6, then the codec and copy steps. Expected: no catalogue failures.
 - [ ] **Step 6: After shots and frame time.** `skyline.mjs <n> after`, then `skyline.mjs perf --gate`. Expected: exit 0. If it fails, simplify the batch's heaviest models (lower `detail` at mid, fewer lathe segments, a plainer far version) and repeat Step 5. The batch does not deploy until the gate passes.
 - [ ] **Step 7: Release and deploy.** Pack with macOS tar as before (`find city -type f | LC_ALL=C sort > list; COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata --uid 0 --gid 0 --numeric-owner -cf release/living-toronto-city-$V.tar -T list`), write `cities/toronto/tiles.env`, `CITY=toronto sh deploy/push.sh root@167.99.178.171 tunnel`, check `/api/health`, commit and push to GitHub: "Skyline batch <n>: <count> buildings".
+- [ ] **Step 7b: Colour check.** Open the sheet and compare each after render with its photos. A look that is
+  visibly off in hue or lightness, or wrong at night, is corrected and goes into a palette-only update before Step 8.
 - [ ] **Step 8: Contact sheet to the user.** `skyline.mjs sheet <n>`; send the sheet. Their corrections go into the next batch, or into a palette-only update (edit `looks`, `codec.py web/public/city`, release) when only colours change.
 
 Batch 4 also adds a CHANGELOG entry for the skyline.
