@@ -55,6 +55,14 @@ describe('http', () => {
 
 describe('history', () => {
   it('records frames of moving things and prunes them', () => { const s = new Store(), d = new Db(':memory:'), t = Date.now(); s.setEntities('s', '', [ent('a', { t }), ent('st', { kind: 'station', t })]); expect(d.writeFrame(s, t)).toBe(1); const f = d.frames(t - 2000, t + 2000); expect(f[0].rows[0][0]).toBe('a'); d.prune(0, 1); expect(d.range().frames).toBeLessThanOrEqual(1); d.db.prepare('update frames set t = t - 7200').run(); d.prune(1, 1); expect(d.range().frames).toBe(0); });
+  it('frames carry the aircraft type and on-the-ground flag, skip parked planes, and stream oldest first', () => {
+    const s = new Store(), d = new Db(':memory:'), t = Date.now();
+    s.setEntities('s', '', [ent('aircraft:x', { kind: 'aircraft', t, props: { type: 'B738', onGround: true } }), ent('parked:aircraft:y', { kind: 'aircraft', t, props: { parked: true } })]);
+    d.writeFrame(s, t); d.writeFrame(s, t + 15e3);
+    const seen: { t: number; rows: any[] }[] = []; d.eachFrame(t - 1000, t + 20e3, (ft, rows) => seen.push({ t: ft, rows }));
+    expect(seen.map((f) => f.t)).toEqual([Math.round(t / 1000) * 1000, Math.round((t + 15e3) / 1000) * 1000]);
+    for (const f of seen) { expect(f.rows).toHaveLength(1); expect(f.rows[0][0]).toBe('aircraft:x'); expect(f.rows[0][9]).toBe('B738'); expect(f.rows[0][10]).toBe(1); }
+  });
   it('finds events that were live at a past moment', () => { const s = new Store(), d = new Db(':memory:'); s.putEvent(evt('e')); d.writeEvents(s, new Map()); expect(d.eventsBetween(Date.now() - 1000, Date.now() + 1000).length).toBe(1); expect(d.eventsBetween(0, 1000).length).toBe(0); });
 });
 

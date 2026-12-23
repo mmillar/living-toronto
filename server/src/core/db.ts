@@ -5,8 +5,8 @@ import { dirname } from 'node:path';
 import { MOVING, type Observation, type SourceHealth } from '../../../shared/model.ts';
 import type { Store } from './store.ts';
 
-/** [id, kind, lat, lon, alt, heading, speed, label, color] */
-export type FrameRow = [string, string, number, number, number, number, number, string, string];
+/** id, kind, lat, lon, alt, heading, speed, label, colour, aircraft type ('' when unknown), on the ground (1) or not (0) */
+export type FrameRow = [string, string, number, number, number, number, number, string, string, string, 0 | 1];
 
 export class Db {
   db: Database.Database;
@@ -26,14 +26,18 @@ export class Db {
   }
   writeFrame(store: Store, t = Date.now()) {
     const rows: FrameRow[] = [];
-    for (const e of store.entities.values()) if (MOVING.has(e.kind) && t - e.t < 15 * 60e3)
-      rows.push([e.id, e.kind, +e.lat.toFixed(5), +e.lon.toFixed(5), Math.round(e.alt ?? 0), Math.round(e.heading ?? -1), +(e.speed ?? 0).toFixed(1), e.label, String(e.props.color ?? '')]);
+    for (const e of store.entities.values()) if (MOVING.has(e.kind) && t - e.t < 15 * 60e3 && !e.props.parked)
+      rows.push([e.id, e.kind, +e.lat.toFixed(5), +e.lon.toFixed(5), Math.round(e.alt ?? 0), Math.round(e.heading ?? -1), +(e.speed ?? 0).toFixed(1), e.label, String(e.props.color ?? ''), String(e.props.type ?? ''), e.props.onGround === true ? 1 : 0]);
     if (rows.length) this.db.prepare('insert or replace into frames values(?,?,?)').run(Math.round(t / 1000), rows.length, gzipSync(JSON.stringify(rows), { level: 6 }));
     return rows.length;
   }
   frames(from: number, to: number, maxN = 400): { t: number; rows: FrameRow[] }[] {
     const r = this.db.prepare('select t, body from frames where t between ? and ? order by t limit ?').all(Math.floor(from / 1000), Math.ceil(to / 1000), maxN) as any[];
     return r.map((x) => ({ t: x.t * 1000, rows: JSON.parse(gunzipSync(x.body).toString()) }));
+  }
+  /** Every frame between two times (ms), oldest first, decoded one at a time. */
+  eachFrame(from: number, to: number, fn: (t: number, rows: FrameRow[]) => void) {
+    for (const x of this.db.prepare('select t, body from frames where t between ? and ? order by t').iterate(Math.floor(from / 1000), Math.ceil(to / 1000)) as Iterable<any>) fn(x.t * 1000, JSON.parse(gunzipSync(x.body).toString()));
   }
   /** Raw gzipped frames of one five-minute block, oldest first. */
   block(b: number, n = 24) { return this.db.prepare('select t, body from frames where t >= ? and t < ? order by t limit ?').all(b * 300, b * 300 + 300, n) as { t: number; body: Buffer }[]; }
