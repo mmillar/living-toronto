@@ -1,4 +1,5 @@
 import type { CityEvent, Entity, EnvReading, Basis } from '../../../shared/model.ts';
+import type { FrameRow } from './db.ts';
 import { CITY } from '../../../shared/city.ts';
 
 export interface FetchOpts {
@@ -33,6 +34,8 @@ export interface AdapterContext {
   /** Small persistent per-adapter KV (SQLite), e.g. geocode or route caches. */
   cacheGet<T = any>(key: string): T | undefined;
   cacheSet(key: string, value: unknown, ttlMs?: number): void;
+  /** The saved frames of moving things between two times (ms), oldest first; absent when history is off. */
+  frames?(fromMs: number, toMs: number, fn: (t: number, rows: FrameRow[]) => void): void;
 
   /** Server-side secret from the environment. Only names listed in `requires`/`optional`. */
   secret(name: string): string | undefined;

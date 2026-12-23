@@ -20,6 +20,8 @@ export class Parked {
     return ground && (speed ?? 0) < this.stillMps && distM(lat, lon, this.airport.lat, this.airport.lon) < this.radiusM;
   }
   private park(e: Entity) {
+    // one plane to a stand: the later of two parked in the same place is the one there now
+    for (const [id, p] of this.parked) if (id !== e.id && distM(e.lat, e.lon, p.lat, p.lon) < this.clearM) { if (p.t > e.t) return; this.parked.delete(id); }
     this.parked.set(e.id, {
       id: 'parked:' + e.id, kind: e.kind, source: e.source, basis: 'estimated', label: e.label,
       lat: e.lat, lon: e.lon, alt: e.alt, heading: e.heading, speed: 0, t: e.t,
@@ -38,7 +40,7 @@ export class Parked {
   /** Planes parked in saved frames (oldest first) and not seen since: each one's last row decides. */
   seed(rows: ParkedRow[], now: number) {
     const lastRow = new Map<string, ParkedRow>(); for (const r of rows) lastRow.set(r.id, r);
-    for (const r of lastRow.values()) {
+    for (const r of [...lastRow.values()].sort((a, b) => a.t - b.t)) {
       if (now - r.t > this.maxAgeMs || !this.still(r.lat, r.lon, r.ground, r.speed)) continue;
       this.park({ id: r.id, kind: 'aircraft', source: 'aircraft', basis: 'observed', label: r.label, lat: r.lat, lon: r.lon, alt: r.alt, heading: r.heading < 0 ? undefined : r.heading, speed: r.speed, t: r.t, props: { type: r.type, onGround: true } });
     }

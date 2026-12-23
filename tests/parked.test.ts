@@ -54,6 +54,16 @@ describe('parked aircraft, from their last ADS-B report', () => {
     expect(out).toHaveLength(1); expect(out[0].props.since).toBe(9e3);
   });
 
+  it('a plane parking where another was parked takes its place, live or from saved rows', () => {
+    const p = new Parked(AIRPORT);
+    p.update([ac('aircraft:old', { t: 0 })], 0); p.update([], 5e3);                                    // parked, departure missed
+    p.update([ac('aircraft:new', { lat: north(510), t: 9e3 })], 10e3);
+    expect(p.update([], 15e3).map((e) => e.id)).toEqual(['parked:aircraft:new']);
+    const q = new Parked(AIRPORT), row = (id: string, t: number): ParkedRow => ({ t, id, lat: north(500), lon: AIRPORT.lon, alt: 173, heading: 90, speed: 0, label: id, ground: true });
+    q.seed([row('aircraft:old', H), row('aircraft:new', 2 * H)], 3 * H);
+    expect(q.update([], 3 * H).map((e) => e.id)).toEqual(['parked:aircraft:new']);
+  });
+
   it('seeds from saved rows: the planes whose last row was parked at the airport, seen in the last 36 hours', () => {
     const now = 100 * H, row = (id: string, t: number, o: Partial<ParkedRow> = {}): ParkedRow => ({ t, id, lat: north(500), lon: AIRPORT.lon, alt: 173, heading: 90, speed: 0, label: id, type: 'A321', ground: true, ...o });
     const p = new Parked(AIRPORT);

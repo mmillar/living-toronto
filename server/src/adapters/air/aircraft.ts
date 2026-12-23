@@ -3,6 +3,7 @@ import { inBounds, type Entity } from '../../../../shared/model.ts';
 import { AIRLINE, CARRIERS, isHeli, privateId, withhold, type Ac } from './_privacy.ts';
 import { airlineName, route, warm } from './_routes.ts';
 import { AIRPORT, classify, RunwayLog } from './_runways.ts';
+import { Parked, type ParkedRow } from './_parked.ts';
 import { CITY } from '../../../../shared/city.ts';
 
 /** Where to ask around: the city's own choice, or 40 nautical miles about its centre. */
@@ -15,6 +16,8 @@ const GEOID = AIRPORT?.geoidM ?? 0;
 
 const st = { fiAfter: 0, fiFails: 0, lolAfter: 0, lolAt: 0, fiError: undefined as unknown };
 const log = new RunwayLog();
+/** planes parked at the airport with their transponders off, from their last report (_parked.ts); seeded once from saved frames */
+const parked = AIRPORT ? new Parked(AIRPORT) : undefined; let seeded = false;
 /** hex → last time adsb.fi (which carries owners and privacy flags) showed it may be published */
 const cleared = new Map<string, number>();
 const typeTitle = (s: string) => s.replace(/(?<![\w-])([A-Z])([A-Z]{2,})(?![\w-])/g, (_, a, b) => a + b.toLowerCase()).replace(/\b(Airbus A)-(\d)/, '$1$2');
@@ -93,6 +96,15 @@ export default defineAdapter({
       });
     }
     ctx.setEntities(out);
+    if (parked) {
+      if (!seeded) {
+        // frames saved before they carried the on-the-ground flag: a plane on the ground at the airport was given its ground height
+        seeded = true; const rows: ParkedRow[] = [];
+        ctx.frames?.(t0 - 48 * 3600e3, t0, (ft, fr) => { for (const r of fr) if (r[1] === 'aircraft') rows.push({ t: ft, id: r[0], lat: r[2], lon: r[3], alt: r[4], heading: r[5], speed: r[6], label: r[7], type: r[9] || undefined, ground: r[10] === undefined ? r[4] === Math.round(AIRPORT!.groundM ?? 0) : r[10] === 1 }); });
+        parked.seed(rows, t0);
+      }
+      ctx.setEntities(parked.update(out, Date.now()), 'parked');
+    }
     const low = out.filter((e) => inBounds(e.lat, e.lon, 0.2) && (e.alt ?? 0) < 3000).sort((x, y) => distM(x.lat, x.lon, HUB.lat, HUB.lon) - distM(y.lat, y.lon, HUB.lat, HUB.lon));
     warm(ctx, [...low.map((e) => e.props.callsign as string | undefined).filter((c): c is string => !!c), ...calls]);
     const s = log.summary();

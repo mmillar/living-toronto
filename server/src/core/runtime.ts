@@ -37,6 +37,7 @@ export class Runner {
       env: (key, value, t = Date.now(), basis = 'observed') => { note(t); let r = { key, value, t, source: id, basis }; if (this.slow) this.keep.env[key] = r = own(r); store.setEnv(r); },
       getEnv: (k) => store.envs.get(k),
       cacheGet: (k) => db?.kvGet(id + ':' + k), cacheSet: (k, v, ttl) => db?.kvSet(id + ':' + k, v, ttl),
+      frames: db ? (from, to, fn) => db.eachFrame(from, to, fn) : undefined,
       secret: (n) => (allowed.has(n) ? env[n] || undefined : undefined),
       alive: () => this.ok(),
       log: (m) => console.log(`[${id}] ${m}`),
