@@ -133,9 +133,13 @@ tuned without rebaking tiles if its tint id is unchanged.
 
 ## Performance
 
-Frame time is measured at a fixed downtown camera on the user's Mac before batch 1 and after each batch. A batch
-that adds more than 10% to frame time gets simplified versions of its models for the mid and far tiles before it
-ships.
+Frame rate in the browser comes first (the user's requirement). Every model has a full, a mid and a far version
+(at most 5,000, 1,500 and 200 triangles). Frame time is measured on the user's Mac at three fixed views, on the high
+and low quality tiers, before batch 1 and after each batch. A batch that adds more than 5% to frame time, or takes the
+triangles drawn more than 10% over the baseline, is simplified before it deploys.
+
+The next stage, correcting the general shape of other large buildings at low polygon cost, reuses the shape builders
+and these level-of-detail rules.
 
 ## Testing
 
