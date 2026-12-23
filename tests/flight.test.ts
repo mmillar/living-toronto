@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { parkedHidden } from '../web/src/live/fleet.ts';
+import type { Entity } from '../shared/model.ts';
 import { COAST_MS, Flight, FlightClock, FLIGHT_DELAY_MS, HEADING_TOLERANCE, type FlightFix } from '../web/src/live/flight.ts';
 
 // heading 90 is east (+x); 0 is north (-z), as in the fleet: vx = sin(h)·v, vz = -cos(h)·v
@@ -143,5 +145,15 @@ describe('a flight drawn from its queue of reports', () => {
     const f = new Flight();
     f.push(fix({ t: 0, y: -2, v: 8, hd: 90 })); f.push(fix({ t: 5000, x: 40, y: -2, v: 8, hd: 90 }));
     expect(f.at(2500)!.y).toBe(-2);
+  });
+});
+
+describe('parked planes', () => {
+  const plane = (id: string, props: Record<string, unknown>): Entity => ({ id, kind: 'aircraft', source: 'aircraft', label: id, lat: 43.68, lon: -79.62, t: 0, basis: 'estimated', props });
+  it('hides a parked plane while its live self is still drawn', () => {
+    const parked = plane('parked:aircraft:x', { parked: true, live: 'aircraft:x' });
+    expect(parkedHidden(parked, (id) => id === 'aircraft:x')).toBe(true);
+    expect(parkedHidden(parked, () => false)).toBe(false);
+    expect(parkedHidden(plane('aircraft:x', {}), () => true)).toBe(false);
   });
 });

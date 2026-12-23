@@ -7,7 +7,7 @@ import type { Fleet, Track } from '../live/fleet.ts';
 import type { World } from '../live/world.ts';
 import { iconPath } from '../live/world.ts';
 import { followDist, Legend, legendRows } from './legend.ts';
-import { kindName, LAYERS, layer, layerOfEntity, layerOfEvent, nextToFollow, saveLayers, type Layer } from '../live/layers.ts';
+import { canFollow, kindName, LAYERS, layer, layerOfEntity, layerOfEvent, nextToFollow, saveLayers, type Layer } from '../live/layers.ts';
 import { airSpeed, altitude, areaSqFt, boatSpeed, height, LOCALE, METRIC, speed, temp } from '../../../shared/units.ts';
 import { ago, dayKey, fDay, fTime, fWhen, h, safeUrl, svg } from './dom.ts';
 import type { Clock } from './clock.ts';
@@ -55,7 +55,7 @@ export class App {
   private renderMast() {
     const t = this.clock.now(); this.clockEl.textContent = fTime(t); this.dateEl.textContent = new Date(t).toLocaleDateString(LOCALE, { timeZone: CITY.tz, weekday: 'long', month: 'long', day: 'numeric' }); const w = this.clock.weather(), tide = this.live.get('tide'), p: string[] = []; if (w?.tempC != null) p.push(temp(w.tempC)); if (w?.text) p.push(String(w.text)); else if (w?.wx) p.push(w.wx); if (w?.windMps > 5) p.push(`${COMP(w.windDir ?? 0)} wind ${speed(w.windMps)}`); if (tide?.trend && this.clock.isLive) p.push(`tide ${tide.trend}`); this.wxEl.textContent = p.join(' · ').replace(/^(-?\d+°) · (.)/, (_m, a, b) => `${a} · ${b.toUpperCase()}`);
   }
-  private renderStatus() { const hs = [...this.live.health.values()].filter((x) => x.state !== 'dormant'), bad = hs.filter((x) => x.state === 'error' || x.state === 'stale').length, s = this.status; s.className = 'status ' + (!this.live.connected ? 'off' : bad > hs.length * 0.25 ? 'warn' : 'ok'); const mv = [...this.fleet.tracks.values()].length; s.replaceChildren(h('i'), !this.live.connected ? 'Reconnecting…' : `${mv.toLocaleString()} moving · ${hs.filter((x) => x.state === 'ok').length} sources live${layer('traffic').on ? ' · street cars simulated' : ''}`); }
+  private renderStatus() { const hs = [...this.live.health.values()].filter((x) => x.state !== 'dormant'), bad = hs.filter((x) => x.state === 'error' || x.state === 'stale').length, s = this.status; s.className = 'status ' + (!this.live.connected ? 'off' : bad > hs.length * 0.25 ? 'warn' : 'ok'); const mv = [...this.fleet.tracks.values()].filter((t) => !t.e.props.parked).length; s.replaceChildren(h('i'), !this.live.connected ? 'Reconnecting…' : `${mv.toLocaleString()} moving · ${hs.filter((x) => x.state === 'ok').length} sources live${layer('traffic').on ? ' · street cars simulated' : ''}`); }
   // ------------------------------------------------------------ feed
   private feedItems() {
     const now = this.clock.now(), out: { t: number; id: string; text: string; sub: string; w: number; act: () => void; c: string; icon: string }[] = []; const list = this.clock.isLive ? [...this.live.obs.values()] : this.clock.pastObs;
@@ -111,7 +111,7 @@ export class App {
   private names = new Map<string, string>(); private srcName(id: string) { return this.names.get(id) ?? id; } setNames(l: SourceRecord[]) { for (const r of l) this.names.set(r.id, r.name); }
   private entity(e: Entity): (Node | null)[] {
     const p = e.props as any, air = e.kind === 'aircraft' || e.kind === 'helicopter', mv = MOVING.has(e.kind), rows: (Node | null)[] = []; let title = e.label, kick = layerOfEntity(e)?.name ?? e.kind; const tr = this.fleet.tracks.get(e.id);
-    if (air) { kick = p.typeName ?? p.type ?? (e.kind === 'helicopter' ? 'Helicopter' : 'Aircraft'); rows.push(p.from || p.to ? this.row('Route', [p.from, p.to].filter(Boolean).join(' → ')) : null, this.row('Altitude', p.onGround ? 'On the ground' : e.alt != null ? `${altitude(e.alt)}${p.vr > 1.5 ? ', climbing' : p.vr < -1.5 ? ', descending' : ''}` : null), this.row('Speed', e.speed ? airSpeed(e.speed) : null), this.row('Heading', e.heading != null ? COMP(e.heading) : null), this.row('Callsign', p.callsign !== title ? p.callsign : null)); }
+    if (air) { kick = p.typeName ?? p.type ?? (e.kind === 'helicopter' ? 'Helicopter' : 'Aircraft'); rows.push(p.parked ? this.row('Parked', `Transponder off since ${fWhen(p.since)}`) : null, p.from || p.to ? this.row('Route', [p.from, p.to].filter(Boolean).join(' → ')) : null, this.row('Altitude', p.onGround ? 'On the ground' : e.alt != null ? `${altitude(e.alt)}${p.vr > 1.5 ? ', climbing' : p.vr < -1.5 ? ', descending' : ''}` : null), this.row('Speed', e.speed ? airSpeed(e.speed) : null), this.row('Heading', e.heading != null ? COMP(e.heading) : null), this.row('Callsign', p.callsign !== title ? p.callsign : null)); }
     else if (e.kind === 'vessel') { kick = p.class ? `${p.class[0].toUpperCase()}${p.class.slice(1)} vessel` : 'Vessel'; rows.push(this.row('Status', p.status), this.row('Destination', p.dest), this.row('Speed', e.speed != null ? boatSpeed(e.speed) : null), this.row('Length', p.length ? `${Math.round(p.length)} m` : null)); }
     else if (mv) { kick = kindName(e.kind) ?? e.kind; title = ['Red', 'Orange', 'Blue'].includes(p.route) ? `${p.route} Line` : /^Green/.test(p.route) ? `Green Line ${p.route.slice(-1)}` : p.route === 'Mattapan' ? 'Mattapan trolley' : e.label; rows.push(this.row('Toward', p.to), this.row(STAT[p.status] ?? 'Stop', p.next ?? p.stop), this.row('Note', p.note), this.row('Crowding', OCC[p.occupancy]), this.row('Car', p.vehicle), this.row('Train', p.train), this.row('Speed', e.speed ? speed(e.speed) : null), tr?.u === 1 ? this.row('Position', 'Underground') : null); }
     else if (e.kind === 'bikeshare') { kick = TEXT.bikeshare ?? 'Bike share'; rows.push(this.row('Bikes', `${p.bikes ?? 0}${p.ebikes ? `, ${p.ebikes} electric` : ''}`), this.row('Open docks', p.docks), this.row('Status', p.status)); }
@@ -197,7 +197,7 @@ export class App {
     return h('button', { type: 'button', class: 'cnt', title: tip, 'aria-label': tip, onclick: (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); this.followIn(l); } }, svg(I.track, 14), h('b', {}, c.toLocaleString()));
   }
   /** what in a layer can be followed: things drawn on the map now, in order of their ids (fleet numbers, call signs) */
-  private followable(id: string) { return [...this.live.entities.values()].filter((e) => layerOfEntity(e)?.id === id && (!MOVING.has(e.kind) || this.fleet.tracks.has(e.id))).map((e) => e.id).sort(); }
+  private followable(id: string) { return [...this.live.entities.values()].filter((e) => layerOfEntity(e)?.id === id && canFollow(e) && (!MOVING.has(e.kind) || this.fleet.tracks.has(e.id))).map((e) => e.id).sort(); }
   private lastFollowed = new Map<string, string>();
   private followIn(l: Layer) {
     const id = nextToFollow(this.followable(l.id), this.lastFollowed.get(l.id)); if (!id) return;

@@ -17,6 +17,8 @@ export interface RailRoute { color: string; name: string; type: string; lines: P
 /** Rendered state of one moving thing. Displayed position chases observed fixes; it never invents new ones. */
 export interface Track { /** aircraft: banked into its turn; ms past its last report, carried on along its course */ bank?: number; coast?: number; e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
 const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
+/** A parked plane waits while its live self is still drawn (aircraft are drawn 30 s behind, and finish after they drop out). */
+export const parkedHidden = (e: Entity, drawn: (id: string) => boolean) => !!e.props.parked && drawn(String(e.props.live));
 /** Feeds whose streetcars run on their rails, replayed behind the present (city.json transit[].rails). */
 const RAILS = new Map<string, Rails>((CITY.transit ?? []).filter((f) => f.rails).map((f) => ['transit-' + f.id, f.rails!]));
 /** Feeds that say which train runs each route (city.json transit[].consists). */
@@ -80,6 +82,8 @@ export class Fleet {
     if (!t) { t = { e, kind: e.kind, x, y: 0, z, hd: e.heading ?? 0, path: null, s: 0, s0: 0, s1: 0, x0: x, z0: z, y0: y, x1: x, z1: z, y1: y, t0: now, T: 1, sgn: 1, lastFix: e.t, gap: 8000, u: 0, vx: 0, vz: 0, vy: 0, seed: Math.random(), color: new THREE.Color(), model: '', born: now, trail: new Float32Array(0), tn: 0, ti: 0, tt: 0, fade: 0, speed: e.speed ?? 0, fixes: 1 }; this.tracks.set(e.id, t); this.style(t); if (this.onRails(e, dur)) { (this.replays.get(e.id) ?? this.replays.set(e.id, new Replay()).get(e.id)!).push(this.fixOf(e)); return; } this.snap(t, x, z); t.s = t.s0 = t.s1; if (air) { this.fly(e, x, z, y); if (y >= 0) t.y = skyY(y); } return; }
     t.e = e; this.style(t); t.speed = e.speed ?? t.speed;
     if (this.onRails(e, dur)) { this.dying.delete(e.id); (this.replays.get(e.id) ?? this.replays.set(e.id, new Replay()).get(e.id)!).push(this.fixOf(e)); t.lastFix = e.t; return; }
+    // a parked plane stands on the ground where it was last reported, off the flight clock
+    if (e.props.parked) { t.x = t.x1 = x; t.z = t.z1 = z; t.y1 = -2; t.vx = t.vz = t.vy = 0; t.hd = e.heading ?? t.hd; t.lastFix = e.t; t.speed = 0; return; }
     if (e.t === t.lastFix && x === t.x1 && z === t.z1) return; const g = Math.max(800, e.t - t.lastFix); t.gap = t.gap * 0.6 + Math.min(g, 30000) * 0.4; t.lastFix = e.t; t.fixes++;
     if (DR.has(e.kind)) { if (air) { this.dying.delete(e.id); this.fly(e, x, z, y); } const v = e.speed ?? 0, h = ((e.heading ?? t.hd) * Math.PI) / 180; t.vx = Math.sin(h) * v; t.vz = -Math.cos(h) * v; t.vy = Number(e.props.vr ?? 0) || 0; t.x1 = x; t.z1 = z; t.y1 = y; t.t0 = now; t.T = dur ?? Math.min(2500, t.gap); t.x0 = t.x; t.z0 = t.z; t.y0 = t.y; return; }
     const ox = t.x, oz = t.z; t.x0 = ox; t.z0 = oz; t.x1 = x; t.z1 = z; t.t0 = now; t.T = dur ?? Math.min(22000, Math.max(3000, t.gap * 1.08)); const op = t.path; this.snap(t, x, z); if (t.path && t.path === op) { t.s0 = t.s; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 12) t.sgn = Math.sign(ds); } else if (t.path) { const [s, d] = t.path.project(ox, oz); t.s0 = d < 260 ? s : t.s1; t.s = t.s0; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 6) t.sgn = Math.sign(ds); }
@@ -108,6 +112,7 @@ export class Fleet {
     for (const m of this.lines.children as THREE.Mesh[]) (m.material as THREE.ShaderMaterial).uniforms.uMpp.value = mpp;
     const flightAt = this.flightClock.tick(srv - FLIGHT_DELAY_MS, this.lastFrame ? now - this.lastFrame : 0); this.lastFrame = now;
     for (const t of this.tracks.values()) {
+      if (parkedHidden(t.e, (id) => this.tracks.has(id) || this.dying.has(id))) continue;
       const rp = this.replays.get(t.e.id);
       if (rp && this.playback === 1) {
         const at = srv - this.delayOf(t.e);

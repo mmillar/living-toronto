@@ -12,12 +12,20 @@ export interface ParkedRow { t: number; id: string; lat: number; lon: number; al
 export class Parked {
   private last = new Map<string, Entity>();
   private parked = new Map<string, Entity>();
-  private radiusM: number; private stillMps: number; private clearM: number; private maxAgeMs: number;
-  constructor(private airport: { lat: number; lon: number }, o: { radiusM?: number; stillMps?: number; clearM?: number; maxAgeMs?: number } = {}) {
-    this.radiusM = o.radiusM ?? 4000; this.stillMps = o.stillMps ?? 1.5; this.clearM = o.clearM ?? 25; this.maxAgeMs = o.maxAgeMs ?? 36 * 3600e3;
+  private radiusM: number; private stillMps: number; private clearM: number; private maxAgeMs: number; private runways: [number, number, number, number][]; private runwayM: number;
+  /** runways: [lat, lon, lat, lon] of each runway's two ends; a plane standing within runwayM of one is holding, not parked */
+  constructor(private airport: { lat: number; lon: number }, o: { radiusM?: number; stillMps?: number; clearM?: number; maxAgeMs?: number; runways?: [number, number, number, number][]; runwayM?: number } = {}) {
+    this.radiusM = o.radiusM ?? 4000; this.stillMps = o.stillMps ?? 1.5; this.clearM = o.clearM ?? 25; this.maxAgeMs = o.maxAgeMs ?? 36 * 3600e3; this.runways = o.runways ?? []; this.runwayM = o.runwayM ?? 50;
+  }
+  private onRunway(lat: number, lon: number) {
+    const k = Math.cos((lat * Math.PI) / 180) * 111_320, xy = (a: number, b: number) => [(b - lon) * k, (a - lat) * 111_320];
+    return this.runways.some(([a1, b1, a2, b2]) => {
+      const [x1, y1] = xy(a1, b1), [x2, y2] = xy(a2, b2), dx = x2 - x1, dy = y2 - y1, u = Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(x1 + dx * u, y1 + dy * u) < this.runwayM;
+    });
   }
   private still(lat: number, lon: number, ground: boolean, speed: number | undefined) {
-    return ground && (speed ?? 0) < this.stillMps && distM(lat, lon, this.airport.lat, this.airport.lon) < this.radiusM;
+    return ground && (speed ?? 0) < this.stillMps && distM(lat, lon, this.airport.lat, this.airport.lon) < this.radiusM && !this.onRunway(lat, lon);
   }
   private park(e: Entity) {
     // one plane to a stand: the later of two parked in the same place is the one there now

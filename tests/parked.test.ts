@@ -30,6 +30,13 @@ describe('parked aircraft, from their last ADS-B report', () => {
     }
   });
 
+  it('never parks a plane standing on a runway (holding before take-off), only beside one', () => {
+    // a north-south runway through the point 500 m north of the airport; 60 m east is off it
+    const rw: [number, number, number, number][] = [[north(-1000), AIRPORT.lon, north(2000), AIRPORT.lon]], east = (m: number) => AIRPORT.lon + m / (111_320 * Math.cos((AIRPORT.lat * Math.PI) / 180));
+    const p = new Parked(AIRPORT, { runways: rw }); p.update([ac('aircraft:on', { lon: east(10) }), ac('aircraft:off', { lon: east(60), lat: north(900) })], 0);
+    expect(p.update([], 5e3).map((e) => e.id)).toEqual(['parked:aircraft:off']);
+  });
+
   it('clears a parked plane when the same plane reports again', () => {
     const p = new Parked(AIRPORT); p.update([ac('aircraft:x')], 0); expect(p.update([], 5e3)).toHaveLength(1);
     expect(p.update([ac('aircraft:x', { speed: 3, t: 9e3 })], 10e3)).toEqual([]);

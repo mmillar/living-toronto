@@ -63,6 +63,9 @@ export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify
 
 /** Which thing in a layer to follow next: a random one first, then each in turn (ids sorted), carrying on from where the
  *  last one would sit if it has since gone. */
+/** A layer's count follows moving things, never a plane parked with its transponder off. */
+export const canFollow = (e: Entity) => !e.props.parked;
+
 export function nextToFollow(ids: string[], last: string | undefined, rnd: () => number = Math.random): string | undefined {
   if (!ids.length) return undefined;
   if (last === undefined) return ids[Math.min(ids.length - 1, Math.floor(rnd() * ids.length))];

@@ -17,7 +17,7 @@ const GEOID = AIRPORT?.geoidM ?? 0;
 const st = { fiAfter: 0, fiFails: 0, lolAfter: 0, lolAt: 0, fiError: undefined as unknown };
 const log = new RunwayLog();
 /** planes parked at the airport with their transponders off, from their last report (_parked.ts); seeded once from saved frames */
-const parked = AIRPORT ? new Parked(AIRPORT) : undefined; let seeded = false;
+const parked = AIRPORT ? new Parked(AIRPORT, { runways: (AIRPORT.runways ?? []).map((r) => [r[1], r[2], r[4], r[5]] as [number, number, number, number]) }) : undefined; let seeded = false;
 /** hex → last time adsb.fi (which carries owners and privacy flags) showed it may be published */
 const cleared = new Map<string, number>();
 const typeTitle = (s: string) => s.replace(/(?<![\w-])([A-Z])([A-Z]{2,})(?![\w-])/g, (_, a, b) => a + b.toLowerCase()).replace(/\b(Airbus A)-(\d)/, '$1$2');
