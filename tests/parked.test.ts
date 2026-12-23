@@ -42,6 +42,21 @@ describe('parked aircraft, from their last ADS-B report', () => {
     expect(p.update([ac('aircraft:x', { speed: 3, t: 9e3 })], 10e3)).toEqual([]);
   });
 
+  it('clears a parked plane when the same aircraft reports again under another id (same hex)', () => {
+    const p = new Parked(AIRPORT);
+    p.update([ac('aircraft:c01e11')], 0, { hex: new Map([['aircraft:c01e11', 'c01e11']]) }); p.update([], 5e3);
+    // its callsign no longer looks like an airline's, so it is published under a private id, far from the stand
+    expect(p.update([ac('aircraft:9f3a2b1c00', { lat: north(3000), onGround: false, alt: 600, speed: 80 })], 10e3, { hex: new Map([['aircraft:9f3a2b1c00', 'c01e11']]) })).toEqual([]);
+  });
+
+  it('never parks, or keeps parked, a plane withheld for privacy', () => {
+    const p = new Parked(AIRPORT), hex = new Map([['aircraft:x', 'abc123']]);
+    p.update([ac('aircraft:x')], 0, { hex });
+    expect(p.update([], 5e3, { withheld: new Set(['abc123']) })).toEqual([]);        // withheld this poll: not parked
+    const q = new Parked(AIRPORT); q.update([ac('aircraft:x')], 0, { hex }); expect(q.update([], 5e3)).toHaveLength(1);
+    expect(q.update([], 10e3, { withheld: new Set(['abc123']) })).toEqual([]);        // withheld later: no longer shown
+  });
+
   it('clears a parked plane when another reports within 25 m, not at 40 m', () => {
     const p = new Parked(AIRPORT); p.update([ac('aircraft:x')], 0); p.update([], 5e3);
     expect(p.update([ac('aircraft:other', { lat: north(540), speed: 5 })], 10e3)).toHaveLength(1);
@@ -82,5 +97,15 @@ describe('parked aircraft, from their last ADS-B report', () => {
     const out = p.update([], now);
     expect(out.map((e) => e.id)).toEqual(['parked:aircraft:a']);
     expect(out[0].props).toMatchObject({ since: now - 2 * H, type: 'A321', parked: true });
+  });
+
+  it('seeds from saved frames in short windows over the last 36 hours, without blocking', async () => {
+    const now = 100 * H, windows: [number, number][] = [], row = (id: string, t: number): ParkedRow => ({ t, id, lat: north(500), lon: AIRPORT.lon, alt: 173, heading: 90, speed: 0, label: id, ground: true });
+    const saved = [row('aircraft:a', now - 30 * H), row('aircraft:b', now - 2 * H), row('aircraft:old', now - 40 * H)];
+    const p = new Parked(AIRPORT);
+    await p.seedFrom((from, to, each) => { windows.push([from, to]); for (const r of saved) if (r.t >= from && r.t <= to) each(r); }, now);
+    expect(Math.min(...windows.map((w) => w[0]))).toBeGreaterThanOrEqual(now - 36 * H);
+    expect(Math.max(...windows.map((w) => w[1] - w[0]))).toBeLessThanOrEqual(1800e3);
+    expect(p.update([], now).map((e) => e.id).sort()).toEqual(['parked:aircraft:b']);   // a and b share a stand: the later one stands there
   });
 });

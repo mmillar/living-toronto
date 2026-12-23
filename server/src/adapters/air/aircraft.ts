@@ -3,7 +3,7 @@ import { inBounds, type Entity } from '../../../../shared/model.ts';
 import { AIRLINE, CARRIERS, isHeli, privateId, withhold, type Ac } from './_privacy.ts';
 import { airlineName, route, warm } from './_routes.ts';
 import { AIRPORT, classify, RunwayLog } from './_runways.ts';
-import { Parked, type ParkedRow } from './_parked.ts';
+import { Parked } from './_parked.ts';
 import { CITY } from '../../../../shared/city.ts';
 
 /** Where to ask around: the city's own choice, or 40 nautical miles about its centre. */
@@ -60,12 +60,12 @@ export default defineAdapter({
     // regional pressure setting, from what crews have dialled in, turns pressure altitude into height near the ground
     const qnhs = list.map((a) => a.nav_qnh).filter((q): q is number => !!q && q > 940 && q < 1060 && Math.abs(q - 1013.25) > 0.3).sort((a, b) => a - b);
     const qnh = qnhs.length >= 5 ? qnhs[qnhs.length >> 1] : 1013.25;
-    const out: Entity[] = [], calls: string[] = []; let withheld = 0;
+    const out: Entity[] = [], calls: string[] = [], hexes = new Map<string, string>(), hidden = new Set<string>(); let withheld = 0;
     for (const a of list) {
       if (a.lat == null || a.lon == null) continue;
       const ground = a.alt_baro === 'ground', age = a.seen_pos ?? 0;
       if (age > (ground ? 120 : 60)) continue;
-      if (via === 'adsb.lol' ? withhold(a) || !(cleared.has(a.hex) || CARRIERS.has(a.flight?.slice(0, 3) ?? '') && AIRLINE.test(a.flight?.trim() ?? '')) : withhold(a)) { withheld++; cleared.delete(a.hex); continue; }
+      if (via === 'adsb.lol' ? withhold(a) || !(cleared.has(a.hex) || CARRIERS.has(a.flight?.slice(0, 3) ?? '') && AIRLINE.test(a.flight?.trim() ?? '')) : withhold(a)) { withheld++; hidden.add(a.hex); cleared.delete(a.hex); continue; }
       if (via === 'adsb.fi') cleared.set(a.hex, t0);
       const t = now - age * 1000, call = a.flight?.trim() || undefined, airline = call && AIRLINE.test(call) ? call : undefined;
       const alt = ground ? (AIRPORT && distM(a.lat, a.lon, AIRPORT.lat, AIRPORT.lon) < 4000 ? AIRPORT.groundM ?? 0 : undefined)
@@ -82,8 +82,9 @@ export default defineAdapter({
       if (airline) calls.push(airline);
       const leg = airline ? route(airline, a.lat, a.lon, rw?.op) : undefined, name = airline && airlineName(airline);
       const typeName = a.desc ? typeTitle(a.desc) : undefined;
+      const id = 'aircraft:' + (airline ? a.hex : privateId(a.hex)); hexes.set(id, a.hex);
       out.push({
-        id: 'aircraft:' + (airline ? a.hex : privateId(a.hex)), kind: heli ? 'helicopter' : 'aircraft', source: 'aircraft', basis: 'observed',
+        id, kind: heli ? 'helicopter' : 'aircraft', source: 'aircraft', basis: 'observed',
         // a registration used as a callsign identifies its owner, so private aircraft are described by type only
         label: airline ? (name ? `${name} ${AIRLINE.exec(airline)![2]}` : airline) : typeName ?? a.t ?? (heli ? 'Helicopter' : 'Private aircraft'),
         lat: a.lat, lon: a.lon, alt: alt == null ? undefined : Math.round(alt), heading: heading ?? undefined, speed: gs == null ? undefined : +gs.toFixed(1), t,
@@ -99,11 +100,11 @@ export default defineAdapter({
     if (parked) {
       if (!seeded) {
         // frames saved before they carried the on-the-ground flag: a plane on the ground at the airport was given its ground height
-        seeded = true; const rows: ParkedRow[] = [];
-        ctx.frames?.(t0 - 48 * 3600e3, t0, (ft, fr) => { for (const r of fr) if (r[1] === 'aircraft') rows.push({ t: ft, id: r[0], lat: r[2], lon: r[3], alt: r[4], heading: r[5], speed: r[6], label: r[7], type: r[9] || undefined, ground: r[10] === undefined ? r[4] === Math.round(AIRPORT!.groundM ?? 0) : r[10] === 1 }); });
-        parked.seed(rows, t0);
+        seeded = true; const ground = Math.round(AIRPORT!.groundM ?? 0), frames = ctx.frames;
+        if (frames) void parked.seedFrom((from, to, each) => frames(from, to, (ft, fr) => { for (const r of fr) if (r[1] === 'aircraft') each({ t: ft, id: r[0], lat: r[2], lon: r[3], alt: r[4], heading: r[5], speed: r[6], label: r[7], type: r[9] || undefined, ground: r[10] === undefined ? r[4] === ground : r[10] === 1 }); }), t0)
+          .catch((e) => console.error('parked aircraft: could not read saved frames', e));
       }
-      ctx.setEntities(parked.update(out, Date.now()), 'parked');
+      ctx.setEntities(parked.update(out, Date.now(), { hex: hexes, withheld: hidden }), 'parked');
     }
     const low = out.filter((e) => inBounds(e.lat, e.lon, 0.2) && (e.alt ?? 0) < 3000).sort((x, y) => distM(x.lat, x.lon, HUB.lat, HUB.lon) - distM(y.lat, y.lon, HUB.lat, HUB.lon));
     warm(ctx, [...low.map((e) => e.props.callsign as string | undefined).filter((c): c is string => !!c), ...calls]);

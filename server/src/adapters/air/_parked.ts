@@ -12,6 +12,8 @@ export interface ParkedRow { t: number; id: string; lat: number; lon: number; al
 export class Parked {
   private last = new Map<string, Entity>();
   private parked = new Map<string, Entity>();
+  /** each live and parked plane's ICAO hex, kept here and never published: the same aircraft can come back under another id */
+  private hexOf = new Map<string, string>();
   private radiusM: number; private stillMps: number; private clearM: number; private maxAgeMs: number; private runways: [number, number, number, number][]; private runwayM: number;
   /** runways: [lat, lon, lat, lon] of each runway's two ends; a plane standing within runwayM of one is holding, not parked */
   constructor(private airport: { lat: number; lon: number }, o: { radiusM?: number; stillMps?: number; clearM?: number; maxAgeMs?: number; runways?: [number, number, number, number][]; runwayM?: number } = {}) {
@@ -36,12 +38,15 @@ export class Parked {
       props: { ...e.props, onGround: true, parked: true, live: e.id, since: e.t },
     });
   }
-  /** The parked set after a poll that reported these live aircraft. */
-  update(live: Entity[], now: number): Entity[] {
-    const ids = new Set(live.map((e) => e.id));
-    for (const [id, e] of this.last) if (!ids.has(id) && this.still(e.lat, e.lon, e.props.onGround === true, e.speed)) this.park(e);
-    for (const [id, p] of this.parked)
-      if (ids.has(id) || now - p.t > this.maxAgeMs || live.some((e) => distM(e.lat, e.lon, p.lat, p.lon) < this.clearM)) this.parked.delete(id);
+  /** The parked set after a poll that reported these live aircraft. hex: each live id's ICAO hex; withheld: the hexes of
+   *  planes withheld for privacy this poll, which count as present, so they are neither parked nor kept parked. */
+  update(live: Entity[], now: number, o: { hex?: Map<string, string>; withheld?: Set<string> } = {}): Entity[] {
+    const ids = new Set(live.map((e) => e.id)), present = new Set([...(o.withheld ?? []), ...live.map((e) => o.hex?.get(e.id)).filter((h): h is string => !!h)]);
+    for (const [id, h] of o.hex ?? []) this.hexOf.set(id, h);
+    for (const [id, e] of this.last) { const h = this.hexOf.get(id); if (!ids.has(id) && !(h && present.has(h)) && this.still(e.lat, e.lon, e.props.onGround === true, e.speed)) this.park(e); }
+    for (const [id, p] of this.parked) { const h = this.hexOf.get(id);
+      if (ids.has(id) || (h && present.has(h)) || now - p.t > this.maxAgeMs || live.some((e) => distM(e.lat, e.lon, p.lat, p.lon) < this.clearM)) this.parked.delete(id); }
+    for (const id of this.hexOf.keys()) if (!ids.has(id) && !this.parked.has(id)) this.hexOf.delete(id);
     this.last = new Map(live.filter((e) => e.kind === 'aircraft').map((e) => [e.id, e]));
     return [...this.parked.values()];
   }
@@ -52,5 +57,15 @@ export class Parked {
       if (now - r.t > this.maxAgeMs || !this.still(r.lat, r.lon, r.ground, r.speed)) continue;
       this.park({ id: r.id, kind: 'aircraft', source: 'aircraft', basis: 'observed', label: r.label, lat: r.lat, lon: r.lon, alt: r.alt, heading: r.heading < 0 ? undefined : r.heading, speed: r.speed, t: r.t, props: { type: r.type, onGround: true } });
     }
+  }
+  /** Seeds from saved frames, read in short windows over the last maxAgeMs with a pause between them, so a server
+   *  starting up keeps serving; only each plane's latest row is kept. read(from, to, each) passes on that window's rows. */
+  async seedFrom(read: (from: number, to: number, each: (r: ParkedRow) => void) => void, now: number, stepMs = 1800e3) {
+    const last = new Map<string, ParkedRow>();
+    for (let a = now - this.maxAgeMs; a < now; a += stepMs) {
+      read(a, Math.min(now, a + stepMs), (r) => { const p = last.get(r.id); if (!p || r.t >= p.t) last.set(r.id, r); });
+      await new Promise((r) => setImmediate(r));
+    }
+    this.seed([...last.values()].sort((a, b) => a.t - b.t), now);
   }
 }
