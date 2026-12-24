@@ -1651,5 +1651,436 @@
   ],
   "refs": [],
   "batch": 4
+ },
+ {
+  "name": "Ritz-Carlton Toronto",
+  "lat": 43.64541,
+  "lon": -79.38711,
+  "verdict": "tbd",
+  "why": "luxury hotel tower",
+  "height_m": 209.5,
+  "shape": "slab with stepped setbacks",
+  "colour": "blue-green glass",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/3/32/Ritz-Carlton_Toronto_August_2017_01.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/0/00/Ritz_Carlton_Toronto_far.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Queen's Quay Terminal",
+  "lat": 43.63855,
+  "lon": -79.38051,
+  "verdict": "tbd",
+  "why": "1927 warehouse on the waterfront",
+  "height_m": 43,
+  "shape": "long block with central tower",
+  "colour": "cream concrete, teal glass upper floors",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/3/3a/Queens_Quay_Terminal_2009.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/3/31/Queen%27s_Quay_Terminal.JPG"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Festival Tower (TIFF Bell Lightbox)",
+  "lat": 43.64681,
+  "lon": -79.39027,
+  "verdict": "tbd",
+  "why": "home of TIFF",
+  "height_m": 156.7,
+  "shape": "slab on stepped podium",
+  "colour": "grey and silver glass",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/7/7e/Festival_Tower_2022.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/7/72/TIFF_Lightbox_2026.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "The Omni King Edward Hotel",
+  "lat": 43.6492,
+  "lon": -79.37601,
+  "verdict": "tbd",
+  "why": "oldest grand hotel",
+  "height_m": 58,
+  "shape": "U-shaped block",
+  "colour": "red-brown brick over cream stone base",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/1/1a/King_Edward_Hotel_2025.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Hudson's Bay Queen Street",
+  "lat": 43.65179,
+  "lon": -79.38037,
+  "verdict": "tbd",
+  "why": "historic Simpson's store at Queen and Yonge",
+  "height_m": 40,
+  "shape": "full-block box",
+  "colour": "red-brown sandstone and brick, cream terra cotta",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/f/f5/Hudson%27s_Bay%2C_Yonge_and_Queen_%2852246880920%29.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/7/7e/Hudson%27s_Bay_Queen_Street_2021.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Four Seasons Toronto",
+  "lat": 43.6719,
+  "lon": -79.38992,
+  "verdict": "tbd",
+  "why": "Yorkville hotel tower",
+  "height_m": 204,
+  "shape": "plain slab",
+  "colour": "light blue-grey reflective glass, white mullions",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/5/5c/Four_Seasons_Toronto_2025-05-07.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/1/15/New_Four_Seasons_Yorkville.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "299 Queen Street West",
+  "lat": 43.64942,
+  "lon": -79.3906,
+  "verdict": "tbd",
+  "why": "former MuchMusic and CityTV building",
+  "height_m": 22,
+  "shape": "plain corner block",
+  "colour": "cream terracotta",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/8/8a/299_Queen_Street_West%2C_May_22_2026.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/c/c2/299_Queen_Street_West_2022.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Enercare Centre",
+  "lat": 43.6353,
+  "lon": -79.41332,
+  "verdict": "tbd",
+  "why": "Exhibition Place convention halls",
+  "height_m": 25,
+  "shape": "long low halls with curved roofs and glass cylinders",
+  "colour": "beige/white panels, green-blue glass cylinders",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/5/51/Enercare_Centre_Toronto%2C_May_30_2026.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/f/f6/EnercareCentre.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Gladstone Hotel",
+  "lat": 43.64281,
+  "lon": -79.42695,
+  "verdict": "tbd",
+  "why": "oldest operating hotel, West Queen West",
+  "height_m": 20,
+  "shape": "corner block with pyramidal-roofed tower",
+  "colour": "red-brown brick",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/f/fb/Gladstone_House.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/e/e9/Gladstone_Hotel%2C_Queen_Street_West.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Daniels Building",
+  "lat": 43.65966,
+  "lon": -79.40072,
+  "verdict": "tbd",
+  "why": "Gothic college in Spadina Crescent",
+  "height_m": 30,
+  "shape": "central tower and spire, modern north addition",
+  "colour": "dark grey stone and yellow-brown brick",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/6/68/Daniels_Building_at_One_Spadina_Crescent_Toronto_May_27_2023.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/a/a7/1_Spadina_Crescent.JPG"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Royal Conservatory of Music",
+  "lat": 43.66781,
+  "lon": -79.39622,
+  "verdict": "tbd",
+  "why": "McMaster Hall and TELUS Centre",
+  "height_m": 25,
+  "shape": "Romanesque hall plus modern glass block",
+  "colour": "red brick and sandstone; dark metal and glass",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/0/02/Telus_Centre_For_Performance_And_Learning%2C_May_22_2026.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/1/1e/TheRoyalConservatory2.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Masonic Temple",
+  "lat": 43.67307,
+  "lon": -79.38828,
+  "verdict": "tbd",
+  "why": "concert and TV venue at Yonge and Davenport",
+  "height_m": 20,
+  "shape": "plain box",
+  "colour": "dark grey brick, light stone base",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/e/ec/Masonic_Temple_in_Toronto%2C_February_13_2026.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Don Jail",
+  "lat": 43.66601,
+  "lon": -79.35418,
+  "verdict": "tbd",
+  "why": "1864 Italianate jail",
+  "height_m": 20,
+  "shape": "symmetric block with rusticated pavilion",
+  "colour": "buff/grey stone",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/4/42/Don_Jail_2026.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/d/d1/Don_Jail_Exterior_2025.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "MaRS Discovery District",
+  "lat": 43.6597,
+  "lon": -79.3889,
+  "verdict": "tbd",
+  "why": "innovation hub at College and University",
+  "height_m": 80,
+  "shape": "heritage block with cupola, glass towers behind",
+  "colour": "red-brown brick, blue-green glass towers",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/4/45/MaRS_Discovery_District_2025.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/c/ce/MaRS_Toronto_2023_jeh.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Bergeron Centre for Engineering Excellence",
+  "lat": 43.77216,
+  "lon": -79.50653,
+  "verdict": "tbd",
+  "why": "York U building with pixelated triangle skin",
+  "height_m": 20,
+  "shape": "rounded pebble mass, wavy cantilevered bottom edge",
+  "colour": "silver-white panels with dark and light blue glass triangles",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/8/8e/BergeronCentreForEngineeringExcellence3.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/1/14/BergeronCentreForEngineeringExcellence.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Pioneer Village station",
+  "lat": 43.77683,
+  "lon": -79.50917,
+  "verdict": "tbd",
+  "why": "Will Alsop TTC station with giant letters",
+  "height_m": 13,
+  "shape": "squat drum of leaning panels, cantilevered canopy",
+  "colour": "rust Cor-ten with red columns",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/2/2b/Q4132835_Pioneer_Village_station_A01.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/7/74/Pioneer_Village_TTC_Station_South_Entrance%2C_May_9_2026_%2802%29.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Festival Tower C",
+  "lat": 43.79207,
+  "lon": -79.53173,
+  "verdict": "tbd",
+  "why": "Festival Condos rippling facade",
+  "height_m": 177.6,
+  "shape": "undulating balcony slabs, stepped top",
+  "colour": "white bands, dark blue-grey glass",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/9/90/Festival_Condos_Tower_C_in_VMC%2C_May_9_2026.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/4/40/Festival_Tower_C.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Pacific Mall",
+  "lat": 43.8262,
+  "lon": -79.3063,
+  "verdict": "tbd",
+  "why": "North America's largest Asian mall",
+  "height_m": 15,
+  "shape": "low box, glazed gable entrance",
+  "colour": "red-brown brick, grey roof",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/0/09/Pacific_Mall_2023.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/d/dc/Pacific_Mall.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Scarborough Town Centre",
+  "lat": 43.776,
+  "lon": -79.2577,
+  "verdict": "tbd",
+  "why": "Scarborough's main mall",
+  "height_m": 40,
+  "shape": "huge low box, white lattice spire at entrance",
+  "colour": "beige stucco, blue glass rotunda",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/7/7b/Scarborough_Town_Centre_Exterior%2C_July_8_2026_%2801%29.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/f/f1/Scarborough_Town_Centre_Front.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "KPMG Tower (VMC)",
+  "lat": 43.79475,
+  "lon": -79.52908,
+  "verdict": "tbd",
+  "why": "first VMC office tower",
+  "height_m": 64,
+  "shape": "near plain box",
+  "colour": "pale green-blue glass",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/c/c3/100_New_Park_Place_in_VMC%2C_May_9_2026_%2802%29.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/f/f6/VMC_KPMG_building_2018.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Transit City 5",
+  "lat": 43.79771,
+  "lon": -79.52583,
+  "verdict": "tbd",
+  "why": "newest Transit City tower",
+  "height_m": 174.3,
+  "shape": "slab with white frame grid",
+  "colour": "white frame over blue-grey glass",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/8/82/TC5_Condo_Tower_in_VMC%2C_May_9_2026.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/5/55/Vaughan_Transit_City_Condo.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Yonge Sheppard Centre",
+  "lat": 43.76202,
+  "lon": -79.41039,
+  "verdict": "tbd",
+  "why": "black banded office tower at Yonge and Sheppard",
+  "height_m": 80,
+  "shape": "plain box",
+  "colour": "matte black bands, dark grey glass",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/6/6e/Yonge_Sheppard_Centre_in_North_York_City_Centre%2C_November_28_2026_%2801%29.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/8/8a/Yonge_Sheppard_Centre.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Vari Hall",
+  "lat": 43.77267,
+  "lon": -79.50335,
+  "verdict": "tbd",
+  "why": "York University rotunda",
+  "height_m": 18,
+  "shape": "round drum with green conical roof",
+  "colour": "buff banded brick, green copper roof",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/2/25/VariHall.JPG",
+   "https://upload.wikimedia.org/wikipedia/commons/2/23/Vari_Hall.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Sheridan College Hazel McCallion Campus",
+  "lat": 43.59111,
+  "lon": -79.64703,
+  "verdict": "tbd",
+  "why": "modern college campus by Square One",
+  "height_m": 20,
+  "shape": "low glass blocks with vertical fins and a cantilevered box",
+  "colour": "grey and silver glass, wood and orange-toned panels on phase 1",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/9/92/Sheridan_College%2C_Hazel_McCallion_Campus%2C_September_13_2025.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/f/f8/Sheridan_College_-_Mississauga_-_20250615.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Living Arts Centre",
+  "lat": 43.58957,
+  "lon": -79.64605,
+  "verdict": "tbd",
+  "why": "Mississauga's performing arts venue on the civic square",
+  "height_m": 25,
+  "shape": "curved drum hall roof joined to a stepped wing with glazed foyer",
+  "colour": "grey metal roof drum, white and light grey panels, glass",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/c/cf/Living_Arts_Centre_2022.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/0/01/Living_Arts_Centre_and_other_skyscrapers.jpg"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Humber Bay Arch Bridge",
+  "lat": 43.6319,
+  "lon": -79.47125,
+  "verdict": "reshape",
+  "why": "white pedestrian arch bridge at the mouth of the Humber; a bridge, so it needs a hand-built model",
+  "height_m": 21.3,
+  "shape": "two white steel-tube arches leaning together over the deck, 139 m long",
+  "colour": "white steel arches and hangers, grey concrete abutments",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/a/a2/Humber_Bay_Arch_Bridge%2C_Toronto_2026.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/2/2f/Humber_Bay_Arch_Bridge_from_slightly_up_north%2C_Toronto_2026.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/b/bf/Humber_Bay_Arch_Bridge2.JPG"
+  ],
+  "refs": [],
+  "batch": 5
+ },
+ {
+  "name": "Brampton City Hall",
+  "lat": 43.68497,
+  "lon": -79.75962,
+  "verdict": "tbd",
+  "why": "downtown Brampton's civic landmark with its bell tower",
+  "height_m": 30,
+  "shape": "red-brick block with tall clock and bell tower, pyramidal spire, glazed rotunda entrance",
+  "colour": "red-orange brick, white trim and columns, dark grey spire",
+  "photos": [
+   "https://upload.wikimedia.org/wikipedia/commons/e/ec/Brampton_City_Hall_2021.jpg",
+   "https://upload.wikimedia.org/wikipedia/commons/1/1a/Brampton_ON_City-Hall_2024-03-25.jpg"
+  ],
+  "refs": [],
+  "batch": 5
  }
 ]
