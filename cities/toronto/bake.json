@@ -27,5 +27,272 @@
       "stone",
       16
     ]
+  ],
+  "looks": [
+    {
+      "name": "city-hall-concrete",
+      "wall": "#bab4a6",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        1.2,
+        0.35,
+        0.6
+      ],
+      "spandrel": "#a49e90",
+      "roof": "#cfcac0"
+    },
+    {
+      "name": "rbp-gold",
+      "wall": "#a8803a",
+      "finish": "gold",
+      "grid": [
+        3.9,
+        1.5,
+        0.97,
+        0.9
+      ],
+      "spandrel": "#8a6a2e",
+      "roof": "#6b5a3a"
+    },
+    {
+      "name": "union-limestone",
+      "wall": "#c6b79b",
+      "finish": "matte",
+      "grid": [
+        4.5,
+        3.0,
+        0.4,
+        0.6
+      ],
+      "roof": "#6f7a72"
+    },
+    {
+      "name": "old-city-hall-sandstone",
+      "wall": "#8c6a57",
+      "finish": "matte",
+      "grid": [
+        3.8,
+        2.2,
+        0.35,
+        0.55
+      ],
+      "roof": "#56635d"
+    },
+    {
+      "name": "gooderham-brick",
+      "wall": "#a4563c",
+      "finish": "matte",
+      "grid": [
+        3.3,
+        2.4,
+        0.4,
+        0.55
+      ],
+      "roof": "#5e8c74"
+    },
+    {
+      "name": "fcp-white",
+      "wall": "#d9d9d5",
+      "finish": "matte",
+      "grid": [
+        3.9,
+        1.5,
+        0.35,
+        0.95
+      ],
+      "roof": "#9a9a98"
+    },
+    {
+      "name": "scotia-red",
+      "wall": "#7c3024",
+      "finish": "matte",
+      "grid": [
+        3.9,
+        1.6,
+        0.45,
+        0.95
+      ],
+      "spandrel": "#6a2a20",
+      "roof": "#4a2a25"
+    },
+    {
+      "name": "royal-york-limestone",
+      "wall": "#c2b296",
+      "finish": "matte",
+      "grid": [
+        3.2,
+        2.2,
+        0.4,
+        0.55
+      ],
+      "roof": "#5e8a75"
+    },
+    {
+      "name": "td-black",
+      "wall": "#1d1c1b",
+      "finish": "glass",
+      "grid": [
+        3.7,
+        1.5,
+        0.9,
+        0.85
+      ],
+      "roof": "#2a2a2a"
+    },
+    {
+      "name": "skytower-silver",
+      "wall": "#a7b9c8",
+      "finish": "glass",
+      "grid": [
+        3.1,
+        1.6,
+        0.95,
+        0.7
+      ],
+      "spandrel": "#dcdfe0"
+    },
+    {
+      "name": "l-tower-silver",
+      "wall": "#90a9bb",
+      "finish": "glass",
+      "grid": [
+        3.0,
+        1.6,
+        0.95,
+        0.72
+      ],
+      "spandrel": "#e1e3e3"
+    },
+    {
+      "name": "arena-dark-glass",
+      "wall": "#3b4046",
+      "finish": "glass",
+      "grid": [
+        4.5,
+        1.8,
+        0.9,
+        0.85
+      ],
+      "roof": "#6d6e70"
+    },
+    {
+      "name": "market-brick",
+      "wall": "#7f4b38",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        2.4,
+        0.4,
+        0.6
+      ],
+      "roof": "#3f4443"
+    },
+    {
+      "name": "cibc-blue",
+      "wall": "#5d86ac",
+      "finish": "glass",
+      "grid": [
+        4.2,
+        1.5,
+        0.97,
+        0.88
+      ],
+      "spandrel": "#cfd8de"
+    },
+    {
+      "name": "commerce-north-limestone",
+      "wall": "#c9bea7",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        1.8,
+        0.35,
+        0.6
+      ],
+      "roof": "#6c8f80"
+    },
+    {
+      "name": "td-trust-granite",
+      "wall": "#a9aba8",
+      "finish": "matte",
+      "grid": [
+        3.9,
+        1.6,
+        0.6,
+        0.75
+      ],
+      "roof": "#5f6a68"
+    },
+    {
+      "name": "hall-of-fame-stone",
+      "wall": "#b2a58d",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.4,
+        0.35,
+        0.6
+      ],
+      "roof": "#5d605f"
+    },
+    {
+      "name": "st-regis-green-glass",
+      "wall": "#4d7073",
+      "finish": "glass",
+      "grid": [
+        3.6,
+        1.5,
+        0.97,
+        0.9
+      ]
+    },
+    {
+      "name": "canada-life-limestone",
+      "wall": "#bdb4a0",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        2.0,
+        0.35,
+        0.6
+      ],
+      "roof": "#6c6963"
+    },
+    {
+      "name": "ripleys-white",
+      "wall": "#d5d6d3",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.0,
+        0.5,
+        0.5
+      ],
+      "roof": "#b9bcbf"
+    },
+    {
+      "name": "commerce-west-steel",
+      "wall": "#b6babd",
+      "finish": "metal",
+      "grid": [
+        3.9,
+        1.5,
+        0.8,
+        0.8
+      ]
+    },
+    {
+      "name": "st-james-brick",
+      "wall": "#b39c76",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.0,
+        0.3,
+        0.6
+      ],
+      "roof": "#5b5f60"
+    }
   ]
 }

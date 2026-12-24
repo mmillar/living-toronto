@@ -37,7 +37,7 @@
   "name": "Toronto City Hall",
   "lat": 43.65368,
   "lon": -79.38357,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Revell's 1965 icon over Nathan Phillips Square",
   "height_m": 99.7,
   "shape": "two curved crescent towers of 20 and 27 floors around a white saucer on a podium",
@@ -49,13 +49,15 @@
    "https://upload.wikimedia.org/wikipedia/commons/b/b9/Toronto_City_Hall_at_Dusk.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "city-hall-concrete",
+  "verdict_why": "OSM parts draw both curved towers and the saucer"
  },
  {
   "name": "Royal Bank Plaza",
   "lat": 43.64628,
   "lon": -79.37976,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "the gold building",
   "height_m": 180,
   "shape": "two triangular sawtooth towers (180 m and 114 m) joined by a glass atrium",
@@ -67,13 +69,20 @@
    "https://upload.wikimedia.org/wikipedia/commons/7/76/Gold_Royal_Bank_Plaza_and_Blue_Sky.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "rbp-gold",
+  "also": [
+   [
+    43.64678,
+    -79.38036
+   ]
+  ]
  },
  {
   "name": "Union Station",
   "lat": 43.64482,
   "lon": -79.38022,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Canada's busiest transport hub",
   "height_m": 27,
   "shape": "long low block with a colonnade of 22 columns",
@@ -83,13 +92,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/b/b7/Union_Station_Toronto_2026-05-11.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "union-limestone"
  },
  {
   "name": "Old City Hall",
   "lat": 43.6523,
   "lon": -79.38176,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Romanesque clock tower closing the view up Bay St",
   "height_m": 103.6,
   "shape": "block around a courtyard with a 103.6 m square clock tower",
@@ -100,13 +110,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/a/a1/Old_City_Hall%2C_Toronto%2C_Ontario%2C_2025-08-25_07.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "old-city-hall-sandstone"
  },
  {
   "name": "Gooderham Building",
   "lat": 43.64835,
   "lon": -79.37443,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Toronto's Flatiron",
   "height_m": 16.7,
   "shape": "wedge with round turret and green conical roof",
@@ -116,13 +127,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/7/76/Gooderham_Building._Toronto._%2851633221582%29.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "gooderham-brick"
  },
  {
   "name": "First Canadian Place",
   "lat": 43.64877,
   "lon": -79.38169,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "tallest office tower for 50 years, BMO",
   "height_m": 298.3,
   "shape": "square with notched corners, flat roof",
@@ -133,13 +145,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/4/49/First_Canadian_Place_%28January_2023%29.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "fcp-white"
  },
  {
   "name": "Scotia Plaza",
   "lat": 43.64944,
   "lon": -79.37954,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "dark red granite tower with chevron top",
   "height_m": 275,
   "shape": "serrated corners, stepped chevron notch near the top",
@@ -150,13 +163,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/d/dd/View_from_CN_Tower_2023h.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "scotia-red"
  },
  {
   "name": "Fairmont Royal York",
   "lat": 43.64594,
   "lon": -79.38125,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "1929 railway chateau across from Union",
   "height_m": 124,
   "shape": "central slab with stepped wings and green copper hipped roofs",
@@ -167,13 +181,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/4/4b/Fairmont_Royal_York_Toronto_June_30%2C_2026_202606301928_IMG_4969.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "royal-york-limestone"
  },
  {
   "name": "Toronto-Dominion Centre",
   "lat": 43.64748,
   "lon": -79.38128,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Mies van der Rohe black towers",
   "height_m": 222.8,
   "shape": "plain boxes",
@@ -184,13 +199,32 @@
    "https://upload.wikimedia.org/wikipedia/commons/e/e1/Toronto-Dominion_Centre.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "td-black",
+  "also": [
+   [
+    43.64663,
+    -79.38125
+   ],
+   [
+    43.6479,
+    -79.382
+   ],
+   [
+    43.64713,
+    -79.38269
+   ],
+   [
+    43.64777,
+    -79.38025
+   ]
+  ]
  },
  {
   "name": "SkyTower at Pinnacle One Yonge",
-  "lat": 43.64373,
-  "lon": -79.37428,
-  "verdict": "tbd",
+  "lat": 43.64333,
+  "lon": -79.375,
+  "verdict": "reshape",
   "why": "Canada's tallest building; point moved onto its drawn building (33 m), check in its first render",
   "height_m": 351.8,
   "shape": "slender tower with recessed glass channels; coordinates about 20 m precise",
@@ -200,13 +234,15 @@
    "https://upload.wikimedia.org/wikipedia/commons/a/ac/Pinnacle_One_Yonge_from_the_CN_Tower%2C_July_20_2026_%2801%29.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "skytower-silver",
+  "verdict_why": "not in the map data (finished 2026): hand-built, 352 m with recessed glass channels"
  },
  {
   "name": "L Tower",
   "lat": 43.64619,
   "lon": -79.3763,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Libeskind's scooped condo tower",
   "height_m": 205,
   "shape": "one face curves up into a sloping sail-like top",
@@ -217,13 +253,15 @@
    "https://upload.wikimedia.org/wikipedia/commons/4/48/Remote_view_of_the_%27L%27_building%2C_2015_12_01_-b_%2822837549953%29.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "l-tower-silver",
+  "verdict_why": "OSM parts with sloped roofs give its curve in steps"
  },
  {
   "name": "Scotiabank Arena",
   "lat": 43.64343,
   "lon": -79.3792,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Maple Leafs and Raptors",
   "height_m": 40,
   "shape": "low wide arena",
@@ -233,13 +271,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/6/62/Scotiabank_Arena_Exterior.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "arena-dark-glass"
  },
  {
   "name": "St. Lawrence Market",
   "lat": 43.64881,
   "lon": -79.37161,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "historic food market",
   "height_m": 20,
   "shape": "long hall with arched roof",
@@ -249,7 +288,8 @@
    "https://upload.wikimedia.org/wikipedia/commons/1/10/St._Lawrence_Market_2022.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "market-brick"
  },
  {
   "name": "Roy Thomson Hall",
@@ -271,7 +311,7 @@
   "name": "CIBC Square",
   "lat": 43.64426,
   "lon": -79.37774,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "twin towers with white diagonal bracing over the rail corridor",
   "height_m": 241.3,
   "shape": "angled crystalline facades, slanted pointed tops; north tower at 43.64555,-79.37772",
@@ -282,13 +322,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/4/4b/CIBC_Square_2025-04-20.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "cibc-blue"
  },
  {
   "name": "Commerce Court North",
   "lat": 43.64859,
   "lon": -79.37903,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "1931 tallest in the British Empire",
   "height_m": 145,
   "shape": "Art Deco setbacks, arched crown, pyramidal copper roof",
@@ -298,13 +339,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/6/66/Commerce_Court_North.JPG"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "commerce-north-limestone"
  },
  {
   "name": "TD Canada Trust Tower",
   "lat": 43.64652,
   "lon": -79.37876,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Brookfield Place tower with TD logo spire",
   "height_m": 260.9,
   "shape": "chamfered stepped corners, castellated crown, thin spire with logo cube",
@@ -314,13 +356,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/9/96/TD_Canada_Trust_Tower%2C_October_10_2025.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "td-trust-granite"
  },
  {
   "name": "Hockey Hall of Fame",
   "lat": 43.64699,
   "lon": -79.37725,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "1885 Bank of Montreal at Yonge and Front",
   "height_m": 20,
   "shape": "small carved corner pavilion",
@@ -330,13 +373,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/e/ee/Hockey_Hall_of_Fame%2C_Toronto%2C_Ontario%2C_2025-08-25.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "hall-of-fame-stone"
  },
  {
   "name": "The St. Regis Toronto",
   "lat": 43.64976,
   "lon": -79.38034,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "former Trump tower with thin spire",
   "height_m": 276.9,
   "shape": "stepped setbacks and a thin spire",
@@ -346,13 +390,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/f/ff/St_Regis_Toronto_2025-04-22.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "st-regis-green-glass"
  },
  {
   "name": "Canada Life Building",
   "lat": 43.65168,
   "lon": -79.38753,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "weather beacon tower on University Ave",
   "height_m": 97.8,
   "shape": "broad block with central stepped tower and beacon mast",
@@ -362,13 +407,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/f/f7/Canada_Life_Building.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "canada-life-limestone"
  },
  {
   "name": "Ripley's Aquarium of Canada",
   "lat": 43.64249,
   "lon": -79.38605,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "aquarium at the foot of the CN Tower",
   "height_m": 15,
   "shape": "faceted jagged roof planes",
@@ -378,13 +424,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/f/fe/Ripley%27s_Aquarium_Canada_2023.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "ripleys-white"
  },
  {
   "name": "Commerce Court West",
   "lat": 43.64818,
   "lon": -79.37953,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "I. M. Pei stainless steel tower",
   "height_m": 239,
   "shape": "plain box",
@@ -394,13 +441,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/c/cb/Commerce_Court_West%2C_August_27_2025.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "commerce-west-steel"
  },
  {
   "name": "Cathedral Church of St. James",
   "lat": 43.65052,
   "lon": -79.37399,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Gothic cathedral with a tall spire",
   "height_m": 92.9,
   "shape": "cruciform nave with pitched roof, tower and 92.9 m spire",
@@ -410,7 +458,8 @@
    "https://upload.wikimedia.org/wikipedia/commons/3/3a/Cathedral_Church_of_St._James_%2854589536702%29.jpg"
   ],
   "refs": [],
-  "batch": 1
+  "batch": 1,
+  "look": "st-james-brick"
  },
  {
   "name": "ICE Condominiums",
@@ -540,7 +589,17 @@
    "https://upload.wikimedia.org/wikipedia/commons/8/88/Bay_Adelaide_Centre_2021.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "also": [
+   [
+    43.65053,
+    -79.37951
+   ],
+   [
+    43.65105,
+    -79.38036
+   ]
+  ]
  },
  {
   "name": "The Well",

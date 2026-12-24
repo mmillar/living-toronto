@@ -17,6 +17,16 @@ def test_models_within_budget():
 def test_every_model_is_marked_for_levels_of_detail():
     assert all(m.get('lod') for m in SK.MODELS)
 
+def model(name): return next(m for m in SK.MODELS if m['name'] == name)
+def top(name, detail=1.0):
+    import numpy as np; return max(float(np.asarray(v)[:, 2].max()) for v, _, _, _ in model(name)['pieces'](0.0, 0.0, 100.0, detail)) - 100
+
+def test_skytower():
+    """Pinnacle One Yonge's SkyTower: 351.8 m, slender, with a recessed glass channel up each face"""
+    assert abs(top('SkyTower at Pinnacle One Yonge') - 351.8) < 0.02 * 351.8
+    assert abs(top('SkyTower at Pinnacle One Yonge', 0.3) - 351.8) < 0.02 * 351.8
+    assert all(t == 'skytower-silver' for _, _, _, t in model('SkyTower at Pinnacle One Yonge')['pieces'](0.0, 0.0, 100.0, 1.0))
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):
