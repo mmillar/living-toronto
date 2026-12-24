@@ -52,6 +52,12 @@ export function bellPattern(alarm: number): { at: number; seconds: number }[] {
   return Array.from({ length: Math.min(5, Math.floor(alarm)) }, (_, i) => ({ at: i * 2.1, seconds: 1.5 }));
 }
 
+/** The alarm level to ring when something is selected: a fire's own, unless that fire was already the one selected;
+ *  null for anything else. */
+export function ringOnSelect(prev: string | null, ev: { id: string; kind: string; props: Record<string, unknown> } | undefined): number | null {
+  return ev?.kind === 'fire' && ev.id !== prev ? Number(ev.props.alarm) || 0 : null;
+}
+
 /** Which fires to ring for: none on the first look (those were burning before the page opened), then any never seen
  *  before, and any that has gone up to an alarm level higher than it has rung for. */
 export class FireWatch {

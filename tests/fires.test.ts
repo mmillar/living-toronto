@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nearestRoof } from '../web/src/engine/roofs.ts';
-import { alarmIcon, bellPattern, FireWatch, inBuilding, parkHeading, parkTrucks, truckKind } from '../web/src/live/fire-scene.ts';
+import { alarmIcon, bellPattern, FireWatch, ringOnSelect, inBuilding, parkHeading, parkTrucks, truckKind } from '../web/src/live/fire-scene.ts';
 
 /** a tile's building boxes as the bake packs them: x0, -z1, x1, -z0, base, top, name, in quarter metres from its centre */
 const tile = (cx: number, cz: number, boxes: [number, number, number, number, number][]) => ({
@@ -77,6 +77,16 @@ describe('a fire on the map', () => {
     expect(w.update([f('a', 1)])).toEqual([]);
     expect(w.update([f('a', 2)])).toEqual([]);   // back up to a level it has already rung for
     expect(w.update([f('a', 3)])).toEqual([f('a', 3)]);
+  });
+
+  it('rings for a fire when it is selected, but not when the fire already selected is chosen again', () => {
+    const fire = { id: 'toronto-fire:F1', kind: 'fire', props: { alarm: 2 } }, other = { id: 'x', kind: 'road-closure', props: {} };
+    expect(ringOnSelect(null, fire)).toBe(2);
+    expect(ringOnSelect('toronto-fire:F9', fire)).toBe(2);
+    expect(ringOnSelect('toronto-fire:F1', fire)).toBeNull();
+    expect(ringOnSelect(null, other)).toBeNull();
+    expect(ringOnSelect(null, undefined)).toBeNull();
+    expect(ringOnSelect(null, { ...fire, props: {} })).toBe(0);
   });
 
   it('rings once for each alarm, up to five, and a short ring below the first alarm', () => {

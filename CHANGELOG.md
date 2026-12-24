@@ -199,7 +199,8 @@ and Seattle are unchanged unless noted.
     trucks inside a building, they turn to the direction that keeps them clear.
   - **Bell.** An alarm bell made in the browser rings for each fire reported after the page opens, once for each
     alarm it has reached (up to five rings; one short ring below the first alarm), and again with the new count when a
-    fire goes up an alarm. It sounds only after the visitor has clicked on the page; a layer switch turns it off.
+    fire goes up an alarm. Selecting a fire rings its alarm too, and a new ring cuts off the one still sounding.
+    It sounds only after the visitor has clicked on the page; a layer switch turns it off.
   - **Jumping between fires.** The count beside the "Fires now" layer goes to a fire, then the next with each click,
     and each fire's card has a "Next fire" button. The camera comes in to about 380 m, close enough to see the trucks.
     Any layer can offer this for its events (`jump` in `web/src/live/layers.ts`).
