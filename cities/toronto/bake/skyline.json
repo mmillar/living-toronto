@@ -862,8 +862,8 @@
  },
  {
   "name": "BMO Field",
-  "lat": 43.63314,
-  "lon": -79.41849,
+  "lat": 43.63319,
+  "lon": -79.41759,
   "verdict": "look",
   "why": "Toronto FC stadium, World Cup venue; no drawn building, needs a hand-built model",
   "height_m": 30,
@@ -879,15 +879,15 @@
   "also": [
    [
     43.63302,
-    -79.41929
+    -79.41928
    ],
    [
-    43.63345,
+    43.63344,
     -79.41772
    ],
    [
-    43.63263,
-    -79.41827
+    43.63266,
+    -79.41809
    ]
   ],
   "verdict_why": "its stands are drawn; the point was on the pitch"
