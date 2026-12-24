@@ -189,6 +189,16 @@ and Seattle are unchanged unless noted.
   taxiways are cut along the ground's own triangles and meet cleanly at tile edges (`tools/bake/conform.py`).
 - **Road restrictions (RODARS):** the City's live closures and significant lane restrictions, drawn along the
   stretch of road each covers, with cause, contractor, impact and today's hours.
+- **Fires now**, live from Toronto Fire Services' active incidents (`cities/toronto/adapters/emergency/fire.ts`):
+  - **Placement.** The feed gives a street and two cross streets, not coordinates, so each fire is placed midway along
+    its block with the City's Centreline intersection file, read once a day. It leaves the map when the call closes.
+  - **Icon.** A red flame with the alarm level inside it, on the roof of the likeliest building on the block (the
+    tallest one for a highrise fire). Grass, rubbish and vehicle fires stay at street level.
+  - **Trucks.** One for each unit sent (pumper, aerial, rescue or command, by call sign; fireboats aside), parked in
+    two rows along the street with red and white lights flashing in turn. Where the street's direction would put
+    trucks inside a building, they turn to the direction that keeps them clear.
+  - **Bell.** An alarm bell made in the browser rings once for each fire reported after the page opens, after the
+    visitor has clicked on the page; a layer switch turns it off.
 
 ## Water and ships
 
