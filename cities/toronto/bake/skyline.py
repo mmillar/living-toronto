@@ -45,6 +45,6 @@ def cinesphere(x, n, g, detail=1.0):
 
 MODELS = [
     dict(name='SkyTower at Pinnacle One Yonge', lat=43.64333, lon=-79.375, radius=12.0, lod=True, pieces=skytower),
-    dict(name='Aura', lat=43.65935, lon=-79.38280, radius=8.0, lod=True, pieces=aura),
-    dict(name='Cinesphere', lat=43.62776, lon=-79.41817, radius=6.0, lod=True, pieces=cinesphere),
+    dict(name='Aura', lat=43.65935, lon=-79.38280, radius=8.0, outline=AURA, lod=True, pieces=aura),
+    dict(name='Cinesphere', lat=43.62776, lon=-79.41817, radius=20.0, lod=True, pieces=cinesphere),
 ]

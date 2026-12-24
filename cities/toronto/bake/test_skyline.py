@@ -39,6 +39,13 @@ def test_cinesphere():
     import numpy as np; V = np.vstack([v for v, _, _, _ in model('Cinesphere')['pieces'](0.0, 0.0, 100.0, 1.0)])
     assert 24 < top('Cinesphere') < 30 and 34 < np.ptp(V[:, 0]) < 40
 
+def test_models_cover_the_buildings_they_replace():
+    """a model removes only what its radius or outline covers; the rest of the drawn building stays standing"""
+    from shapely.geometry import Point, Polygon
+    cover = lambda m: Point(0, 0).buffer(m['radius']).union(Polygon(m['outline']) if m.get('outline') else Point(0, 0))
+    assert cover(model('Cinesphere')).contains(Point(0, 0).buffer(18.5))
+    assert cover(model('Aura')).contains(Polygon(SK.AURA).buffer(-0.5))
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):
