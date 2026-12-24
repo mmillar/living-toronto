@@ -81,6 +81,55 @@ def ex1(x, n, g, detail=1.0):
     v, t = loft([c, c], [10 * dz, 201.0]); out.append((_at(v, x, n, g), t, 'glass', 'ex1-crown'))
     return out
 
+# ----------------------------------------------------------------------------------- Pearson's control tower
+def control_tower(x, n, g, detail=1.0):
+    """65.5 m: a slim grey concrete shaft carrying a wider glass cab under a white cap."""
+    k = max(12, round(24 * detail))
+    shaft = lathe([(0, 0), (4.5, 0), (4.0, 52), (0, 52)], k)
+    cab = lathe([(0, 52), (5.5, 52), (8.5, 56), (8.5, 61), (7.0, 62.5), (0, 62.5)], k)
+    cap = lathe([(0, 62.5), (6.0, 62.5), (3.5, 64.5), (0.6, 65.5), (0, 65.5)], k)
+    return [(_at(shaft[0], x, n, g), shaft[1], 'concrete', 'control-tower-concrete'), (_at(cab[0], x, n, g), cab[1], 'glass', 'control-tower-cab'),
+            (_at(cap[0], x, n, g), cap[1], 'structure', 'control-tower-white')]
+
+# ---------------------------------------------------------------------------------- Port Credit Lighthouse
+def lighthouse(x, n, g, detail=1.0):
+    """about 20 m: a white tapering octagonal tower, its gallery and lantern under a red roof."""
+    v, t = lathe([(0, 0), (3.2, 0), (2.4, 14.5), (0, 14.5)], 8); w, u = lathe([(0, 14.5), (3.0, 14.5), (3.0, 15.0), (1.9, 15.0), (1.9, 17.5), (0, 17.5)], 8)
+    r, q = lathe([(0, 17.5), (2.3, 17.5), (0, 20.0)], 8)
+    return [(_at(v, x, n, g), t, 'structure', 'lighthouse-white'), (_at(w, x, n, g), u, 'glass', 'lighthouse-white'), (_at(r, x, n, g), q, 'structure', 'lighthouse-red')]
+
+# ------------------------------------------------------------------------------------- Festival Tower A, Vaughan
+def festival_a(x, n, g, detail=1.0):
+    """187.6 m and 59 floors: a slab whose white balcony bands ripple, groups of floors stepping in and out."""
+    b = np.asarray(_turn(box(-21, -11, 21, 11), GRID).exterior.coords)[:-1]; side = np.array([-math.sin(math.radians(GRID)), math.cos(math.radians(GRID))])
+    out, tiers = [], 12; dz = 187.6 / tiers
+    for k in range(tiers):
+        o = side * 1.6 * (0, 1, 0, -1)[k % 4]
+        v, t = loft([b + o] * 2, [k * dz, (k + 1) * dz]); out.append((_at(v, x, n, g), t, 'glass', 'festival-white-bands'))
+    return out
+
+# ---------------------------------------------------------------------------- David Dunlap Observatory, Richmond Hill
+def dunlap(x, n, g, detail=1.0):
+    """the great white dome of Canada's largest telescope (1935): a drum about 20 m across under a hemisphere, 22 m tall."""
+    k = max(16, round(32 * detail)); R = 10.5
+    prof = [(0, 0), (10.0, 0), (10.0, 11.5)] + [(R * math.cos(a), 11.5 + R * math.sin(a)) for a in np.linspace(0, math.pi / 2, max(4, round(8 * detail)))[1:-1]] + [(0, 22.0)]
+    v, t = lathe(prof, k)
+    return [(_at(v, x, n, g), t, 'structure', 'observatory-white')]
+
+# -------------------------------------------------------------------------------- Vaughan City Hall's clock tower
+def vaughan_tower(x, n, g, detail=1.0):
+    """the slender copper-brown clock tower that is Vaughan's emblem, 39.6 m tall, beside the hall."""
+    b = np.asarray(_turn(box(-3.5, -4.5, 3.5, 4.5), GRID).exterior.coords)[:-1]
+    v, t = loft([b, b], [0, 39.6])
+    return [(_at(v, x, n, g), t, 'modern', 'vaughan-clock-tower')]
+
+# ------------------------------------------------------------------------------- Ismaili Centre's glass roof
+def ismaili_roof(x, n, g, detail=1.0):
+    """the faceted frosted-glass roof over the prayer hall: a pyramid about 32 m square, its apex 25 m up."""
+    b = np.asarray(_turn(box(-16, -16, 16, 16), GRID).exterior.coords)[:-1]
+    v, t = loft([b, b * 0.06], [12.0, 25.0])
+    return [(_at(v, x, n, g), t, 'glass', 'ismaili-glass')]
+
 MODELS = [
     dict(name='SkyTower at Pinnacle One Yonge', lat=43.64333, lon=-79.375, radius=12.0, lod=True, pieces=skytower),
     dict(name='Aura', lat=43.65935, lon=-79.38280, radius=8.0, outline=AURA, lod=True, pieces=aura),
@@ -90,4 +139,10 @@ MODELS = [
     dict(name='M City M1', lat=43.58459, lon=-79.64486, radius=8.0, outline=M1, lod=True, pieces=dancing(M1, 199.2)),
     dict(name='M City M2', lat=43.58386, lon=-79.64412, radius=8.0, outline=M2, lod=True, pieces=dancing(M2, 200.0)),
     dict(name='Exchange District EX1', lat=43.5907, lon=-79.63975, radius=10.0, lod=True, pieces=ex1),
+    dict(name='Toronto Pearson Control Tower', lat=43.67524, lon=-79.62929, radius=1.0, lod=True, pieces=control_tower),
+    dict(name='Port Credit Lighthouse', lat=43.55032, lon=-79.58685, radius=7.0, lod=True, pieces=lighthouse),
+    dict(name='Festival Tower A', lat=43.7918, lon=-79.53273, radius=12.0, lod=True, pieces=festival_a),
+    dict(name='David Dunlap Observatory', lat=43.86236, lon=-79.42231, radius=13.0, lod=True, pieces=dunlap),
+    dict(name='Vaughan City Hall', lat=43.85561, lon=-79.50757, radius=0.5, lod=True, pieces=vaughan_tower),
+    dict(name='Ismaili Centre Toronto', lat=43.72382, lon=-79.33335, radius=0.5, lod=True, pieces=ismaili_roof),
 ]

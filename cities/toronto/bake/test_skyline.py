@@ -69,6 +69,16 @@ def test_exchange_district_ex1():
     assert abs(top('Exchange District EX1') - 201) < 0.02 * 201
     assert {t for _, _, _, t in ps} == {'ex1-black', 'ex1-white', 'ex1-crown'}
 
+def test_batch_4_models_stand_at_their_heights():
+    for name, h in (('Toronto Pearson Control Tower', 65.5), ('Port Credit Lighthouse', 20.0), ('Festival Tower A', 187.6),
+                    ('David Dunlap Observatory', 22.0), ('Vaughan City Hall', 39.6), ('Ismaili Centre Toronto', 25.0)):
+        assert abs(top(name) - h) < 0.03 * h, (name, top(name))
+
+def test_control_tower_cab_is_wider_than_its_shaft():
+    import numpy as np; V = np.vstack([v for v, _, _, _ in model('Toronto Pearson Control Tower')['pieces'](0.0, 0.0, 100.0, 1.0)])
+    w = lambda z0, z1: np.ptp(V[(V[:, 2] >= z0) & (V[:, 2] <= z1)][:, 0])
+    assert w(155, 162) > 1.5 * w(99, 101)          # the cab against the shaft at its foot (a lathe has rings only at its profile heights)
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):
