@@ -69,8 +69,8 @@ export function parkHeading(lengths: number[], prefer: number, blocked: (x: numb
 /** The bell for an alarm level: one ring for each alarm, up to five, with a pause between them, and one short ring for a
  *  fire below the first alarm. Each ring: when it starts and how long it lasts, in seconds. */
 export function bellPattern(alarm: number): { at: number; seconds: number }[] {
-  if (alarm < 1) return [{ at: 0, seconds: 0.8 }];
-  return Array.from({ length: Math.min(5, Math.floor(alarm)) }, (_, i) => ({ at: i * 2.1, seconds: 1.5 }));
+  if (alarm < 1) return [{ at: 0, seconds: 0.3 }];
+  return Array.from({ length: Math.min(5, Math.floor(alarm)) }, (_, i) => ({ at: i * 0.8, seconds: 0.55 }));
 }
 
 /** The alarm level to ring when something is selected: a fire's own, unless that fire was already the one selected;

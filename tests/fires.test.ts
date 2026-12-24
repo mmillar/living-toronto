@@ -104,6 +104,10 @@ describe('a fire on the map', () => {
     expect([0, 1, 2, 3, 5, 9].map(rings)).toEqual([1, 1, 2, 3, 5, 5]);
     const [low] = bellPattern(0), [one] = bellPattern(1);
     expect(low.seconds).toBeLessThan(one.seconds);
+    // short and quick: even five alarms are over within four seconds, and each ring lasts under a second
+    const five = bellPattern(5), last = five[five.length - 1];
+    expect(last.at + last.seconds).toBeLessThanOrEqual(4);
+    for (const r of five) expect(r.seconds).toBeLessThan(1);
     const three = bellPattern(3);
     for (let i = 1; i < three.length; i++) expect(three[i].at).toBeGreaterThan(three[i - 1].at + three[i - 1].seconds);   // a pause between rings
   });
