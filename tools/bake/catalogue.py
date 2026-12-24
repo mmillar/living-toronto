@@ -25,7 +25,7 @@ def load_catalogue(src, looks, models, fwd, draft=False):
         seen.add(name)
         v = e.get('verdict')
         if v not in VERDICTS and not (draft and v == 'tbd'): raise CatalogueError(f'{name}: verdict {v!r} is not one of {", ".join(VERDICTS)}')
-        if v == 'reshape' and name not in models: raise CatalogueError(f'{name}: verdict reshape but no hand-built model has that name')
+        if v == 'reshape' and name not in models and not draft: raise CatalogueError(f'{name}: verdict reshape but no hand-built model has that name')
         def look_id(k):
             if k is None: return None
             if k not in looks: raise CatalogueError(f'{name}: no look named {k!r}')

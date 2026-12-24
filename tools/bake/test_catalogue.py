@@ -24,6 +24,7 @@ def test_load_checks_every_entry():
     raises(lambda: load([entry(), entry()]), 'twice')
     raises(lambda: load([entry(verdict='tbd')]), 'A')
     assert load([entry(verdict='tbd')], draft=True)[0]['verdict'] == 'tbd'
+    assert load([entry(verdict='reshape')], draft=True)[0]['verdict'] == 'reshape'     # its model is still to be built
     e = load([entry(verdict='reshape')], models=['A'])[0]
     assert (e['x'], e['n'], e['look_id']) == (10, 10, 32)
     assert load([entry(look=None, verdict='ok')])[0]['look_id'] is None
