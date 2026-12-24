@@ -45,11 +45,20 @@ export function parkHeading(lengths: number[], prefer: number, blocked: (x: numb
   return best;
 }
 
-/** Which fires are new: none on the first look (those were burning before the page opened), then any never seen before. */
+/** The bell for an alarm level: one ring for each alarm, up to five, with a pause between them, and one short ring for a
+ *  fire below the first alarm. Each ring: when it starts and how long it lasts, in seconds. */
+export function bellPattern(alarm: number): { at: number; seconds: number }[] {
+  if (alarm < 1) return [{ at: 0, seconds: 0.8 }];
+  return Array.from({ length: Math.min(5, Math.floor(alarm)) }, (_, i) => ({ at: i * 2.1, seconds: 1.5 }));
+}
+
+/** Which fires to ring for: none on the first look (those were burning before the page opened), then any never seen
+ *  before, and any that has gone up to an alarm level higher than it has rung for. */
 export class FireWatch {
-  private seen = new Set<string>(); private first = true;
-  update(ids: Iterable<string>): string[] {
-    const fresh: string[] = []; for (const id of ids) if (!this.seen.has(id)) { this.seen.add(id); if (!this.first) fresh.push(id); }
-    this.first = false; return fresh;
+  private rung = new Map<string, number>(); private first = true;
+  update(fires: Iterable<{ id: string; alarm: number }>): { id: string; alarm: number }[] {
+    const ring: { id: string; alarm: number }[] = [];
+    for (const { id, alarm } of fires) { const was = this.rung.get(id); if (was === undefined || alarm > was) { this.rung.set(id, alarm); if (!this.first) ring.push({ id, alarm }); } }
+    this.first = false; return ring;
   }
 }

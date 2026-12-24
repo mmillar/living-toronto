@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nearestRoof } from '../web/src/engine/roofs.ts';
-import { alarmIcon, FireWatch, inBuilding, parkHeading, parkTrucks, truckKind } from '../web/src/live/fire-scene.ts';
+import { alarmIcon, bellPattern, FireWatch, inBuilding, parkHeading, parkTrucks, truckKind } from '../web/src/live/fire-scene.ts';
 
 /** a tile's building boxes as the bake packs them: x0, -z1, x1, -z0, base, top, name, in quarter metres from its centre */
 const tile = (cx: number, cz: number, boxes: [number, number, number, number, number][]) => ({
@@ -62,10 +62,29 @@ describe('a fire on the map', () => {
   });
 
   it('rings for a fire reported after the page opened, never for the ones already burning', () => {
-    const w = new FireWatch();
-    expect(w.update(['a', 'b'])).toEqual([]);
-    expect(w.update(['a', 'b', 'c'])).toEqual(['c']);
-    expect(w.update(['c'])).toEqual([]);
-    expect(w.update(['c', 'a'])).toEqual([]);   // a fire seen before that drops out and comes back is not new
+    const w = new FireWatch(), f = (id: string, alarm = 0) => ({ id, alarm });
+    expect(w.update([f('a'), f('b')])).toEqual([]);
+    expect(w.update([f('a'), f('b'), f('c', 1)])).toEqual([f('c', 1)]);
+    expect(w.update([f('c', 1)])).toEqual([]);
+    expect(w.update([f('c', 1), f('a')])).toEqual([]);   // a fire seen before that drops out and comes back is not new
+  });
+
+  it('rings again when a fire goes up an alarm, but not when it comes down', () => {
+    const w = new FireWatch(), f = (id: string, alarm: number) => ({ id, alarm });
+    w.update([f('a', 1)]);
+    expect(w.update([f('a', 2)])).toEqual([f('a', 2)]);
+    expect(w.update([f('a', 2)])).toEqual([]);
+    expect(w.update([f('a', 1)])).toEqual([]);
+    expect(w.update([f('a', 2)])).toEqual([]);   // back up to a level it has already rung for
+    expect(w.update([f('a', 3)])).toEqual([f('a', 3)]);
+  });
+
+  it('rings once for each alarm, up to five, and a short ring below the first alarm', () => {
+    const rings = (a: number) => bellPattern(a).length;
+    expect([0, 1, 2, 3, 5, 9].map(rings)).toEqual([1, 1, 2, 3, 5, 5]);
+    const [low] = bellPattern(0), [one] = bellPattern(1);
+    expect(low.seconds).toBeLessThan(one.seconds);
+    const three = bellPattern(3);
+    for (let i = 1; i < three.length; i++) expect(three[i].at).toBeGreaterThan(three[i - 1].at + three[i - 1].seconds);   // a pause between rings
   });
 });

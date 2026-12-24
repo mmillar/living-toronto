@@ -11,7 +11,7 @@ import type { Live } from './store.ts';
 /**
  * Each fire's trucks, parked in the street with their lights flashing: one truck for each unit the fire service sent
  * (fireboats aside), at most 24, so a bigger alarm brings a bigger crowd. The street's direction comes with the fire;
- * when it does not, the trucks park side-on to the building the fire is drawn on. A new fire rings the bell.
+ * when it does not, the trucks park side-on to the building the fire is drawn on. A new fire rings the bell, once for each alarm, and rings again when it goes up an alarm.
  */
 const KINDS: Truck[] = ['pumper', 'aerial', 'rescue', 'command'];
 export class FireTrucks {
@@ -23,8 +23,9 @@ export class FireTrucks {
     for (const k of KINDS) this.batch.set(k, new Batch(MODELS[k].geo, false, this.group, (o) => this.en.casters.push(o), 16));
     live.onEvents.push(() => {
       this.dirty = true;
-      const fresh = this.watch.update([...live.events.values()].filter((e) => e.kind === 'fire').map((e) => e.id));
-      if (fresh.length && this.isLive() && layer('fires').on && layer('firebell').on && document.visibilityState === 'visible') ringBell();
+      const ring = this.watch.update([...live.events.values()].filter((e) => e.kind === 'fire').map((e) => ({ id: e.id, alarm: Number(e.props.alarm) || 0 })));
+      // several at once ring as the highest of them
+      if (ring.length && this.isLive() && layer('fires').on && layer('firebell').on && document.visibilityState === 'visible') ringBell(Math.max(...ring.map((r) => r.alarm)));
     });
     setInterval(() => (this.dirty = true), 30000);   // building tiles load later than the fire arrives
   }
