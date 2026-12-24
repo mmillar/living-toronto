@@ -47,6 +47,11 @@ def test_a_point_by_no_building_fails_with_its_name():
 def test_two_entries_on_one_building_fail_with_both_names():
     raises(lambda: C.Matcher(load([entry(name='East', lon=5, lat=10), entry(name='West', lon=15, lat=10)]), FOOT), 'East')
 
+def test_extra_points_give_the_other_towers_of_a_group_the_same_entry():
+    m = C.Matcher(load([entry(name='Pair', lon=10, lat=10, also=[[10, 40]])]), FOOT)       # also: [lat, lon] of each other tower
+    assert m.entry_for(0)['name'] == 'Pair' and m.entry_for(1)['name'] == 'Pair'
+    raises(lambda: C.Matcher(load([entry(name='Pair', lon=10, lat=10, also=[[-30, 10]])]), FOOT), 'Pair')
+
 def test_part_override():
     es = load([entry(parts=[[5, 5, 'gold']])]); m = C.Matcher(es, FOOT); e = m.entry_for(0)
     assert m.part(e, box(0, 0, 10, 10)) == 33 and m.part(e, box(10, 10, 20, 20)) is None

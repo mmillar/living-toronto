@@ -32,7 +32,8 @@ def load_catalogue(src, looks, models, fwd, draft=False):
             return looks[k]
         x, n = (float(a) for a in fwd(e['lon'], e['lat']))
         parts = [(*(float(a) for a in fwd(lon, lat)), look_id(k)) for lat, lon, k in e.get('parts', [])]
-        out.append(dict(name=name, x=x, n=n, verdict=v, look_id=look_id(e.get('look')), parts=parts))
+        also = [tuple(float(a) for a in fwd(lon, lat)) for lat, lon in e.get('also', [])]   # the other towers of a group
+        out.append(dict(name=name, x=x, n=n, verdict=v, look_id=look_id(e.get('look')), parts=parts, also=also))
     return out
 
 
@@ -74,13 +75,14 @@ class Matcher:
         self.of = {}
         tree = shapely.STRtree(footprints)
         for e in entries:
-            p = Point(e['x'], e['n'])
-            if e['verdict'] == 'reshape' or (within is not None and not within.contains(p)): continue
-            hits = [int(k) for k in tree.query(p.buffer(REACH), predicate='intersects')]
-            if not hits: raise CatalogueError(f'{e["name"]}: no building within {REACH:.0f} m of its point')
-            k = min(hits, key=lambda k: footprints[k].distance(p))
-            if k in self.of: raise CatalogueError(f'{self.of[k]["name"]} and {e["name"]} are the same drawn building: give it one entry, with parts for its towers')
-            self.of[k] = e
+            for i, (x, n) in enumerate([(e['x'], e['n'])] + list(e.get('also', []))):
+                p = Point(x, n)
+                if (e['verdict'] == 'reshape' and i == 0) or (within is not None and not within.contains(p)): continue
+                hits = [int(k) for k in tree.query(p.buffer(REACH), predicate='intersects')]
+                if not hits: raise CatalogueError(f'{e["name"]}: no building within {REACH:.0f} m of its point' + (f' {i}' if i else ''))
+                k = min(hits, key=lambda k: footprints[k].distance(p))
+                if k in self.of: raise CatalogueError(f'{self.of[k]["name"]} and {e["name"]} are the same drawn building: give it one entry, with parts for its towers')
+                self.of[k] = e
     def entry_for(self, k):
         return self.of.get(k)
     def part(self, entry, geom):
