@@ -30,7 +30,7 @@ describe('a fire on the map', () => {
     expect(['Grass/rubbish fire', 'Vehicle fire', 'Fire'].map(inBuilding)).toEqual([false, false, true]);
   });
 
-  it('is drawn as an orange flame, with one red bell badge for each alarm, up to five', () => {
+  it('is drawn as an orange flame, with one alarm bell on it for each alarm, up to five', () => {
     const bells = (a: number) => (fireIconSvg(a).match(/class="bell"/g) ?? []).length;
     expect([0, 1, 2, 3, 5, 8].map(bells)).toEqual([0, 1, 2, 3, 5, 5]);
     const svg = fireIconSvg(2);

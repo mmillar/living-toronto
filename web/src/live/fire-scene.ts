@@ -9,16 +9,20 @@ export const alarmIcon = (alarm: number) => (alarm >= 1 ? `fire${Math.min(5, Mat
 /** Whether a fire of this kind is in a building (and its icon goes on the roof), not outdoors or in a vehicle. */
 export const inBuilding = (title: string) => !/grass|rubbish|brush|vehicle|car|outdoor|dumpster|tree|hydro pole|transformer/i.test(title);
 
-/** The fire's icon: an orange flame with a dark outline and a lighter heart, and in front of it one red bell badge
+/** The fire's icon: an orange flame with a dark outline and a lighter heart, and in front of it one yellow alarm bell
  *  for each alarm the fire has reached (up to five; none below the first alarm). */
 export function fireIconSvg(alarm: number): string {
-  const n = Math.max(0, Math.min(5, Math.floor(alarm))), ink = '#2b2b2b', R = 13, gap = n > 3 ? 19 : 25;
+  const n = Math.max(0, Math.min(5, Math.floor(alarm))), ink = '#1f1f1f', R = 15, gap = n > 3 ? 21 : 30;
   const half = n ? ((n - 1) / 2) * gap + R + 2 : 0, x0 = Math.min(-2, 32 - half), x1 = Math.max(66, 32 + half), W = x1 - x0, H = 82, PX = 1.05;
   const bells = Array.from({ length: n }, (_, i) => {
-    const x = 32 + (i - (n - 1) / 2) * gap;
-    return `<g class="bell" transform="translate(${x.toFixed(1)} 66) scale(1.25)"><circle r="10.4" fill="#e8352b" stroke="${ink}" stroke-width="2"/>`
-      + `<path d="M-4.6 3V-.6a4.6 4.6 0 0 1 9.2 0V3z" fill="#f6a623" stroke="${ink}" stroke-width="1.5" stroke-linejoin="round"/>`
-      + `<path d="M-6.2 3.4h12.4" stroke="${ink}" stroke-width="1.7" stroke-linecap="round"/><circle cy="5.6" r="1.4" fill="${ink}"/><circle cy="-6" r="1.1" fill="${ink}"/></g>`;
+    const x = 32 + (i - (n - 1) / 2) * gap, line = `stroke="${ink}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"`;
+    // a yellow bell with its clapper below and its hanger above; ringing lines at the two ends of the row
+    return `<g class="bell" transform="translate(${x.toFixed(1)} 63) scale(1.3)">`
+      + `<path d="M-2.4 7.2a2.4 2.4 0 0 0 4.8 0z" fill="#ff9800" ${line}/>`
+      + `<path d="M0-8.2v-2.6" fill="none" ${line}/>`
+      + `<path d="M-7.6 7.2c-.9 0-1.2-1-.6-1.6C-6.3 4-5.2 2-5.2-1.4-5.2-5.6-2.8-8.2 0-8.2S5.2-5.6 5.2-1.4C5.2 2 6.3 4 8.2 5.6c.6.6.3 1.6-.6 1.6z" fill="#ffc107" ${line}/>`
+      + (i === 0 ? `<path d="M-8.6-8.4a10.5 10.5 0 0 0-2.6 6.6" fill="none" ${line}/>` : '') + (i === n - 1 ? `<path d="M8.6-8.4a10.5 10.5 0 0 1 2.6 6.6" fill="none" ${line}/>` : '')
+      + `</g>`;
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} 0 ${W} ${H}" width="${(W * PX).toFixed(0)}" height="${(H * PX).toFixed(0)}">`
     + `<g class="flame"><path d="M32 3C27 13 20 18 18.5 30 15.5 26.5 13.5 22 13.5 17.5 7 25.5 4 34 4 44.5 4 59.5 16.5 70 32 70S60 59.5 60 44.5C60 34 56 25.5 50.5 19.5 49.5 24.5 47.5 28 44.5 30.5 44.5 20 39.5 10 32 3z" fill="#f6a623" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
