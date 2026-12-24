@@ -293,6 +293,294 @@
         0.6
       ],
       "roof": "#5b5f60"
+    },
+    {
+      "name": "ice-glass",
+      "wall": "#6f93a6",
+      "finish": "glass",
+      "grid": [
+        3.0,
+        1.6,
+        0.95,
+        0.72
+      ],
+      "spandrel": "#dfe4e6"
+    },
+    {
+      "name": "bay-wellington-granite",
+      "wall": "#c9c7c0",
+      "finish": "matte",
+      "grid": [
+        3.9,
+        1.6,
+        0.55,
+        0.75
+      ],
+      "roof": "#8f9190"
+    },
+    {
+      "name": "westin-precast",
+      "wall": "#d6d2c8",
+      "finish": "matte",
+      "grid": [
+        2.9,
+        3.0,
+        0.85,
+        0.45
+      ],
+      "roof": "#9a968e"
+    },
+    {
+      "name": "td-terrace-blue",
+      "wall": "#4f7a9e",
+      "finish": "glass",
+      "grid": [
+        4.0,
+        1.5,
+        0.97,
+        0.88
+      ],
+      "spandrel": "#a9b4bb"
+    },
+    {
+      "name": "one-king-west",
+      "wall": "#cfccc4",
+      "finish": "matte",
+      "grid": [
+        3.0,
+        1.8,
+        0.45,
+        0.6
+      ],
+      "roof": "#8d8b86"
+    },
+    {
+      "name": "cbc-red-grid",
+      "wall": "#dcd8d0",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        3.0,
+        0.6,
+        0.55
+      ],
+      "spandrel": "#b4352c",
+      "roof": "#8e8b85"
+    },
+    {
+      "name": "massey-tower",
+      "wall": "#7d97a6",
+      "finish": "glass",
+      "grid": [
+        3.0,
+        1.6,
+        0.95,
+        0.7
+      ],
+      "spandrel": "#e4e4e1"
+    },
+    {
+      "name": "bay-adelaide-glass",
+      "wall": "#5c8296",
+      "finish": "glass",
+      "grid": [
+        4.0,
+        1.5,
+        0.97,
+        0.9
+      ],
+      "spandrel": "#6e8fa0"
+    },
+    {
+      "name": "the-well-blue",
+      "wall": "#5c86a8",
+      "finish": "glass",
+      "grid": [
+        4.0,
+        1.5,
+        0.97,
+        0.9
+      ]
+    },
+    {
+      "name": "harbour-plaza",
+      "wall": "#4b5862",
+      "finish": "glass",
+      "grid": [
+        3.0,
+        1.6,
+        0.95,
+        0.7
+      ],
+      "spandrel": "#e8e8e6"
+    },
+    {
+      "name": "sheraton-bronze",
+      "wall": "#5a4a3d",
+      "finish": "matte",
+      "grid": [
+        2.8,
+        1.6,
+        0.6,
+        0.6
+      ],
+      "roof": "#4a4540"
+    },
+    {
+      "name": "casa-loma-stone",
+      "wall": "#8a8073",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.4,
+        0.35,
+        0.55
+      ],
+      "roof": "#4b4e50"
+    },
+    {
+      "name": "rom-aluminium",
+      "wall": "#9ea3a6",
+      "finish": "metal",
+      "grid": [
+        4.5,
+        3.0,
+        0.2,
+        0.3
+      ],
+      "roof": "#8c9194"
+    },
+    {
+      "name": "the-one-bronze",
+      "wall": "#6e5a3f",
+      "finish": "glass",
+      "grid": [
+        3.6,
+        1.5,
+        0.9,
+        0.85
+      ],
+      "spandrel": "#8a6d45"
+    },
+    {
+      "name": "legislature-sandstone",
+      "wall": "#9c6656",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.4,
+        0.35,
+        0.55
+      ],
+      "roof": "#4e5654"
+    },
+    {
+      "name": "sharp-centre-white",
+      "wall": "#e2e2de",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        2.5,
+        0.3,
+        0.4
+      ],
+      "roof": "#cfcfcb"
+    },
+    {
+      "name": "ago-glass",
+      "wall": "#8a9a94",
+      "finish": "glass",
+      "grid": [
+        4.0,
+        1.5,
+        0.95,
+        0.85
+      ],
+      "roof": "#9a9a96"
+    },
+    {
+      "name": "aura-glass",
+      "wall": "#4f7f8c",
+      "finish": "glass",
+      "grid": [
+        3.0,
+        1.5,
+        0.95,
+        0.75
+      ],
+      "spandrel": "#c9d0d2"
+    },
+    {
+      "name": "cinesphere-white",
+      "wall": "#e6e6e3",
+      "finish": "matte",
+      "grid": [
+        3.0,
+        3.0,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "name": "princes-gates-stone",
+      "wall": "#d3cbb7",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        3.0,
+        0.3,
+        0.5
+      ],
+      "roof": "#b9b2a0"
+    },
+    {
+      "name": "distillery-stone",
+      "wall": "#8d8b80",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        2.4,
+        0.35,
+        0.55
+      ],
+      "roof": "#3e4442"
+    },
+    {
+      "name": "bmo-field",
+      "wall": "#8d8f91",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        3.0,
+        0.4,
+        0.4
+      ],
+      "spandrel": "#a52a2a",
+      "roof": "#e8e8e8"
+    },
+    {
+      "name": "robarts-concrete",
+      "wall": "#bfb6a5",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        1.2,
+        0.3,
+        0.7
+      ],
+      "roof": "#a39b8c"
+    },
+    {
+      "name": "university-college",
+      "wall": "#9a8f7c",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.2,
+        0.35,
+        0.55
+      ],
+      "roof": "#4c5052"
     }
   ]
 }

@@ -27,6 +27,18 @@ def test_skytower():
     assert abs(top('SkyTower at Pinnacle One Yonge', 0.3) - 351.8) < 0.02 * 351.8
     assert all(t == 'skytower-silver' for _, _, _, t in model('SkyTower at Pinnacle One Yonge')['pieces'](0.0, 0.0, 100.0, 1.0))
 
+def test_aura():
+    """Aura: 271.9 m, its tower outline narrowing to a slim crown"""
+    assert abs(top('Aura') - 271.9) < 0.02 * 271.9
+    import numpy as np; V = np.vstack([v for v, _, _, _ in model('Aura')['pieces'](0.0, 0.0, 100.0, 1.0)])
+    w = lambda z: np.ptp(V[np.isclose(V[:, 2], z)][:, :2], axis=0).max()
+    assert w(371.9) < 0.6 * w(100.0)
+
+def test_cinesphere():
+    """Cinesphere: a dome 37 m across, about 26 m tall"""
+    import numpy as np; V = np.vstack([v for v, _, _, _ in model('Cinesphere')['pieces'](0.0, 0.0, 100.0, 1.0)])
+    assert 24 < top('Cinesphere') < 30 and 34 < np.ptp(V[:, 0]) < 40
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):

@@ -465,7 +465,7 @@
   "name": "ICE Condominiums",
   "lat": 43.64202,
   "lon": -79.38161,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "twin oval towers with glowing slanted crowns",
   "height_m": 234.2,
   "shape": "elliptical towers with slanted crowns; ICE I at 43.64166,-79.38203",
@@ -476,13 +476,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/b/b4/ICE_Condominiums_at_night%2C_Toronto%2C_Ontario%2C_2026-06-27.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "ice-glass"
  },
  {
   "name": "Bay Wellington Tower",
-  "lat": 43.64732,
-  "lon": -79.37848,
-  "verdict": "tbd",
+  "lat": 43.64735,
+  "lon": -79.37835,
+  "verdict": "look",
   "why": "Brookfield Place west tower",
   "height_m": 207,
   "shape": "chamfered stepped corners, castellated crown",
@@ -492,13 +493,15 @@
    "https://upload.wikimedia.org/wikipedia/commons/7/73/Brookfield_Place_2025-05-24.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "bay-wellington-granite",
+  "verdict_why": "drawn under the name Brookfield Place; point moved from the galleria"
  },
  {
   "name": "Westin Harbour Castle",
   "lat": 43.64084,
   "lon": -79.37525,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "waterfront twin hotel towers",
   "height_m": 127,
   "shape": "two towers, east one capped by a wider drum",
@@ -508,13 +511,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/2/28/Westin_Harbour_Castle_2025-04-27.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "westin-precast"
  },
  {
   "name": "TD Terrace",
   "lat": 43.64521,
   "lon": -79.38469,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "2024 tower with curved sloping top",
   "height_m": 236.5,
   "shape": "crescent taper at the top",
@@ -525,13 +529,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/a/a7/TD_Terrace_at_night%2C_Toronto%2C_Ontario%2C_2026-06-27.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "td-terrace-blue"
  },
  {
   "name": "One King West",
   "lat": 43.64877,
   "lon": -79.37818,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "extremely slender hotel tower",
   "height_m": 176,
   "shape": "thin slab with curved east wall over 1914 bank",
@@ -541,13 +546,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/0/00/One_King_West_Hotel_%2838637450736%29.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "one-king-west"
  },
  {
   "name": "Canadian Broadcasting Centre",
   "lat": 43.64484,
   "lon": -79.38814,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "CBC headquarters",
   "height_m": 60,
   "shape": "large box",
@@ -557,13 +563,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/4/4e/Canadian_Broadcasting_Centre_2025-04-23.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "cbc-red-grid"
  },
  {
   "name": "Massey Tower",
   "lat": 43.6534,
   "lon": -79.37924,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "wavy balconies beside Massey Hall",
   "height_m": 204.2,
   "shape": "rounded rectangle, undulating balconies",
@@ -573,13 +580,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/e/ed/2020-09-10_Massey_Tower_001.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "massey-tower"
  },
  {
   "name": "Bay Adelaide Centre",
   "lat": 43.65033,
   "lon": -79.38049,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "glass office towers at Bay and Adelaide",
   "height_m": 214.7,
   "shape": "box with chamfered corners",
@@ -599,13 +607,14 @@
     43.65105,
     -79.38036
    ]
-  ]
+  ],
+  "look": "bay-adelaide-glass"
  },
  {
   "name": "The Well",
   "lat": 43.64309,
   "lon": -79.3949,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "mixed-use complex at Front and Spadina",
   "height_m": 174.1,
   "shape": "stepped faceted office tower",
@@ -615,13 +624,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/1/10/The_Well_from_Spadina_Avenue%2C_May_13_2026.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "the-well-blue"
  },
  {
   "name": "Harbour Plaza Residences",
   "lat": 43.64189,
   "lon": -79.37905,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "slender twin towers by the lake",
   "height_m": 233,
   "shape": "two slim slabs; west at 43.64192,-79.3797",
@@ -631,13 +641,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/a/a6/Harbour_Plaza_East.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "harbour-plaza"
  },
  {
   "name": "Sheraton Centre Toronto",
   "lat": 43.65115,
   "lon": -79.38426,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "1972 hotel slab facing Nathan Phillips Square",
   "height_m": 135,
   "shape": "long thin slab",
@@ -647,13 +658,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/0/08/Sheraton_Centre_Toronto_Hotel_2023.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "sheraton-bronze"
  },
  {
   "name": "Casa Loma",
   "lat": 43.6781,
   "lon": -79.40939,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Gothic Revival castle on the escarpment",
   "height_m": 33,
   "shape": "crenellated square tower, round tower with conical cap, turrets, steep roofs",
@@ -665,13 +677,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/7/7f/Casa_Loma_2022.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "casa-loma-stone"
  },
  {
   "name": "Royal Ontario Museum",
   "lat": 43.668,
   "lon": -79.3947,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Libeskind's crystal on Bloor",
   "height_m": 25,
   "shape": "tilted crystal prisms cantilevered over the sidewalk",
@@ -683,13 +696,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/6/66/ROM_night.JPG"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "rom-aluminium"
  },
  {
   "name": "The One",
   "lat": 43.6698,
   "lon": -79.38694,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Foster supertall at Yonge and Bloor (topped off, cladding unfinished)",
   "height_m": 308.9,
   "shape": "rectangular tower in an external exoskeleton of columns, diagonals and belt bands",
@@ -700,13 +714,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/5/58/One_Bloor_West_2025-08-11.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "the-one-bronze"
  },
  {
   "name": "Ontario Legislative Building",
   "lat": 43.66259,
   "lon": -79.3917,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "the Pink Palace at the head of University Ave",
   "height_m": 40,
   "shape": "central pavilion with twin towers, steep hipped roof, long wings",
@@ -717,13 +732,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/d/dc/Legislative_Assembly_of_Ontario_at_night.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "legislature-sandstone"
  },
  {
   "name": "Sharp Centre for Design",
   "lat": 43.65295,
   "lon": -79.39118,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Alsop's tabletop on coloured legs",
   "height_m": 35,
   "shape": "box raised 26 m on thin tilted coloured legs, open underneath",
@@ -734,13 +750,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/8/80/Sharp_Centre_for_Design.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "sharp-centre-white"
  },
  {
   "name": "Art Gallery of Ontario",
   "lat": 43.65359,
   "lon": -79.39262,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Gehry's glass facade and blue titanium tower",
   "height_m": 30,
   "shape": "long bulging glass facade on Dundas; blue box tower over Grange Park",
@@ -751,13 +768,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/4/43/Art_Gallery_of_Ontario_overlooking_Grange.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "ago-glass"
  },
  {
   "name": "Aura",
-  "lat": 43.65934,
-  "lon": -79.38278,
-  "verdict": "tbd",
+  "lat": 43.65935,
+  "lon": -79.3828,
+  "verdict": "reshape",
   "why": "Canada's tallest residential tower, tapering crown",
   "height_m": 271.9,
   "shape": "steps in and tapers to a slanted curved glass crown",
@@ -768,7 +786,9 @@
    "https://upload.wikimedia.org/wikipedia/commons/f/fa/Aura_building_Toronto_388_Yonge_St.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "aura-glass",
+  "verdict_why": "drawn as a plain box; hand-built with its narrowing crown"
  },
  {
   "name": "One Bloor East",
@@ -791,7 +811,7 @@
   "name": "Cinesphere",
   "lat": 43.62776,
   "lon": -79.41817,
-  "verdict": "tbd",
+  "verdict": "reshape",
   "why": "first permanent IMAX, dome on the water",
   "height_m": 25,
   "shape": "35 m spherical dome on a platform",
@@ -802,13 +822,15 @@
    "https://upload.wikimedia.org/wikipedia/commons/d/d2/Cinesphere.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "cinesphere-white",
+  "verdict_why": "drawn as a cylinder; hand-built as its dome"
  },
  {
   "name": "Princes' Gates",
   "lat": 43.63476,
   "lon": -79.4095,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "triumphal arch at Exhibition Place",
   "height_m": 19.8,
   "shape": "central arch with statue and curved colonnades",
@@ -818,13 +840,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/0/01/Princes_Gate_at_night.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "princes-gates-stone"
  },
  {
   "name": "Distillery District",
   "lat": 43.65018,
   "lon": -79.35896,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Victorian industrial pedestrian district",
   "height_m": 18,
   "shape": "limestone and brick blocks with gables",
@@ -834,13 +857,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/7/7e/Distillery_District_in_Toronto%2C_September_30_2026_%2803%29.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "distillery-stone"
  },
  {
   "name": "BMO Field",
-  "lat": 43.63321,
-  "lon": -79.41855,
-  "verdict": "reshape",
+  "lat": 43.63314,
+  "lon": -79.41849,
+  "verdict": "look",
   "why": "Toronto FC stadium, World Cup venue; no drawn building, needs a hand-built model",
   "height_m": 30,
   "shape": "open bowl with white truss roof canopy",
@@ -850,13 +874,29 @@
    "https://upload.wikimedia.org/wikipedia/commons/c/cf/BMO_Field_exterior%2C_Toronto.JPG"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "bmo-field",
+  "also": [
+   [
+    43.63302,
+    -79.41929
+   ],
+   [
+    43.63345,
+    -79.41772
+   ],
+   [
+    43.63263,
+    -79.41827
+   ]
+  ],
+  "verdict_why": "its stands are drawn; the point was on the pitch"
  },
  {
   "name": "Robarts Library",
   "lat": 43.6644,
   "lon": -79.39963,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "brutalist Fort Book",
   "height_m": 63,
   "shape": "triangular plan, stepped beak, cantilevered upper volume",
@@ -867,13 +907,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/c/ce/Robarts_Westbound_view.JPG"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "robarts-concrete"
  },
  {
   "name": "University College",
   "lat": 43.66266,
   "lon": -79.39556,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "U of T postcard building",
   "height_m": 30,
   "shape": "quadrangle with central square tower and turrets",
@@ -883,7 +924,8 @@
    "https://upload.wikimedia.org/wikipedia/commons/5/5a/University_College_at_UofT%2C_October_10_2025_%2804%29.jpg"
   ],
   "refs": [],
-  "batch": 2
+  "batch": 2,
+  "look": "university-college"
  },
  {
   "name": "R. C. Harris Water Treatment Plant",
