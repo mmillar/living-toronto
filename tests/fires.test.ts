@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nearestRoof } from '../web/src/engine/roofs.ts';
-import { alarmIcon, bellPattern, FireWatch, ringOnSelect, inBuilding, parkHeading, parkTrucks, truckKind } from '../web/src/live/fire-scene.ts';
+import { alarmIcon, bellPattern, fireIconSvg, FireWatch, ringOnSelect, inBuilding, parkHeading, parkTrucks, truckKind } from '../web/src/live/fire-scene.ts';
 
 /** a tile's building boxes as the bake packs them: x0, -z1, x1, -z0, base, top, name, in quarter metres from its centre */
 const tile = (cx: number, cz: number, boxes: [number, number, number, number, number][]) => ({
@@ -28,6 +28,16 @@ describe('a fire on the map', () => {
   it('goes on a roof only when the fire is in a building', () => {
     expect(['Highrise residential fire', 'Residential fire', 'Commercial fire'].map(inBuilding)).toEqual([true, true, true]);
     expect(['Grass/rubbish fire', 'Vehicle fire', 'Fire'].map(inBuilding)).toEqual([false, false, true]);
+  });
+
+  it('is drawn as an orange flame, with one red bell badge for each alarm, up to five', () => {
+    const bells = (a: number) => (fireIconSvg(a).match(/class="bell"/g) ?? []).length;
+    expect([0, 1, 2, 3, 5, 8].map(bells)).toEqual([0, 1, 2, 3, 5, 5]);
+    const svg = fireIconSvg(2);
+    expect(svg.startsWith('<svg')).toBe(true);
+    expect(svg).toContain('class="flame"');
+    // the badges sit on top of the flame: drawn after it
+    expect(svg.indexOf('class="bell"')).toBeGreaterThan(svg.indexOf('class="flame"'));
   });
 
   it('draws each unit sent as its kind of truck, and leaves out the fireboats', () => {
