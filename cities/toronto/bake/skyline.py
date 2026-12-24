@@ -43,8 +43,51 @@ def cinesphere(x, n, g, detail=1.0):
     v, t = lathe(prof, max(12, round(32 * detail)))
     return [(_at(v, x, n, g), t, 'structure', 'cinesphere-white')]
 
+# ------------------------------------------------------------------------ Absolute World, Mississauga ("Marilyn Monroe")
+ABS_S = [(-2.8, -20.5), (1.9, -20.6), (8.6, -17.1), (14.4, -6.2), (15.3, 0.0), (13.1, 11.1), (9.2, 17.0), (0.4, 21.0), (-4.6, 20.2), (-12.1, 13.6), (-15.2, 0.8), (-14.6, -6.9), (-11.3, -14.7)]
+ABS_N = [(2.1, -16.5), (10.4, -11.3), (14.7, -6.3), (18.0, 3.1), (16.3, 10.8), (12.8, 14.5), (7.7, 16.8), (1.9, 16.8), (-4.4, 14.6), (-14.2, 5.5), (-16.9, -0.3), (-16.7, -9.0), (-13.8, -13.8), (-9.5, -16.7), (-4.3, -17.7)]
+
+def absolute(plan, h, turn, floors):
+    """oval floor plates turning floor by floor, wrapped in white balcony bands over blue-grey glass"""
+    def pieces(x, n, g, detail=1.0):
+        v, t = twist(Polygon(plan), 0, h, turn, floors, detail)
+        return [(_at(v, x, n, g), t, 'glass', 'absolute-white-bands')]
+    return pieces
+
+# --------------------------------------------------------------------------------- M City M1 and M2, Mississauga
+M1 = [(-9.1, 23.8), (-24.8, 5.0), (7.7, -23.9), (25.0, -4.2)]
+M2 = [(4.6, 25.6), (-24.6, -10.7), (-6.3, -26.1), (23.8, 8.2)]
+
+def dancing(plan, h, tiers=10, shift=3.0):
+    """the "dancing" towers: groups of floors step side to side along the long side of the plan as the tower rises"""
+    P = np.asarray(plan, float); e = [P[(i + 1) % 4] - P[i] for i in range(4)]; u = max(e, key=lambda d: np.hypot(*d)); u = u / np.hypot(*u)
+    def pieces(x, n, g, detail=1.0):
+        out, dz = [], h / tiers
+        for k in range(tiers):
+            o = u * shift * (0, 1, 0, -1)[k % 4]
+            v, t = loft([P + o] * 2, [k * dz, (k + 1) * dz]); out.append((_at(v, x, n, g), t, 'glass', 'm-city-white'))
+        return out
+    return pieces
+
+# ---------------------------------------------------------------------------- Exchange District EX1, Mississauga
+def ex1(x, n, g, detail=1.0):
+    """201 m: ten six-storey boxes, each a quarter turn from the one below and alternately black and white, under a
+    magenta glass crown. Square to Mississauga City Centre's streets."""
+    out, dz = [], 18.6
+    for k in range(10):
+        b = np.asarray(_turn(box(-16, -10, 16, 10), -35 + 90 * (k % 2)).exterior.coords)[:-1]
+        v, t = loft([b, b], [k * dz, (k + 1) * dz]); out.append((_at(v, x, n, g), t, 'glass' if k % 2 == 0 else 'modern', 'ex1-black' if k % 2 == 0 else 'ex1-white'))
+    c = np.asarray(_turn(box(-11, -7, 11, 7), -35).exterior.coords)[:-1]
+    v, t = loft([c, c], [10 * dz, 201.0]); out.append((_at(v, x, n, g), t, 'glass', 'ex1-crown'))
+    return out
+
 MODELS = [
     dict(name='SkyTower at Pinnacle One Yonge', lat=43.64333, lon=-79.375, radius=12.0, lod=True, pieces=skytower),
     dict(name='Aura', lat=43.65935, lon=-79.38280, radius=8.0, outline=AURA, lod=True, pieces=aura),
     dict(name='Cinesphere', lat=43.62776, lon=-79.41817, radius=20.0, lod=True, pieces=cinesphere),
+    dict(name='Absolute World South', lat=43.59447, lon=-79.63511, radius=8.0, outline=ABS_S, lod=True, pieces=absolute(ABS_S, 175.6, 209, 56)),
+    dict(name='Absolute World North', lat=43.59493, lon=-79.63572, radius=8.0, outline=ABS_N, lod=True, pieces=absolute(ABS_N, 157.9, 200, 50)),
+    dict(name='M City M1', lat=43.58459, lon=-79.64486, radius=8.0, outline=M1, lod=True, pieces=dancing(M1, 199.2)),
+    dict(name='M City M2', lat=43.58386, lon=-79.64412, radius=8.0, outline=M2, lod=True, pieces=dancing(M2, 200.0)),
+    dict(name='Exchange District EX1', lat=43.5907, lon=-79.63975, radius=10.0, lod=True, pieces=ex1),
 ]

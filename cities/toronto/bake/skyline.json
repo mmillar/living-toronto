@@ -931,7 +931,7 @@
   "name": "R. C. Harris Water Treatment Plant",
   "lat": 43.67341,
   "lon": -79.27893,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Art Deco palace of purification",
   "height_m": 20,
   "shape": "long low halls stepping down to the lake",
@@ -941,13 +941,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/7/77/RC_Harris_Water_Treatment_Plant_2009.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "rc-harris-brick"
  },
  {
   "name": "Student Learning Centre",
   "lat": 43.65783,
   "lon": -79.3812,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Snohetta building with a blue underside on Yonge",
   "height_m": 35,
   "shape": "upper volume leaning over a sloped blue triangular underside",
@@ -957,13 +958,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/6/62/Student_Learning_Centre_at_TMU%2C_May_22_2026.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "slc-silver"
  },
  {
   "name": "Maple Leaf Gardens",
   "lat": 43.6622,
   "lon": -79.3803,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "historic 1931 hockey arena",
   "height_m": 30,
   "shape": "block with arched roof behind Art Deco facades",
@@ -973,13 +975,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/b/b1/Maple_Leaf_Gardens_2016.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "maple-leaf-gardens"
  },
  {
   "name": "St. Michael's Cathedral Basilica",
   "lat": 43.65499,
   "lon": -79.37712,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Catholic cathedral with tall spire",
   "height_m": 79.2,
   "shape": "Gothic nave with west tower and needle spire",
@@ -989,13 +992,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/1/11/2018_-_St._Michael%27s_Cathedral_Basilica_-_01.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "st-michaels-brick"
  },
  {
   "name": "Massey Hall",
   "lat": 43.65399,
   "lon": -79.37902,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "historic 1894 concert hall",
   "height_m": 25,
   "shape": "pedimented gable front, fire escapes",
@@ -1005,13 +1009,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/b/bf/Massey_Hall_2022.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "massey-hall-brick"
  },
  {
   "name": "Convocation Hall",
   "lat": 43.66076,
   "lon": -79.39541,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "U of T domed graduation hall",
   "height_m": 28,
   "shape": "round rotunda with shallow green dome and colonnade",
@@ -1021,13 +1026,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/d/d8/UofTConvocationHall.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "convocation-stone"
  },
  {
   "name": "Bata Shoe Museum",
   "lat": 43.66726,
   "lon": -79.40015,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "shoebox museum",
   "height_m": 13,
   "shape": "shoebox with tilted copper lid roof",
@@ -1037,13 +1043,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/c/ce/Bata_Shoe_Museum.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "bata-limestone"
  },
  {
   "name": "Manulife Centre",
   "lat": 43.66868,
   "lon": -79.38823,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "1974 brutalist complex at Bay and Bloor",
   "height_m": 166,
   "shape": "podium with recessed office block and tall slab",
@@ -1053,13 +1060,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/0/07/Manulife_Centre.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "manulife-concrete"
  },
  {
   "name": "E Condos",
   "lat": 43.70727,
   "lon": -79.39795,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "tallest at Yonge and Eglinton",
   "height_m": 195.7,
   "shape": "dark towers with offset cantilevered notch at pool level",
@@ -1068,13 +1076,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/5/54/E_Condos.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "e-condos-charcoal"
  },
  {
   "name": "Toronto Reference Library",
   "lat": 43.67187,
   "lon": -79.38667,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Moriyama library at Yonge and Bloor",
   "height_m": 36.3,
   "shape": "terraced brick block with glass-box entrance",
@@ -1084,13 +1093,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/1/11/Toronto_Reference_Library_April_2023.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "reference-library-brick"
  },
  {
   "name": "Soldiers' Tower",
   "lat": 43.66354,
   "lon": -79.39522,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Gothic carillon tower at U of T",
   "height_m": 43.6,
   "shape": "slender square tower with pinnacles",
@@ -1100,13 +1110,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/d/d2/Soldiers%27_Tower._View_from_south-east.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "soldiers-tower-stone"
  },
  {
   "name": "Ontario Place Pods",
   "lat": 43.6284,
   "lon": -79.41757,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Zeidler's pods over the lake",
   "height_m": 25,
   "shape": "linked glass pods on steel masts over water",
@@ -1116,13 +1127,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/8/84/Ontario_Place_at_night_-_20200223_-_01.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "ontario-place-pods"
  },
  {
   "name": "Hotel X Toronto",
   "lat": 43.6332,
   "lon": -79.41214,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Exhibition Place hotel tower",
   "height_m": 100,
   "shape": "slender tower, stepped glass crown with X logo box",
@@ -1132,13 +1144,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/0/0f/Hotel_X_Toronto%2C_June_18_2025.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "hotel-x"
  },
  {
   "name": "Redpath Sugar Refinery",
   "lat": 43.64277,
   "lon": -79.37086,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "working refinery by Sugar Beach",
   "height_m": 40,
   "shape": "boxy industrial blocks with silos",
@@ -1148,13 +1161,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/b/b0/Approaching_the_Redpath_Sugar_Refinery_on_Queen%27s_Quay_Toronto.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "redpath-white"
  },
  {
   "name": "Absolute World South",
   "lat": 43.59447,
   "lon": -79.63511,
-  "verdict": "tbd",
+  "verdict": "reshape",
   "why": "the Marilyn Monroe tower, Mississauga's signature",
   "height_m": 175.6,
   "shape": "oval floor plates rotate 209 degrees over 56 floors, hourglass waist",
@@ -1166,13 +1180,15 @@
    "https://upload.wikimedia.org/wikipedia/commons/7/74/Absolute_World_-_20250701.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "absolute-white-bands",
+  "verdict_why": "drawn as a straight oval; hand-built twisting 209 degrees"
  },
  {
   "name": "Absolute World North",
   "lat": 43.59493,
   "lon": -79.63572,
-  "verdict": "tbd",
+  "verdict": "reshape",
   "why": "shorter Marilyn Monroe twin",
   "height_m": 157.9,
   "shape": "rotating oval floor plates, about 200 degrees over 50 floors",
@@ -1183,13 +1199,15 @@
    "https://upload.wikimedia.org/wikipedia/commons/8/82/Absolute_World_January_2016.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "absolute-white-bands",
+  "verdict_why": "drawn as a straight oval; hand-built twisting 200 degrees"
  },
  {
   "name": "M City M3",
   "lat": 43.58346,
   "lon": -79.64611,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "tallest in Mississauga",
   "height_m": 260.3,
   "shape": "slim slab, sawtooth balconies, sloped stepped crown",
@@ -1200,13 +1218,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/8/86/Skyline_of_Mississauga.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "m3-black-white"
  },
  {
   "name": "M City M1",
   "lat": 43.58459,
   "lon": -79.64486,
-  "verdict": "tbd",
+  "verdict": "reshape",
   "why": "wavy dancing tower",
   "height_m": 199.2,
   "shape": "floor groups shift side to side, zigzag silhouette",
@@ -1216,13 +1235,15 @@
    "https://upload.wikimedia.org/wikipedia/commons/c/cc/ValG_M1M2.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "m-city-white",
+  "verdict_why": "drawn as a plain slab; hand-built with floor groups stepping side to side"
  },
  {
   "name": "M City M2",
   "lat": 43.58386,
   "lon": -79.64412,
-  "verdict": "tbd",
+  "verdict": "reshape",
   "why": "wavy twin of M1",
   "height_m": 200,
   "shape": "same zigzag as M1, turned 90 degrees",
@@ -1232,13 +1253,15 @@
    "https://upload.wikimedia.org/wikipedia/commons/c/cc/ValG_M1M2.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "m-city-white",
+  "verdict_why": "drawn 16 m tall in the data; hand-built at 200 m, stepping side to side"
  },
  {
   "name": "Mississauga Civic Centre",
   "lat": 43.58897,
   "lon": -79.64455,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "postmodern city hall with lattice clock tower",
   "height_m": 92,
   "shape": "gabled hall, drum council chamber, tower with green pyramid roofs, steel lattice clock tower",
@@ -1249,13 +1272,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/d/d8/Night_in_Mississauga_%2816460647162%29.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "mississauga-civic"
  },
  {
   "name": "Square One Shopping Centre",
   "lat": 43.59264,
   "lon": -79.64369,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "Ontario's largest mall",
   "height_m": 15,
   "shape": "sprawling low footprint, glass rotunda entrances",
@@ -1265,13 +1289,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/b/b3/SquareOne_in_Mississauga%2C_September_13_2025_%2803%29.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "square-one"
  },
  {
   "name": "The Palace Pier",
   "lat": 43.63151,
   "lon": -79.47454,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "1978 gateway tower at the Humber",
   "height_m": 138,
   "shape": "cruciform plan with stepped notched corners",
@@ -1282,13 +1307,16 @@
    "https://upload.wikimedia.org/wikipedia/commons/a/a7/Palace_Pier_and_Humber_Bay_Arch_Bridge%2C_Toronto_2026.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "palace-pier-concrete",
+  "height": 138,
+  "verdict_why": "drawn about 30 m tall in the data; its height is corrected"
  },
  {
   "name": "Palace Place",
   "lat": 43.63149,
   "lon": -79.47263,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "dark glass twin of Palace Pier",
   "height_m": 138,
   "shape": "cruciform plan, chamfered corners",
@@ -1298,13 +1326,14 @@
    "https://upload.wikimedia.org/wikipedia/commons/d/d8/Palace_Place_tower_from_Humber_Bay_park_area%2C_Toronto_2026.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "palace-place-glass"
  },
  {
   "name": "Eau du Soleil",
   "lat": 43.62347,
   "lon": -79.47993,
-  "verdict": "tbd",
+  "verdict": "look",
   "why": "twin towers, tallest in Etobicoke",
   "height_m": 228.2,
   "shape": "folded faceted facade, seems to twist and taper, sloped crown; both towers (228 m and 181 m) on one podium",
@@ -1315,7 +1344,8 @@
    "https://upload.wikimedia.org/wikipedia/commons/e/ea/Skyline_of_The_Queensway_Humber_Bay%2C_Toronto_2026.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "eau-du-soleil"
  },
  {
   "name": "Exchange District EX1",
@@ -1331,7 +1361,9 @@
    "https://upload.wikimedia.org/wikipedia/commons/8/8e/Exchange_District_in_Mississauga_-_20250701-193442499.jpg"
   ],
   "refs": [],
-  "batch": 3
+  "batch": 3,
+  "look": "ex1-black",
+  "verdict_why": "not in the map data (finished 2026); hand-built as stacked boxes"
  },
  {
   "name": "Pearson Terminal 1",

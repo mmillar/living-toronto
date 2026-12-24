@@ -46,6 +46,29 @@ def test_models_cover_the_buildings_they_replace():
     assert cover(model('Cinesphere')).contains(Point(0, 0).buffer(18.5))
     assert cover(model('Aura')).contains(Polygon(SK.AURA).buffer(-0.5))
 
+def test_absolute_towers_twist():
+    """Absolute World: oval floor plates turning 209 degrees (south, 175.6 m) and 200 degrees (north, 157.9 m)"""
+    import numpy as np
+    for name, h in (('Absolute World South', 175.6), ('Absolute World North', 157.9)):
+        assert abs(top(name) - h) < 0.02 * h
+        V = np.vstack([v for v, _, _, _ in model(name)['pieces'](0.0, 0.0, 100.0, 1.0)]); lo, hi = V[np.isclose(V[:, 2], 100)], V[np.isclose(V[:, 2], 100 + h)]
+        a = lambda P: np.degrees(np.arctan2(*(P[np.argmax(np.hypot(P[:, 0], P[:, 1]))][[1, 0]])))   # bearing of the plate's far end
+        assert abs(((a(hi) - a(lo)) % 180) - 0) > 10                                                 # the top plate is turned
+
+def test_m_city_dancing_towers():
+    """M City M1 and M2: about 200 m, their floor groups stepping side to side"""
+    import numpy as np
+    for name in ('M City M1', 'M City M2'):
+        assert abs(top(name) - 199.5) < 0.02 * 199.5
+        ps = model(name)['pieces'](0.0, 0.0, 100.0, 1.0); cs = [np.asarray(v)[:, :2].mean(0) for v, _, _, _ in ps]
+        assert len(ps) >= 6 and max(np.hypot(*(c - cs[0])) for c in cs) > 2
+
+def test_exchange_district_ex1():
+    """EX1: 201 m of six-storey boxes, each turned a quarter turn from the one below, black and white, a magenta crown"""
+    ps = model('Exchange District EX1')['pieces'](0.0, 0.0, 100.0, 1.0)
+    assert abs(top('Exchange District EX1') - 201) < 0.02 * 201
+    assert {t for _, _, _, t in ps} == {'ex1-black', 'ex1-white', 'ex1-crown'}
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):
