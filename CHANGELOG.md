@@ -153,6 +153,22 @@ and Seattle are unchanged unless noted.
 - **The Legislature** in pink-brown sandstone.
 - **New materials:** gold and dark glass, titanium, bright metal, concrete, sandstone, and lit screens.
 - **Aircraft obstruction lights** on tall towers are blinking points, not a red band (all cities).
+- **The GTA's recognisable buildings** (`cities/toronto/bake/skyline.json`): 127 buildings people look for, each
+  checked against photos of it, delivered in five batches:
+  - **Looks:** 124 colours and finishes (matte, glass, metal, gold) matched to photos (e.g., Scotia Plaza's red
+    granite, the TD Centre's black towers, the CBC's red grid, Emerald Park's green glass). A city lists them in
+    `bake.json` `"looks"`; tint ids from 32 read them from a small palette texture, and a look's windows take its own
+    glass, so dark towers stay dark (all cities).
+  - **Built by hand where the map data lacks the shape** (`cities/toronto/bake/skyline.py`): the twisting Absolute
+    World towers, M City's stepping towers, SkyTower at Pinnacle One Yonge, Aura's crown, Exchange District EX1,
+    Festival Tower A, the Cinesphere, the Dunlap Observatory's dome, Pearson's control tower, the Port Credit
+    Lighthouse, Vaughan City Hall's clock tower, the Ismaili Centre's glass roof and the Humber Bay Arch Bridge.
+  - **Every model has near, mid and far versions** (at most 5,000, 1,500 and 200 triangles), and each batch passed a
+    frame-time gate on the high and low settings before it shipped: the busiest view stayed under its 9.2 ms baseline.
+  - **Corrections:** an entry may name the other towers of its group, and correct a drawn height (e.g., The Palace
+    Pier, drawn about 30 m tall, is 138 m).
+  - **Shape builders** (twist, setback stack, taper) and a partial rebake of the 4 km blocks that hold named
+    buildings (`tools/bake/rebake.py`).
 
 ## The edge of the map
 
