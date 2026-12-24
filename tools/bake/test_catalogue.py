@@ -51,6 +51,7 @@ def test_extra_points_give_the_other_towers_of_a_group_the_same_entry():
     m = C.Matcher(load([entry(name='Pair', lon=10, lat=10, also=[[10, 40]])]), FOOT)       # also: [lat, lon] of each other tower
     assert m.entry_for(0)['name'] == 'Pair' and m.entry_for(1)['name'] == 'Pair'
     raises(lambda: C.Matcher(load([entry(name='Pair', lon=10, lat=10, also=[[-30, 10]])]), FOOT), 'Pair')
+    assert C.Matcher(load([entry(name='One', lon=10, lat=10, also=[[12, 12]])]), FOOT).entry_for(0)['name'] == 'One'   # two of its points on one building
 
 def test_part_override():
     es = load([entry(parts=[[5, 5, 'gold']])]); m = C.Matcher(es, FOOT); e = m.entry_for(0)

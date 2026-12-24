@@ -81,7 +81,7 @@ class Matcher:
                 hits = [int(k) for k in tree.query(p.buffer(REACH), predicate='intersects')]
                 if not hits: raise CatalogueError(f'{e["name"]}: no building within {REACH:.0f} m of its point' + (f' {i}' if i else ''))
                 k = min(hits, key=lambda k: footprints[k].distance(p))
-                if k in self.of: raise CatalogueError(f'{self.of[k]["name"]} and {e["name"]} are the same drawn building: give it one entry, with parts for its towers')
+                if k in self.of and self.of[k] is not e: raise CatalogueError(f'{self.of[k]["name"]} and {e["name"]} are the same drawn building: give it one entry, with parts for its towers')
                 self.of[k] = e
     def entry_for(self, k):
         return self.of.get(k)
