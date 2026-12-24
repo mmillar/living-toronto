@@ -33,7 +33,9 @@ def load_catalogue(src, looks, models, fwd, draft=False):
         x, n = (float(a) for a in fwd(e['lon'], e['lat']))
         parts = [(*(float(a) for a in fwd(lon, lat)), look_id(k)) for lat, lon, k in e.get('parts', [])]
         also = [tuple(float(a) for a in fwd(lon, lat)) for lat, lon in e.get('also', [])]   # the other towers of a group
-        out.append(dict(name=name, x=x, n=n, verdict=v, look_id=look_id(e.get('look')), parts=parts, also=also))
+        h = e.get('height')                                    # the real height, where the map data has it wrong
+        if h is not None and not (isinstance(h, (int, float)) and 0 < h < 700): raise CatalogueError(f'{name}: height {h!r} is not a height in metres')
+        out.append(dict(name=name, x=x, n=n, verdict=v, look_id=look_id(e.get('look')), parts=parts, also=also, height=float(h) if h is not None else None))
     return out
 
 

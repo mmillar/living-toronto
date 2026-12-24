@@ -31,6 +31,10 @@ def test_load_checks_every_entry():
 
 FOOT = [box(0, 0, 20, 20), box(30, 0, 50, 20)]
 
+def test_an_entry_may_correct_the_drawn_height():
+    assert load([entry(height=138)])[0]['height'] == 138.0 and load([entry()])[0]['height'] is None
+    raises(lambda: load([entry(height=-5)]), 'A')
+
 def test_point_in_footprint_picks_the_building():
     m = C.Matcher(load([entry(name='A', lon=40, lat=10)]), FOOT)
     assert m.entry_for(0) is None and m.entry_for(1)['name'] == 'A'

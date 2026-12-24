@@ -579,6 +579,7 @@ def building_tile(tx, ty):
     ks = BYT.get((tx, ty), [])
     for k in ks:
         hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
+        entry = MATCH.entry_for(k)
         if BAREA[k] < 12: continue
         kept, kept_h = False, None
         for mi, mdl in enumerate(LM_XYR):      # a hand-built model stands here: keep only what of the building it does not cover
@@ -604,6 +605,8 @@ def building_tile(tx, ty):
         for rx, hv in HEIGHTS:
             if nm and rx.search(nm): h = hv; break
         if kept_h: h = float(kept_h)
+        if entry and entry['height']: h = h_fix = entry['height']   # a named building's real height, where the data has it wrong
+        else: h_fix = None
         h_known = h
         hood = hood_at(x, n)
         if h is None:
@@ -617,7 +620,7 @@ def building_tile(tx, ty):
             elif BAREA[k] < 240: h = 6.8 + rnd01(x, n) * 2.2
             else: h = 8.0
         h = float(np.clip(h, 2.6, 700)); r = rnd01(x, n)
-        lm = landmark(nm); entry = MATCH.entry_for(k)
+        lm = landmark(nm)
         if entry and entry['look_id']: lm = look_of(entry['look_id'])
         if PART_TREE is not None:
             mine = OWNED.get(k, []) if not kept else []
@@ -625,6 +628,8 @@ def building_tile(tx, ty):
             if mine and parts_usable(lv, h_known) and parts_cover(g, [PARTS[j][0] for j in mine]):
                 c = shapely.get_coordinates(g); z0 = float(height(c[:, 0], c[:, 1]).min())
                 sty_b, tint_b = lm if lm else (style(hood, h, BAREA[k], bcls, sub or '', r), 0)
+                top_ = max((t for _, _, t in lv if t is not None), default=None)
+                if h_fix and top_: lv = [(pg, b0, h_fix if t0 == top_ else t0) for pg, b0, t0 in lv]   # its tallest part
                 for j, (pg, b0, t0) in zip(mine, lv):
                     tg = PARTS[j][1]; sty_n, tint = part_material(tg) or (sty_b, tint_b); rs_ = tg.get('roof:shape', 'flat')
                     if entry and entry['look_id']: sty_n, tint = look_of(MATCH.part(entry, pg) or entry['look_id'])   # a named building's look covers its parts
