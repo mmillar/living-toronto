@@ -44,7 +44,7 @@
     },
     {
       "name": "rbp-gold",
-      "wall": "#a8803a",
+      "wall": "#c89a45",
       "finish": "gold",
       "grid": [
         3.9,
@@ -52,7 +52,7 @@
         0.97,
         0.9
       ],
-      "spandrel": "#8a6a2e",
+      "spandrel": "#a67c34",
       "roof": "#6b5a3a"
     },
     {

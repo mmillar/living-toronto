@@ -58,7 +58,8 @@ void main(){
       ${'' /* too far to resolve windows, a facade still shows its floors as bands of glazing */}
       win=mix(mix(wf*wfh*.92,wy*wf*.96,lodF),wx*wy,lod)*top; id=h21(ce+vec2(r*311.,floor(th*20.)));
       if(look) alb=mix(lk2.rgb,wall,wy); ${'' /* the spandrel bands between window rows */}
-      vec3 gl=mix(vec3(.13,.15,.17),vec3(.26,.31,.35),r3); alb=mix(alb,mix(gl,wall*.55,glass*.35),win*(.86));
+      vec3 gl=mix(vec3(.13,.15,.17),vec3(.26,.31,.35),r3); if(look) gl=glass>.5?wall*.85:mix(gl,wall*.5,.6); ${'' /* a look's windows take its own glass, so a dark tower stays dark */}
+      alb=mix(alb,mix(gl,wall*.55,glass*.35),win*(.86));
       if(st!=5&&px<.45&&lod>.5) alb*=1.-.18*smoothstep(wf*.5+.06,wf*.5,abs(fr.x))*smoothstep(wfh*.5+.02,wfh*.5+.10,-(fr.y-.04)+.02)*(1.-win);
       ${'' /* who is awake: homes peak in the evening, offices in the day with a sparse late floor */}
       float hr=uHour, home=smoothstep(16.,19.5,hr)*(1.-smoothstep(21.8,25.,hr))+(1.-smoothstep(0.,1.2,hr))*.28+smoothstep(5.2,7.,hr)*(1.-smoothstep(7.5,9.5,hr))*.6, off=smoothstep(6.,8.5,hr)*(1.-smoothstep(17.5,21.5,hr))+.11;

@@ -16,12 +16,13 @@ async function page(q, extra = []) {
   if (q) await p.evaluate((q) => lb.e.setQuality(q), q); await p.waitForTimeout(3000);
   return { b, p };
 }
-async function pose(p, [x, z, dist, az, tilt], hour) {
-  await p.evaluate(({ x, z, dist, az, tilt, hour }) => { lb.e.rig.follow = null; lb.e.rig.snap({ x, z, dist, az, tilt }); lb.clock.setLight(hour); document.getElementById('ui').style.opacity = 0; lb.labels.on = false; lb.world.group.visible = false; }, { x, z, dist, az, tilt, hour });
-  await p.waitForTimeout(1200); await p.waitForFunction(() => lb.e.city.pending === 0 && lb.e.city.stats().queue === 0, null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(2500);
+async function pose(p, [x, z, dist, az, tilt], hour, aim = 0) {
+  await p.evaluate(({ x, z, dist, az, tilt, hour, aim }) => { const y = lb.e.city.height(x, z) + aim; const at = lb.e.rig.focus.clone().set(x, y, z); lb.e.rig.follow = aim ? () => at : null; lb.e.rig.snap({ x, z, dist, az, tilt }); lb.clock.weather = () => ({ cloud: 0.15, visibilityM: 40000, precipMmH: 0, rainMmH: 0, snowMmH: 0 }); lb.clock.preview = null; lb.clock.setLight(hour); document.getElementById('ui').style.opacity = 0; lb.labels.on = false; lb.world.group.visible = false; }, { x, z, dist, az, tilt, hour, aim });
+  await p.waitForTimeout(hour === undefined ? 1200 : 6000); await p.waitForFunction(() => lb.e.city.pending === 0 && lb.e.city.stats().queue === 0, null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(2500);
 }
-// by day from the south-west (looking north-east) and close from the south-east, and at night from the south-west
-const VIEWS = [['day-sw', 900, 45, 20, 13], ['day-se', 350, 315, 12, 13], ['night', 900, 45, 20, 21.5]];
+// by day from the south-west (looking north-east) and closer from the south-east, and at night from the south-west; from
+// high enough and close enough that nearer towers rarely block the view, at a distance set by its height
+const VIEWS = [['day-sw', 2.2, 45, 32, 13], ['day-se', 1.6, 315, 25, 13], ['night', 2.2, 45, 32, 21.5]];
 
 if (cmd === 'perf') {
   const at = (lat, lon) => xz(lat, lon);
@@ -56,8 +57,8 @@ if (cmd === 'perf') {
   for (const e of list) {
     const [x, z] = xz(e.lat, e.lon), s = slug(e.name), h = e.height_m ?? 150;
     for (const [v, dist, az, tilt, hour] of VIEWS) {
-      await pose(p, [x, z, Math.max(dist, h * (v === 'day-se' ? 2.2 : 4)), az, tilt], hour);
-      const f = `${dir(cmd)}/${s}-${arg}-${v}.png`; await p.screenshot({ path: f }); console.log(f);
+      await pose(p, [x, z, Math.max(v === 'day-se' ? 220 : 300, h * dist), az, tilt], hour, h * 0.45);
+      const f = `${dir(cmd)}/${s}-${arg}-${v}.png`; await p.screenshot({ path: f, timeout: 90000 }).catch((e) => console.log('skip', f, e.message.slice(0, 80))); console.log(f);
     }
   }
   await b.close();
