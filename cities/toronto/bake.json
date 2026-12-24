@@ -105,7 +105,7 @@
     },
     {
       "name": "scotia-red",
-      "wall": "#7c3024",
+      "wall": "#5e2419",
       "finish": "matte",
       "grid": [
         3.9,
@@ -113,7 +113,7 @@
         0.45,
         0.95
       ],
-      "spandrel": "#6a2a20",
+      "spandrel": "#4f1f17",
       "roof": "#4a2a25"
     },
     {
@@ -190,7 +190,7 @@
     },
     {
       "name": "cibc-blue",
-      "wall": "#5d86ac",
+      "wall": "#3f6c98",
       "finish": "glass",
       "grid": [
         4.2,
@@ -198,7 +198,7 @@
         0.97,
         0.88
       ],
-      "spandrel": "#cfd8de"
+      "spandrel": "#c2ced8"
     },
     {
       "name": "commerce-north-limestone",
