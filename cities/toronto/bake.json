@@ -1205,6 +1205,315 @@
         0.55
       ],
       "roof": "#5d6062"
+    },
+    {
+      "name": "ritz-carlton-glass",
+      "wall": "#5f8a8a",
+      "finish": "glass",
+      "grid": [
+        3.6,
+        1.5,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "name": "queens-quay-terminal",
+      "wall": "#cbbf9f",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        2.4,
+        0.4,
+        0.55
+      ],
+      "roof": "#7c9a96"
+    },
+    {
+      "name": "tiff-festival-tower",
+      "wall": "#8d969c",
+      "finish": "glass",
+      "grid": [
+        3.2,
+        1.5,
+        0.95,
+        0.75
+      ],
+      "spandrel": "#c9ced1"
+    },
+    {
+      "name": "king-edward-brick",
+      "wall": "#7d4a36",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        2.2,
+        0.35,
+        0.6
+      ],
+      "roof": "#5a5654"
+    },
+    {
+      "name": "hudsons-bay-sandstone",
+      "wall": "#7e4a3a",
+      "finish": "matte",
+      "grid": [
+        4.2,
+        2.4,
+        0.4,
+        0.6
+      ],
+      "roof": "#5e5a57"
+    },
+    {
+      "name": "four-seasons-glass",
+      "wall": "#8fa5b5",
+      "finish": "glass",
+      "grid": [
+        3.4,
+        1.5,
+        0.95,
+        0.85
+      ],
+      "spandrel": "#dde3e6"
+    },
+    {
+      "name": "terracotta-299-queen",
+      "wall": "#d8cba8",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.4,
+        0.4,
+        0.6
+      ],
+      "roof": "#9c968a"
+    },
+    {
+      "name": "enercare-white",
+      "wall": "#d6d0c4",
+      "finish": "matte",
+      "grid": [
+        5.0,
+        3.0,
+        0.2,
+        0.3
+      ],
+      "roof": "#c9c6c0"
+    },
+    {
+      "name": "gladstone-brick",
+      "wall": "#8a4632",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        2.4,
+        0.35,
+        0.6
+      ],
+      "roof": "#5a4c46"
+    },
+    {
+      "name": "daniels-stone",
+      "wall": "#6f6b63",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.2,
+        0.3,
+        0.55
+      ],
+      "roof": "#4e5254"
+    },
+    {
+      "name": "conservatory-brick",
+      "wall": "#8b4a37",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.4,
+        0.35,
+        0.55
+      ],
+      "roof": "#5f6b66"
+    },
+    {
+      "name": "masonic-temple",
+      "wall": "#4f4c49",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.4,
+        0.3,
+        0.55
+      ],
+      "roof": "#44423f"
+    },
+    {
+      "name": "don-jail-stone",
+      "wall": "#b9ab8c",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.4,
+        0.3,
+        0.5
+      ],
+      "roof": "#7b7d7c"
+    },
+    {
+      "name": "mars-brick",
+      "wall": "#8c5a42",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.4,
+        0.4,
+        0.55
+      ],
+      "roof": "#646464"
+    },
+    {
+      "name": "bergeron-silver",
+      "wall": "#c3c9cf",
+      "finish": "metal",
+      "grid": [
+        4.0,
+        2.0,
+        0.4,
+        0.4
+      ],
+      "roof": "#a7adb2"
+    },
+    {
+      "name": "pioneer-village-corten",
+      "wall": "#8a4a2c",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.0,
+        0.5,
+        0.6
+      ],
+      "roof": "#6b4a3a"
+    },
+    {
+      "name": "pacific-mall-brick",
+      "wall": "#8a5244",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        3.0,
+        0.2,
+        0.3
+      ],
+      "roof": "#6e6e6e"
+    },
+    {
+      "name": "scarborough-town-centre",
+      "wall": "#c8bba4",
+      "finish": "matte",
+      "grid": [
+        5.0,
+        3.0,
+        0.2,
+        0.3
+      ],
+      "roof": "#a7a196"
+    },
+    {
+      "name": "kpmg-green-glass",
+      "wall": "#7fa1a4",
+      "finish": "glass",
+      "grid": [
+        3.8,
+        1.5,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "name": "transit-city-5",
+      "wall": "#6e8796",
+      "finish": "glass",
+      "grid": [
+        3.1,
+        1.6,
+        0.95,
+        0.6
+      ],
+      "spandrel": "#e8eaea"
+    },
+    {
+      "name": "yonge-sheppard-black",
+      "wall": "#222324",
+      "finish": "matte",
+      "grid": [
+        3.6,
+        1.6,
+        0.95,
+        0.45
+      ],
+      "roof": "#2e2f30"
+    },
+    {
+      "name": "vari-hall-brick",
+      "wall": "#c9ad7a",
+      "finish": "matte",
+      "grid": [
+        4.0,
+        2.4,
+        0.4,
+        0.55
+      ],
+      "roof": "#6d9a86"
+    },
+    {
+      "name": "sheridan-glass",
+      "wall": "#8b979e",
+      "finish": "glass",
+      "grid": [
+        4.0,
+        1.5,
+        0.95,
+        0.85
+      ]
+    },
+    {
+      "name": "living-arts-centre",
+      "wall": "#d3d3cf",
+      "finish": "matte",
+      "grid": [
+        4.5,
+        2.4,
+        0.3,
+        0.45
+      ],
+      "roof": "#9a9c9e"
+    },
+    {
+      "name": "humber-arch-white",
+      "wall": "#eeeeec",
+      "finish": "matte",
+      "grid": [
+        3.0,
+        3.0,
+        0.05,
+        0.05
+      ],
+      "roof": "#eeeeec"
+    },
+    {
+      "name": "brampton-city-hall",
+      "wall": "#a4553a",
+      "finish": "matte",
+      "grid": [
+        3.8,
+        2.2,
+        0.4,
+        0.55
+      ],
+      "roof": "#4f5356"
     }
   ]
 }

@@ -130,6 +130,31 @@ def ismaili_roof(x, n, g, detail=1.0):
     v, t = loft([b, b * 0.06], [12.0, 25.0])
     return [(_at(v, x, n, g), t, 'glass', 'ismaili-glass')]
 
+# ------------------------------------------------------------------------------------ Humber Bay Arch Bridge
+def _tube(pts, side, r):
+    """a chain of square-section boxes through 3D points, each section standing in the plane of `side` and vertical"""
+    up = np.array([0, 0, 1.0]); V, I = [], []
+    for k in range(len(pts) - 1):
+        ring = lambda p: [p + side * a * r + up * b * r for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        o = len(V); V += ring(pts[k]) + ring(pts[k + 1])
+        for i in range(4): j = (i + 1) % 4; I += [o + i, o + j, o + 4 + i, o + j, o + 4 + j, o + 4 + i]
+        I += [o, o + 2, o + 1, o, o + 3, o + 2, o + 4, o + 5, o + 6, o + 4, o + 6, o + 7]
+    return np.asarray(V), np.asarray(I)
+
+# the drawn deck, from its OSM line: 131 m from 43.63234,-79.47087 to 43.63134,-79.47172
+HUMBER_AXIS = np.array([-68.5, -111.0]) / np.hypot(-68.5, -111.0)
+
+def humber_arches(x, n, g, detail=1.0):
+    """two white steel arches 100 m across, leaning together over the deck to 21.3 m above the water."""
+    u = np.array([*HUMBER_AXIS, 0.0]); side = np.array([-HUMBER_AXIS[1], HUMBER_AXIS[0], 0.0]); out = []
+    for sgn in (-1, 1):
+        pts = []
+        for s_ in np.linspace(-52, 52, max(8, round(18 * detail))):
+            z = 3.0 + 17.6 * (1 - (s_ / 52) ** 2); off = sgn * (4.5 - 3.2 * (z - 3.0) / 17.6)
+            pts.append(u * s_ + side * off + np.array([0, 0, z]))
+        v, t = _tube(pts, side, 0.7); out.append((_at(v, x, n, g), t, 'structure', 'humber-arch-white'))
+    return out
+
 MODELS = [
     dict(name='SkyTower at Pinnacle One Yonge', lat=43.64333, lon=-79.375, radius=12.0, lod=True, pieces=skytower),
     dict(name='Aura', lat=43.65935, lon=-79.38280, radius=8.0, outline=AURA, lod=True, pieces=aura),
@@ -145,4 +170,5 @@ MODELS = [
     dict(name='David Dunlap Observatory', lat=43.86236, lon=-79.42231, radius=13.0, lod=True, pieces=dunlap),
     dict(name='Vaughan City Hall', lat=43.85561, lon=-79.50757, radius=0.5, lod=True, pieces=vaughan_tower),
     dict(name='Ismaili Centre Toronto', lat=43.72382, lon=-79.33335, radius=0.5, lod=True, pieces=ismaili_roof),
+    dict(name='Humber Bay Arch Bridge', lat=43.63184, lon=-79.471295, radius=0.5, lod=True, pieces=humber_arches, far=lambda x, n, g: []),
 ]
