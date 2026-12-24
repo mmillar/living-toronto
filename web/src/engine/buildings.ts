@@ -85,7 +85,7 @@ void main(){
   if(tint==11){ alb=vec3(.26,.40,.58)*(.88+.18*noise(vP.xz*.35+vP.y*.4)); spec=.5; emit*=.15; }
   if(tint==12){ alb=vec3(.72,.74,.76)*(.9+.14*noise(vP.xz*.3+vP.y*.5)); spec=.65; emit*=.12; }
   if(tint==13) spec=max(spec,.45);
-  if(look){ float fin=lk0.a; if(fin>2.5){ alb*=vec3(1.06,.96,.74); spec=max(spec,.55); } else if(fin>1.5){ alb*=.9+.14*noise(vP.xz*.3+vP.y*.5); spec=.65; emit*=.12; } else if(fin>.5) spec=max(spec,.45); }
+  if(look){ float fin=lk0.a; if(fin>2.5){ alb*=vec3(1.06,.96,.74); spec=max(spec,.55); } else if(fin>1.5){ alb*=.9+.14*noise(vP.xz*.3+vP.y*.5); spec=.65; } ${'' /* a metal-clad tower keeps its lit windows at night */} else if(fin>.5) spec=max(spec,.45); }
   if(tint==17&&up<.5){ float cell=h21(floor(vP.xz/9.)+floor(vP.y/7.)); vec3 k=.55+.45*cos(6.2832*(vec3(0.,.33,.67)+fract(uTime*.03+cell)));
     alb=vec3(.04); emit+=k*(.35+uLamps*1.7)*(.85+.15*sin(uTime*2.+cell*20.)); }
   if(tint==6){ alb=vec3(.92,.92,.94); emit=mix(vec3(1.,.96,.92),vec3(1.,.12,.08),smoothstep(.22,.3,abs(vH/max(H,1.)-.55)))*uLamps*1.4; }
