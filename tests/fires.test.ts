@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boxesNear, nearestRoof } from '../web/src/engine/roofs.ts';
-import { alarmIcon, aroundBuilding, iconScale, blockAround, laneSpots, lineSpots, lotSpots, placeTrucks, bellPattern, fireIconSvg, ringOnSelect, inBuilding, parkHeading, parkTrucks, sprays, streamOf, truckKind } from '../web/src/live/fire-scene.ts';
+import { alarmIcon, aroundBuilding, iconScale, blockAround, laneSpots, lineSpots, lotSpots, placeTrucks, fireIconSvg, inBuilding, parkHeading, parkTrucks, sprays, streamOf, truckKind } from '../web/src/live/fire-scene.ts';
 
 /** a tile's building boxes as the bake packs them: x0, -z1, x1, -z0, base, top, name, in quarter metres from its centre */
 const tile = (cx: number, cz: number, boxes: [number, number, number, number, number][]) => ({
@@ -82,28 +82,6 @@ describe('a fire on the map', () => {
     expect(parkHeading(L, 45, () => true)).toBe(45);
   });
 
-  it('rings for a fire when it is selected, but not when the fire already selected is chosen again', () => {
-    const fire = { id: 'toronto-fire:F1', kind: 'fire', props: { alarm: 2 } }, other = { id: 'x', kind: 'road-closure', props: {} };
-    expect(ringOnSelect(null, fire)).toBe(2);
-    expect(ringOnSelect('toronto-fire:F9', fire)).toBe(2);
-    expect(ringOnSelect('toronto-fire:F1', fire)).toBeNull();
-    expect(ringOnSelect(null, other)).toBeNull();
-    expect(ringOnSelect(null, undefined)).toBeNull();
-    expect(ringOnSelect(null, { ...fire, props: {} })).toBe(0);
-  });
-
-  it('rings once for each alarm, up to five, and a short ring below the first alarm', () => {
-    const rings = (a: number) => bellPattern(a).length;
-    expect([0, 1, 2, 3, 5, 9].map(rings)).toEqual([1, 1, 2, 3, 5, 5]);
-    const [low] = bellPattern(0), [one] = bellPattern(1);
-    expect(low.seconds).toBeLessThan(one.seconds);
-    // short and quick: even five alarms are over within four seconds, and each ring lasts under a second
-    const five = bellPattern(5), last = five[five.length - 1];
-    expect(last.at + last.seconds).toBeLessThanOrEqual(4);
-    for (const r of five) expect(r.seconds).toBeLessThan(1);
-    const three = bellPattern(3);
-    for (let i = 1; i < three.length; i++) expect(three[i].at).toBeGreaterThan(three[i - 1].at + three[i - 1].seconds);   // a pause between rings
-  });
 });
 
 describe('the trucks at a fire in a building', () => {

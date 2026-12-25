@@ -248,9 +248,6 @@ and Seattle are unchanged unless noted.
     until the fire or the buildings round it change. Outdoor fires line their street.
   - **Water.** Pumpers and aerials within reach pour water on the building: each stream a thin tube along an arc with
     bands running along it, bent on the graphics card (about 160 triangles a stream, one draw call for all).
-  - **Bell.** Selecting a fire rings an alarm bell made in the browser, once for each alarm it has reached (up to five
-    short rings; one shorter ring below the first alarm); a new ring cuts off the one still sounding. It sounds only
-    after the visitor has clicked on the page; the "Bell when a fire is selected" layer switch turns it off.
   - **Jumping between fires.** The count beside the "Fires now" layer goes to a fire, then the next with each click,
     and each fire's card has a "Next fire" button. The camera comes in to about 380 m, close enough to see the trucks.
     Any layer can offer this for its events (`jump` in `web/src/live/layers.ts`).

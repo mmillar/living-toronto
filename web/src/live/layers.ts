@@ -41,7 +41,6 @@ export const LAYERS: Layer[] = [
   { id: 'outageshade', name: 'Outage areas shaded', group: 'City life', on: false, icon: 'bolt', color: '#d98a2b', far: 99, tab: 'events' },
   { id: 'fires', name: 'Fires now', group: 'City life', on: true, events: ['fire'], icon: 'fire', color: '#d2401f', far: 99, note: 'live', jump: 'fire', tab: 'events' },
   { id: 'police', name: 'Police calls', group: 'City life', on: true, events: ['police'], icon: 'shield', color: '#1d2f55', far: 99, note: 'general', jump: 'call', tab: 'events' },
-  { id: 'firebell', name: 'Bell when a fire is selected', group: 'City life', on: true, icon: 'bell', color: '#d2401f', far: 99, tab: 'events' },
   { id: 'safety', name: 'Published safety reports', group: 'City life', on: false, events: ['crime-report', 'fire-report'], icon: 'dot', color: '#7a7f88', far: 30, note: 'historical' },
   { id: 'trees', name: 'Trees', group: 'Nature', on: true, icon: 'tree', color: '#4f7d45', far: 99 },
   { id: 'wildlife', name: 'Wildlife sightings', group: 'Nature', on: false, kinds: ['wildlife'], events: ['wildlife'], icon: 'bird', color: '#5f8f4d', far: 12 },
@@ -68,7 +67,7 @@ export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify
 /** The Events tab: its sections, the layers each switches, and its events, biggest first. */
 const num = (e: CityEvent, k: string) => Number(e.props[k]) || 0;
 export const EVENT_SECTIONS: { title: string; layers: string[]; list: (all: Iterable<CityEvent>) => CityEvent[] }[] = [
-  { title: 'Fires', layers: ['fires', 'firebell'], list: (all) => [...all].filter((e) => e.kind === 'fire').sort((a, b) => num(b, 'alarm') - num(a, 'alarm') || b.t - a.t) },
+  { title: 'Fires', layers: ['fires'], list: (all) => [...all].filter((e) => e.kind === 'fire').sort((a, b) => num(b, 'alarm') - num(a, 'alarm') || b.t - a.t) },
   { title: 'Police calls', layers: ['police'], list: (all) => [...all].filter((e) => e.kind === 'police').sort((a, b) => num(a, 'category') - num(b, 'category') || b.t - a.t) },
   { title: 'Power outages', layers: ['outages', 'outageshade'], list: (all) => [...all].filter((e) => e.kind === 'power-outage').sort((a, b) => num(b, 'customers') - num(a, 'customers') || b.t - a.t) },
 ];

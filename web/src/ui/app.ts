@@ -16,8 +16,6 @@ import { DisplayOptions } from './options.ts';
 import { attributionEl } from './attribution.ts';
 import { FLIGHT_DELAY_MS } from '../live/flight.ts';
 import { CITY, ENGINE } from '../../../shared/city.ts';
-import { ringBell } from '../live/bell.ts';
-import { ringOnSelect } from '../live/fire-scene.ts';
 import { recordOf, type BuildingRecord, type RecordsMeta } from '../live/records.ts';
 import type { PastMaps } from '../live/pastmaps.ts';
 import type { Future } from '../live/future.ts';
@@ -73,8 +71,6 @@ export class App {
   select(s: Sel | null, fly = false, how: How = 'map') {
     const e = s?.t === 'entity' ? this.live.entities.get(s.id) ?? this.fleet.tracks.get(s.id)?.e : undefined;
     this.watch.start(e ? { id: e.id, kind: e.kind, label: e.label, layer: layerOfEntity(e)?.name ?? '' } : null, how);
-    // a fire rings its alarm when it is chosen (the bell switch turns this off too)
-    const ring = ringOnSelect(this.sel?.t === 'event' ? this.sel.id : null, s?.t === 'event' ? this.live.events.get(s.id) : undefined); if (ring !== null && layer('firebell').on) ringBell(ring);
     this.sel = s; this.fleet.selected = s?.t === 'entity' ? s.id : null; this.world.selected = s && (s.t === 'entity' || s.t === 'event') ? s.id : null; this.world.invalidate(); this.lastPanel = ''; if (!s) { this.panel.hidden = true; if (this.en.rig.follow) this.en.rig.follow = null; return; } const p = this.where(s); if (fly && s.t === 'entity' && this.fleet.tracks.has(s.id) && MOVING.has(this.fleet.tracks.get(s.id)!.kind)) { this.follow(); } /* a moving thing is followed from the start, at its height, not flown to the ground under it */ else if (fly && p) { const d = this.en.rig.goal.dist; this.en.rig.flyTo({ x: p[0], z: p[1], dist: Math.min(d, s.t === 'event' && this.live.events.get(s.id)?.kind === 'fire' ? 380 : s.t === 'entity' && MOVING.has((this.live.entities.get(s.id)?.kind ?? 'other') as any) ? 1800 : 2600) }); if (s.t === 'entity' && this.fleet.tracks.has(s.id)) setTimeout(() => this.follow(), 60); } this.refreshPanel(true);
   }
   private where(s: Sel): [number, number] | null { if (s.t === 'entity') { const t = this.fleet.tracks.get(s.id); if (t) return [t.x, t.z]; const e = this.live.entities.get(s.id); return e ? [toX(e.lon), toZ(e.lat)] : null; } if (s.t === 'event') { const e = this.live.events.get(s.id); if (!e) return null; const v = e.props.venue ? this.world.venues.get(String(e.props.venue)) : null; return e.lat != null ? [toX(e.lon!), toZ(e.lat)] : v ? [toX(v.lon), toZ(v.lat)] : null; } if (s.t === 'obs') { const o = this.live.obs.get(s.id) ?? this.clock.pastObs.find((x) => x.id === s.id); return o?.lat != null ? [toX(o.lon!), toZ(o.lat)] : null; } return [s.x, s.z]; }

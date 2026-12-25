@@ -203,16 +203,3 @@ export function parkHeading(lengths: number[], prefer: number, blocked: (x: numb
   return best;
 }
 
-/** The bell for an alarm level: one ring for each alarm, up to five, with a pause between them, and one short ring for a
- *  fire below the first alarm. Each ring: when it starts and how long it lasts, in seconds. */
-export function bellPattern(alarm: number): { at: number; seconds: number }[] {
-  if (alarm < 1) return [{ at: 0, seconds: 0.3 }];
-  return Array.from({ length: Math.min(5, Math.floor(alarm)) }, (_, i) => ({ at: i * 0.8, seconds: 0.55 }));
-}
-
-/** The alarm level to ring when something is selected: a fire's own, unless that fire was already the one selected;
- *  null for anything else. */
-export function ringOnSelect(prev: string | null, ev: { id: string; kind: string; props: Record<string, unknown> } | undefined): number | null {
-  return ev?.kind === 'fire' && ev.id !== prev ? Number(ev.props.alarm) || 0 : null;
-}
-
