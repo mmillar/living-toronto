@@ -6,6 +6,7 @@ import { aroundBuilding, blockAround, buildingSearch, iconScale, laneSpots, line
 import { U } from '../engine/env.ts';
 import type { World } from './world.ts';
 import { policeBadgeSvg } from './police-scene.ts';
+import { outageIconSvg } from './outage-scene.ts';
 import { layer } from './layers.ts';
 import { Batch, MODELS } from './models.ts';
 import type { Live } from './store.ts';
@@ -102,10 +103,10 @@ export class FireTrucks {
   private icons_() {
     const seen = new Set<string>(), zoom = iconScale(this.en.mpp);   // smaller as the view zooms out
     for (const m of this.world.shown) {
-      // a fire's flame with its alarm bells, or a police call's badge with its category's detail
-      const fire = m.ev?.kind === 'fire'; if (!fire && m.ev?.kind !== 'police') continue; const level = Number(fire ? m.ev!.props.alarm : m.ev!.props.category) || 0; seen.add(m.id);
+      // a fire's flame with its alarm bells, a police call's badge with its category's detail, or an outage's bolt
+      const fire = m.ev?.kind === 'fire', out = m.ev?.kind === 'power-outage'; if (!fire && !out && m.ev?.kind !== 'police') continue; const level = out ? 0 : Number(fire ? m.ev!.props.alarm : m.ev!.props.category) || 0; seen.add(m.id);
       let i = this.icons.get(m.id); if (!i) { i = { e: Object.assign(document.createElement('div'), { className: 'fire-icon' }), alarm: -1 }; this.icons.set(m.id, i); this.el.append(i.e); }
-      if (i.alarm !== level) { i.alarm = level; i.e.innerHTML = fire ? fireIconSvg(level) : policeBadgeSvg(level); i.e.title = fire ? `${m.ev!.title}${level ? `, alarm ${level}` : ''}` : m.ev!.title; }
+      if (i.alarm !== level) { i.alarm = level; i.e.innerHTML = fire ? fireIconSvg(level) : out ? outageIconSvg() : policeBadgeSvg(level); i.e.title = fire ? `${m.ev!.title}${level ? `, alarm ${level}` : ''}` : m.ev!.title; }
       const big = m.id === this.world.selected || m.id === this.world.hover;
       i.e.style.transform = `translate(${((m as any).sx as number).toFixed(1)}px,${((m as any).sy as number).toFixed(1)}px) translate(-50%,-58%) scale(${((big ? 1.25 : 1) * zoom).toFixed(3)})`; i.e.style.opacity = String(Math.min(1, m.a));
     }

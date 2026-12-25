@@ -198,8 +198,9 @@ and Seattle are unchanged unless noted.
   `cities/toronto/adapters/power/toronto-hydro.ts`): each outage's area outlined, with its customers affected, cause,
   estimated restoration and crew status, and a dark orange lightning bolt floating and turning over as many buildings
   inside the area as it has customers out (at most 1,000 an outage, chosen at random but the same each time; larger
-  further away). At night the windows and street lamps inside an outage go dark: the areas are drawn into a map of
-  where the power is out (about 50 m a pixel over the city), which the building, ground and lamp shaders read. The
+  further away), and its own dark orange bolt icon at the size of the fire and police icons. At night the windows and
+  street lamps inside an outage go dark: the areas are drawn into a map of where the power is out, covering just the
+  outages' areas so even a narrow one is sharp, which the building, ground and lamp shaders read. The
   "Outage areas shaded" layer tints each area in Toronto Hydro's colour for its size, dimmer at night. The map's data is public but
   not open data, so the adapter stays off unless `TORONTO_HYDRO_OK` is set; it is set only in `.env.local`, which the
   server now reads first and the deploy does not send.
@@ -217,7 +218,7 @@ and Seattle are unchanged unless noted.
     a white reflective stripe. Exactly the call's number stand in the free lane spots nearest it on the streets the
     server sends with the call (the fire adapter's Centreline streets), lined up with them.
   - **Traffic round a call** thickens and slows (within 85 m for one car, up to 185 m for five): the calls are drawn
-    into the green of the city map the shaders read (`web/src/live/citymap.ts`), whose red is where the power is out.
+    into a city-wide map of where traffic is slowed (`web/src/live/citymap.ts`, beside the power-out map).
   - **How long a call lasts is simulated.** The feed has no end time, so the server learns it: a call that leaves the
     feed while newer calls are still listed has closed, and its length is kept for its category (one that only ages
     out of the window is not). Each call lasts a length drawn from those of its category (starting guesses of 90 down

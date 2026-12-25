@@ -42,3 +42,16 @@ export function rasterize(rings: Ring[], box: { x0: number; z0: number; x1: numb
   }
   return out;
 }
+
+/** An outage's icon: a dark orange lightning bolt with a dark outline, the size of a fire's icon. */
+export function outageIconSvg(): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 82" width="67" height="86">`
+    + `<path class="bolt" d="M41.9 3.2 15.5 43.1H30.9L22.1 78.8 49.6 34.7H34.2L47.4 3.2z" fill="#d2600f" stroke="#1f1f1f" stroke-width="3" stroke-linejoin="round"/>`
+    + `<path d="M40.5 7.5 22.5 39.5" stroke="#f6a623" stroke-width="2.4" stroke-linecap="round" opacity=".8"/></svg>`;
+}
+
+/** The area the power-out map covers: the outages' areas, together, with `pad` metres round them. */
+export function powerBox(rings: Ring[], pad: number): { x0: number; z0: number; x1: number; z1: number } {
+  const xs = rings.flatMap((r) => r.map((p) => p[0])), zs = rings.flatMap((r) => r.map((p) => p[1]));
+  return { x0: Math.min(...xs) - pad, z0: Math.min(...zs) - pad, x1: Math.max(...xs) + pad, z1: Math.max(...zs) + pad };
+}
