@@ -1,5 +1,6 @@
 import { defineAdapter, localTime } from '../../../../server/src/core/adapter.ts';
 import type { CityEvent } from '../../../../shared/model.ts';
+import { OffStreet } from './_lots.ts';
 
 /**
  * Toronto Fire Services' active incidents: every call still open, refreshed every few minutes. Only fires are kept.
@@ -118,7 +119,7 @@ function locate(i: Incident, ix: Intersections): { at: LL; heading?: number; pla
 }
 
 /** The fires among the open calls, each placed on the map; a fire that cannot be placed is left out. */
-export function fireEvents(list: Incident[], ix: Intersections, streets?: Streets): CityEvent[] {
+export function fireEvents(list: Incident[], ix: Intersections, streets?: Streets, off?: OffStreet): CityEvent[] {
   const out: CityEvent[] = [];
   for (const i of list) {
     const m = /^fire\b\s*-?\s*(.*)$/i.exec(i.type); if (!m) continue;
@@ -128,13 +129,13 @@ export function fireEvents(list: Incident[], ix: Intersections, streets?: Street
       id: 'toronto-fire:' + i.num, kind: 'fire', source: 'toronto-fire', basis: 'observed',
       title: what ? what[0].toUpperCase() + what.slice(1) + ' fire' : 'Fire', place: where.place, lat: where.at[0], lon: where.at[1],
       t, start: t, severity: i.alarm >= 2 ? 3 : i.alarm === 1 ? 2 : 1,
-      props: { alarm: i.alarm, unitsSent: i.units.length, units: i.units, station: i.beat, heading: where.heading, incident: i.num, roads: streets?.near(where.at[0], where.at[1], 260) },
+      props: { alarm: i.alarm, unitsSent: i.units.length, units: i.units, station: i.beat, heading: where.heading, incident: i.num, roads: streets?.near(where.at[0], where.at[1], 260), ...off?.near(where.at[0], where.at[1], 160) },
     });
   }
   return out;
 }
 
-let ix: { at: number; v: Intersections } | undefined, streets: { at: number; v: Streets } | undefined;
+let off: OffStreet | undefined, ix: { at: number; v: Intersections } | undefined, streets: { at: number; v: Streets } | undefined;
 export default defineAdapter({
   id: 'toronto-fire',
   intervalMs: 60e3,
@@ -145,7 +146,8 @@ export default defineAdapter({
     // the street centrelines (36 MB), for where the trucks stand; the fires are shown without them until they load
     if (!streets || Date.now() - streets.at > 24 * 3600e3) { try { streets = { at: Date.now(), v: Streets.fromCsv(await ctx.text(STREETS, { timeoutMs: 240e3, maxBytes: 80e6 })) }; ctx.log(`streets ${streets.v.size}`); } catch (e) { ctx.log(`streets: ${(e as Error).message}`); if (!streets) streets = { at: Date.now() - 23.5 * 3600e3, v: new Streets() }; /* try again in half an hour, not every minute */ } }
     const list = parseIncidents(await ctx.text(URL_, { timeoutMs: 30e3 }));
-    const ev = fireEvents(list, ix.v, streets?.v), fires = list.filter((i) => /^fire\b/i.test(i.type)).length;
+    off ??= OffStreet.load();
+    const ev = fireEvents(list, ix.v, streets?.v, off), fires = list.filter((i) => /^fire\b/i.test(i.type)).length;
     if (ev.length < fires) ctx.log(`${fires - ev.length} of ${fires} fires could not be placed`);
     ctx.setEvents(ev);
   },

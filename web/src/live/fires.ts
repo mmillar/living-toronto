@@ -3,7 +3,7 @@ import { toX, toZ } from '../../../shared/geo.ts';
 import type { CityEvent } from '../../../shared/model.ts';
 import type { Engine } from '../engine/engine.ts';
 import { ringBell } from './bell.ts';
-import { alongRoads, aroundBuilding, blockAround, buildingSearch, fireIconSvg, FireWatch, parkHeading, parkTrucks, sprays, streamOf, truckKind, type Truck } from './fire-scene.ts';
+import { aroundBuilding, blockAround, buildingSearch, laneSpots, lineSpots, lotSpots, placeTrucks, type Spot, fireIconSvg, FireWatch, parkHeading, parkTrucks, sprays, streamOf, truckKind, type Truck } from './fire-scene.ts';
 import { U } from '../engine/env.ts';
 import type { World } from './world.ts';
 import { layer } from './layers.ts';
@@ -12,8 +12,8 @@ import type { Live } from './store.ts';
 
 /**
  * Each fire's trucks with their lights flashing: one truck for each unit the fire service sent (fireboats aside), at
- * most 24, so a bigger alarm brings a bigger crowd. At a fire in a building they park round it, and the pumpers and
- * aerials pour water on it; at a fire outdoors (or before the building's tile loads) they line the street. A new fire rings the bell, once for each alarm, and rings again when it goes up an alarm.
+ * most 24, so a bigger alarm brings a bigger crowd. At a fire in a building each takes the free spot nearest it (the
+ * lanes of the streets round the block, alleys and driveways, parking lots), and the pumpers and aerials pour water on it; at a fire outdoors (or before the building's tile loads) they line the street. A new fire rings the bell, once for each alarm, and rings again when it goes up an alarm.
  */
 const KINDS: Truck[] = ['pumper', 'aerial', 'rescue', 'command'];
 export class FireTrucks {
@@ -35,27 +35,39 @@ export class FireTrucks {
   }
   invalidate() { this.dirty = true; }
 
+  private layouts = new Map<string, { key: string; spots: { x: number; z: number; heading: number }[] }>();
   private place(ev: CityEvent, m: THREE.Matrix4, seed: { n: number }, water: number[][]) {
     if (ev.lat == null || ev.lon == null) return;
     const p = ev.props as { units?: string[]; heading?: number }, x = toX(ev.lon), z = toZ(ev.lat), city = this.en.city;
     const trucks = (p.units ?? []).map(truckKind).filter((k): k is Truck => !!k).slice(0, 24), lengths = trucks.map((k) => MODELS[k].len);
-    const q = buildingSearch(ev.title), roof = q ? city.roofNear(x, z, q.r, q.tall) : null, blocked = (bx: number, bz: number) => !!city.roofNear(bx, bz, 1.5);
+    const q = buildingSearch(ev.title), roof = q ? city.roofNear(x, z, q.r, q.tall) : null, near = city.boxesNear(x, z, 450), blocked = (bx: number, bz: number) => near.some((b) => bx > b[0] - 1.5 && bx < b[2] + 1.5 && bz > b[1] - 1.5 && bz < b[3] + 1.5);   // the buildings round the fire, listed once
+    // the layout is worked out once and kept until the fire or the buildings round it change (tiles load later)
+    const key = `${ev.t}|${(p.units ?? []).join()}|${roof?.box.join() ?? ''}|${near.length}`, kept = this.layouts.get(ev.id);
     let spots: { x: number; z: number; heading: number }[];
-    // the streets round the building (sent with the fire) make the block the trucks stand round; without them, a ring
-    // round the building's bounds
-    const roads = ((ev.props as { roads?: number[][] }).roads ?? []).map((l) => { const o: [number, number][] = []; for (let k = 0; k + 1 < l.length; k += 2) o.push([toX(l[k + 1]), toZ(l[k])]); return o; });
-    const block = roof && roads.length ? blockAround({ x: roof.x, z: roof.z }, roads) : null;
-    if (block && block.open.filter((o) => !o).length >= block.open.length / 4) spots = alongRoads(block, lengths, { x, z }, blocked);
-    else if (roof) spots = aroundBuilding(roof.box, lengths, { x, z }, blocked);
+    if (kept?.key === key) spots = kept.spots;
     else {
-      // outdoors, or the building's tile is not loaded yet: lined up along the street
-      let heading = p.heading;
-      if (heading == null) { const r = city.roofNear(x, z, 45); heading = r ? (Math.atan2(r.x - x, -(r.z - z)) * 180) / Math.PI + 90 : 0; }
-      heading = parkHeading(lengths, heading, (dx, dz) => blocked(x + dx, z + dz));
-      spots = parkTrucks(lengths, heading).map((o) => ({ x: x + o.x, z: z + o.z, heading: o.heading }));
+      // the streets round the building (sent with the fire) make the block the trucks stand round; without them, a ring
+      // round the building's bounds
+      const xz = (l: number[]) => { const o: [number, number][] = []; for (let k = 0; k + 1 < l.length; k += 2) o.push([toX(l[k + 1]), toZ(l[k])]); return o; }, pr = ev.props as { roads?: number[][]; lots?: number[][]; lanes?: number[][] };
+      const roads = (pr.roads ?? []).map(xz), block = roof && roads.length ? blockAround({ x: roof.x, z: roof.z }, roads) : null;
+      // every place a truck could stand (the lanes of the streets round the block, alleys and driveways, parking lots),
+      // each truck taking the free one nearest the building, those that pour water first
+      const cand: Spot[] = roof ? [...(block && block.open.filter((o) => !o).length >= block.open.length / 4 ? laneSpots(block, blocked) : []), ...(pr.lanes ?? []).flatMap((l) => lineSpots(xz(l), blocked)), ...(pr.lots ?? []).flatMap((l) => lotSpots(xz(l), blocked))] : [];
+      const got = roof && cand.length ? placeTrucks(trucks.map((k, i) => ({ len: lengths[i], first: sprays(k) })), cand, roof.box) : null;
+      if (got) spots = got.map((p) => p ?? { x: NaN, z: NaN, heading: 0 });
+      else if (roof) spots = aroundBuilding(roof.box, lengths, { x, z }, blocked);
+      else {
+        // outdoors, or the building's tile is not loaded yet: lined up along the street
+        let heading = p.heading;
+        if (heading == null) { const r = city.roofNear(x, z, 45); heading = r ? (Math.atan2(r.x - x, -(r.z - z)) * 180) / Math.PI + 90 : 0; }
+        heading = parkHeading(lengths, heading, (dx, dz) => blocked(x + dx, z + dz));
+        spots = parkTrucks(lengths, heading).map((o) => ({ x: x + o.x, z: z + o.z, heading: o.heading }));
+      }
+      this.layouts.set(ev.id, { key, spots });
     }
     const rot = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3();
     spots.forEach((spot, i) => {
+      if (Number.isNaN(spot.x)) return;   // no room left for this one
       at.set(spot.x, Math.max(0, city.height(spot.x, spot.z)), spot.z);
       rot.setFromAxisAngle(up, (-spot.heading * Math.PI) / 180); m.compose(at, rot, one);
       this.batch.get(trucks[i])!.add(m, RED, (seed.n++ * 0.37) % 1, 0);
@@ -109,6 +121,7 @@ export class FireTrucks {
     const on = layer('fires').on; if (!this.dirty && on === this.group.visible) return; this.dirty = false; this.group.visible = on; const m = new THREE.Matrix4(), seed = { n: 0 };
     const water: number[][] = [];
     if (this.group.visible) for (const ev of this.live.events.values()) if (ev.kind === 'fire') this.place(ev, m, seed, water);
+    for (const id of this.layouts.keys()) if (!this.live.events.has(id)) this.layouts.delete(id);
     for (const b of this.batch.values()) b.flush();
     this.setWater(water);
   }

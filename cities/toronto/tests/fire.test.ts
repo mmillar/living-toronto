@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvents, Intersections, parseIncidents, Streets } from '../adapters/emergency/fire.ts';
+import { OffStreet } from '../adapters/emergency/_lots.ts';
 
 const XML = `<tfs_active_incidents><update_from_db_time>2026-12-24 13:35:02</update_from_db_time>`
   + `<event><prime_street>GARFELLA DR, ET</prime_street><cross_streets>STEVENSON RD / MARTIN GROVE RD</cross_streets><dispatch_time>2026-12-24T12:50:33</dispatch_time><event_num>F26205318</event_num><event_type>Fire -  Highrise Residential</event_type><alarm_lev>2</alarm_lev><beat>413</beat><units_disp>A142, P146, CMD10</units_disp></event>`
@@ -90,6 +91,14 @@ describe('Toronto Fire active incidents', () => {
     expect(st.near(43.7445, -79.5945, 220)).toEqual([[43.7443, -79.5954, 43.7447, -79.5936]]);
     const ev = fireEvents(parseIncidents(XML), Intersections.fromCsv(CSV), st);
     expect(ev[0].props.roads).toEqual([[43.7443, -79.5954, 43.7447, -79.5936]]);
+  });
+
+  it('gives a fire the parking lots and lanes beside it', () => {
+    const lot = [43.7446, -79.5948, 43.7446, -79.5945, 43.7448, -79.5945, 43.7448, -79.5948], lane = [43.7444, -79.5950, 43.7444, -79.5940], far = [43.70, -79.50, 43.70, -79.49];
+    const off = OffStreet.from({ lots: [lot, far], lanes: [lane, far] });
+    expect(off.near(43.7445, -79.5945, 150)).toEqual({ lots: [lot], lanes: [lane] });
+    const ev = fireEvents(parseIncidents(XML), Intersections.fromCsv(CSV), undefined, off);
+    expect(ev[0].props.lots).toEqual([lot]); expect(ev[0].props.lanes).toEqual([lane]);
   });
 });
 

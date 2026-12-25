@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { nearestRoof } from '../web/src/engine/roofs.ts';
-import { alarmIcon, alongRoads, aroundBuilding, blockAround, bellPattern, fireIconSvg, FireWatch, ringOnSelect, inBuilding, parkHeading, parkTrucks, sprays, streamOf, truckKind } from '../web/src/live/fire-scene.ts';
+import { boxesNear, nearestRoof } from '../web/src/engine/roofs.ts';
+import { alarmIcon, aroundBuilding, blockAround, laneSpots, lineSpots, lotSpots, placeTrucks, bellPattern, fireIconSvg, FireWatch, ringOnSelect, inBuilding, parkHeading, parkTrucks, sprays, streamOf, truckKind } from '../web/src/live/fire-scene.ts';
 
 /** a tile's building boxes as the bake packs them: x0, -z1, x1, -z0, base, top, name, in quarter metres from its centre */
 const tile = (cx: number, cz: number, boxes: [number, number, number, number, number][]) => ({
@@ -14,6 +14,10 @@ describe('the roof a fire is drawn on', () => {
   });
   it('is the tallest one near, for a highrise fire', () => {
     expect(nearestRoof([t], 1000 + 15, 2000 + 5, 40, true)).toEqual({ x: 1035, z: 2015, top: 90, base: 0, box: [1030, 2010, 1040, 2020] });
+  });
+  it('lists the footprints near a point, for checking many spots against', () => {
+    expect(boxesNear([t], 1000 + 15, 2000 + 5, 30)).toEqual([[1010, 2010, 1020, 2020], [1030, 2010, 1040, 2020]]);
+    expect(boxesNear([t], 1000 + 15, 2000 + 5, 10)).toEqual([[1010, 2010, 1020, 2020]]);
   });
   it('passes over very wide models and anything beyond reach', () => {
     expect(nearestRoof([t], 1000 + 15, 2000 - 100, 40)).toBeNull();
@@ -163,19 +167,37 @@ describe('the streets round a burning building', () => {
     b.pts.forEach(([x, z], i) => { if (!b.open[i]) expect(Math.max(x, z)).toBeCloseTo(50, 5); });
   });
   it('fill the lane on the building\'s side first, from the fire\'s street, each truck along its street', () => {
-    const b = blockAround({ x: 0, z: 0 }, square), l = aroundLanes(b, 6);
+    const l = aroundLanes(blockAround({ x: 0, z: 0 }, square), 6);
     expect(l).toHaveLength(6);
-    expect(l[0].z).toBeCloseTo(50 - 3.2, 1); expect(Math.abs(l[0].x)).toBeLessThan(3); expect(l[0].heading % 180).toBe(90);
-    for (const p of l) expect(Math.max(Math.abs(p.x), Math.abs(p.z))).toBeCloseTo(46.8, 0);
+    for (const p of l) { expect(Math.max(Math.abs(p.x), Math.abs(p.z))).toBeCloseTo(46.8, 0); expect(p.heading % 90).toBeCloseTo(0, 5); }
   });
   it('fill the far lane when the near one is full, and never put a truck on an open side or in a building', () => {
-    const b = blockAround({ x: 0, z: 0 }, square), l = aroundLanes(b, 40);   // the near lane holds about 33
+    const b = blockAround({ x: 0, z: 0 }, square), l = aroundLanes(b, 40);   // the near lane holds about 30
     expect(l).toHaveLength(40);
     expect(l.some((p) => Math.max(Math.abs(p.x), Math.abs(p.z)) > 52)).toBe(true);
-    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.hypot(l[i].x - l[j].x, l[i].z - l[j].z)).toBeGreaterThan(4);
-    const half = blockAround({ x: 0, z: 0 }, [square[1], square[3]]), h = alongRoads(half, Array(6).fill(9.6), { x: 0, z: 50 }, (x) => x > 40 && x < 60);
-    for (const p of h) { expect(Math.max(p.x, p.z)).toBeGreaterThan(40); expect(p.x > 40 && p.x < 60).toBe(false); }
+    noOverlap(l);
+    const half = blockAround({ x: 0, z: 0 }, [square[1], square[3]]), h = placeTrucks(Array(6).fill({ len: 9.6 }), laneSpots(half, (x) => x > 40 && x < 60), BOX);
+    for (const p of h) { expect(Math.max(p!.x, p!.z)).toBeGreaterThan(40); expect(p!.x > 40 && p!.x < 60).toBe(false); }
   });
 });
-const aroundLanes = (b: ReturnType<typeof blockAround>, n: number) => alongRoads(b, Array(n).fill(9.6), { x: 0, z: 50 }, () => false);
 
+describe('the spots off the street', () => {
+  it('in a parking lot are inside it, lined up with its long side', () => {
+    const lot: [number, number][] = [[0, 0], [30, 0], [30, 12], [0, 12]], sp = lotSpots(lot, () => false);
+    expect(sp.length).toBeGreaterThan(4);
+    for (const p of sp) { expect(p.x).toBeGreaterThan(5); expect(p.x).toBeLessThan(25); expect(p.z).toBeGreaterThan(0); expect(p.z).toBeLessThan(12); expect(p.heading % 180).toBe(90); }
+  });
+  it('along an alley or driveway follow it, and leave room at its ends', () => {
+    const sp = lineSpots([[0, 0], [0, 40]], () => false);
+    for (const p of sp) { expect(p.x).toBe(0); expect(p.z).toBeGreaterThanOrEqual(5.75); expect(p.z).toBeLessThanOrEqual(34.25); expect(p.heading % 180).toBe(0); }   // half the longest truck (11.5 m) from each end
+  });
+  it('beside the building are taken before the street across from it, the spraying trucks first', () => {
+    const lot = lotSpots([[0, 22], [30, 22], [30, 34], [0, 34]], () => false), street = lineSpots([[-100, 60], [100, 60]], () => false);
+    const got = placeTrucks([{ len: 5 }, { len: 9.6, first: true }], [...street, ...lot], BOX);
+    expect(got[1]!.z).toBeLessThan(34);   // the pumper in the lot beside the building
+    noOverlap(got.map((p) => p!));
+  });
+});
+const BOX: [number, number, number, number] = [-20, -20, 20, 20];
+const noOverlap = (l: { x: number; z: number }[]) => { for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.hypot(l[i].x - l[j].x, l[i].z - l[j].z)).toBeGreaterThan(2.5); };
+const aroundLanes = (b: ReturnType<typeof blockAround>, n: number) => placeTrucks(Array(n).fill({ len: 9.6 }), laneSpots(b, () => false), BOX).map((p) => p!);

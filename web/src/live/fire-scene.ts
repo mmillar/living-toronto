@@ -105,31 +105,71 @@ export function blockAround(c: { x: number; z: number }, roads: [number, number]
   return { c, pts, open };
 }
 
-/** Where trucks of these lengths park on the streets round a building (blockAround): in two rows, first the lane on the
- *  building's side of each street, 3.2 m in from its centre line, then the far lane, 3.2 m out. Each row starts at the
- *  point nearest the fire's own street (`start`) and fills either side of it in turn, each truck along its street; a
- *  spot on an open side or inside another building is passed over. */
-export function alongRoads(b: ReturnType<typeof blockAround>, lengths: number[], start: { x: number; z: number }, blocked: (x: number, z: number) => boolean): { x: number; z: number; heading: number }[] {
-  const out: { x: number; z: number; heading: number }[] = [], GAP = 1.5, n = b.pts.length; let i = 0;
+/** A place a truck could stand: its centre, the way it would face (degrees clockwise from north), and a cost added to
+ *  its distance from the building when spots are compared (the far lane of a street costs a little more). */
+export type Spot = { x: number; z: number; heading: number; extra?: number };
+const MAXLEN = 11.5, headingOf = (dx: number, dz: number) => Math.round((((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360) * 100) / 100;
+
+/** Spots on the streets round a building (blockAround), every 2 m: the lane on the building's side of each street, 3.2 m
+ *  in from its centre line, and the far lane, 3.2 m out. None on an open side, within a truck's length of one, or in a
+ *  building. */
+export function laneSpots(b: ReturnType<typeof blockAround>, blocked: (x: number, z: number) => boolean): Spot[] {
+  const out: Spot[] = [], n = b.pts.length;
   for (const off of [-3.2, 3.2]) {
-    if (i >= lengths.length) break;
     // the lane: each point moved off the centre line along the mean of its two edges' normals (inward is negative)
     const nrm = (a: [number, number], q: [number, number]) => { const ex = q[0] - a[0], ez = q[1] - a[1], l = Math.hypot(ex, ez) || 1; let nx = -ez / l, nz = ex / l; const mx = (a[0] + q[0]) / 2 - b.c.x, mz = (a[1] + q[1]) / 2 - b.c.z; if (nx * mx + nz * mz < 0) { nx = -nx; nz = -nz; } return [nx, nz]; };
     const lane = b.pts.map((p, k) => { const [ax, az] = nrm(b.pts[(k - 1 + n) % n], p), [bx, bz] = nrm(p, b.pts[(k + 1) % n]); let mx = ax + bx, mz = az + bz; const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l; const k2 = off / Math.max(0.5, mx * bx + mz * bz); return [p[0] + mx * k2, p[1] + mz * k2] as [number, number]; });
     const len = lane.map((p, k) => Math.hypot(lane[(k + 1) % n][0] - p[0], lane[(k + 1) % n][1] - p[1])), P = len.reduce((a, v) => a + v, 0);
     const at = (s: number) => { s = ((s % P) + P) % P; let k = 0; while (k < n - 1 && s > len[k]) { s -= len[k]; k++; } const a = lane[k], q = lane[(k + 1) % n], u = len[k] ? s / len[k] : 0;
-      return { x: a[0] + (q[0] - a[0]) * u, z: a[1] + (q[1] - a[1]) * u, heading: Math.round((((Math.atan2(q[0] - a[0], -(q[1] - a[1])) * 180) / Math.PI + 360) % 360) * 100) / 100, open: b.open[k] || b.open[(k + 1) % n] }; };
-    let s0 = 0, bd = Infinity; for (let s = 0; s < P; s += 1) { const p = at(s), d = Math.hypot(p.x - start.x, p.z - start.z); if (d < bd) { bd = d; s0 = s; } }
-    let lo = 0, hi = 0, first = true, right = true, tries = 0;
-    while (i < lengths.length) {
-      const L = lengths[i]; if (!first && hi - lo + GAP + L > P - GAP) break;
-      const s = first ? s0 : right ? hi + GAP + L / 2 : lo - GAP - L / 2, p = at(s);
-      if (p.open || blocked(p.x, p.z) || at(s - L / 2).open || at(s + L / 2).open) { if (first) { s0 += 3; if (++tries * 3 > P) break; } else if (right) hi += 3; else lo -= 3; continue; }
-      out.push({ x: p.x, z: p.z, heading: p.heading }); i++;
-      if (first) { lo = s - L / 2; hi = s + L / 2; first = false; } else if (right) hi = s + L / 2; else lo = s - L / 2;
-      right = !right;
+      return { x: a[0] + (q[0] - a[0]) * u, z: a[1] + (q[1] - a[1]) * u, heading: headingOf(q[0] - a[0], q[1] - a[1]), open: b.open[k] || b.open[(k + 1) % n] }; };
+    for (let s = 0; s < P; s += 2) {
+      const p = at(s); if (p.open || at(s - MAXLEN / 2).open || at(s + MAXLEN / 2).open || blocked(p.x, p.z)) continue;
+      out.push({ x: p.x, z: p.z, heading: p.heading, extra: off > 0 ? 4 : 0 });
     }
   }
+  return out;
+}
+
+/** Spots along an alley, driveway or service road, every 2 m, leaving half a truck's length at each end. */
+export function lineSpots(line: [number, number][], blocked: (x: number, z: number) => boolean): Spot[] {
+  const out: Spot[] = []; let total = 0; const seg = line.slice(1).map((q, i) => { const l = Math.hypot(q[0] - line[i][0], q[1] - line[i][1]); total += l; return l; });
+  for (let s = MAXLEN / 2; s <= total - MAXLEN / 2 + 1e-9; s += 2) {
+    let k = 0, r = s; while (k < seg.length - 1 && r > seg[k]) { r -= seg[k]; k++; }
+    const a = line[k], q = line[k + 1], u = seg[k] ? r / seg[k] : 0, x = a[0] + (q[0] - a[0]) * u, z = a[1] + (q[1] - a[1]) * u;
+    if (!blocked(x, z)) out.push({ x, z, heading: headingOf(q[0] - a[0], q[1] - a[1]) });
+  }
+  return out;
+}
+
+const inside = (poly: [number, number][], x: number, z: number) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
+/** Spots in a parking lot: a 3 m grid lined up with the lot's longest side, each with room for the longest truck
+ *  (and a little either side) inside the lot. */
+export function lotSpots(poly: [number, number][], blocked: (x: number, z: number) => boolean): Spot[] {
+  let best = 0, fx = 1, fz = 0;
+  for (let i = 0; i < poly.length; i++) { const a = poly[i], q = poly[(i + 1) % poly.length], l = Math.hypot(q[0] - a[0], q[1] - a[1]); if (l > best) { best = l; fx = (q[0] - a[0]) / l; fz = (q[1] - a[1]) / l; } }
+  const rx = -fz, rz = fx, along = poly.map(([x, z]) => x * fx + z * fz), across = poly.map(([x, z]) => x * rx + z * rz), out: Spot[] = [], heading = headingOf(fx, fz);
+  for (let u = Math.min(...along); u <= Math.max(...along); u += 3) for (let v = Math.min(...across); v <= Math.max(...across); v += 3) {
+    const x = u * fx + v * rx, z = u * fz + v * rz, h = MAXLEN / 2, w = 1.6;
+    if (![[0, 0], [h, w], [h, -w], [-h, w], [-h, -w]].every(([a, c]) => inside(poly, x + fx * a + rx * c, z + fz * a + rz * c)) || blocked(x, z)) continue;
+    out.push({ x, z, heading });
+  }
+  return out;
+}
+
+/** Whether two trucks overlap, each a rectangle its length by 2.5 m wide, with a little room round it. */
+function overlap(a: Spot & { len: number }, b: Spot & { len: number }) {
+  const ax = (h: number) => { const r = (h * Math.PI) / 180; return [[Math.sin(r), -Math.cos(r)], [Math.cos(r), Math.sin(r)]]; }, A = ax(a.heading), B = ax(b.heading), dx = b.x - a.x, dz = b.z - a.z;
+  const ext = (t: Spot & { len: number }, F: number[][], n: number[]) => (t.len / 2 + 0.75) * Math.abs(F[0][0] * n[0] + F[0][1] * n[1]) + 1.85 * Math.abs(F[1][0] * n[0] + F[1][1] * n[1]);
+  return [...A, ...B].every((n) => Math.abs(dx * n[0] + dz * n[1]) <= ext(a, A, n) + ext(b, B, n));
+}
+
+/** Each truck to the free spot nearest the building (bounds x0, z0, x1, z1), the trucks marked `first` (those that
+ *  pour water) choosing before the rest; no two overlap. Given in the trucks' order; null for one with no room. */
+export function placeTrucks(trucks: { len: number; first?: boolean }[], spots: Spot[], box: Box): (Spot | null)[] {
+  const cost = (p: Spot) => Math.hypot(Math.max(box[0] - p.x, 0, p.x - box[2]), Math.max(box[1] - p.z, 0, p.z - box[3])) + (p.extra ?? 0);
+  const order = spots.map((p) => ({ p, c: cost(p) })).sort((a, b) => a.c - b.c).map((o) => o.p), taken: (Spot & { len: number })[] = [], out: (Spot | null)[] = trucks.map(() => null);
+  const turn = trucks.map((t, i) => i).sort((a, b) => Number(!!trucks[b].first) - Number(!!trucks[a].first) || a - b);
+  for (const i of turn) { const len = trucks[i].len, p = order.find((q) => !taken.some((t) => overlap(t, { ...q, len }))); if (p) { taken.push({ ...p, len }); out[i] = { x: p.x, z: p.z, heading: p.heading }; } }
   return out;
 }
 

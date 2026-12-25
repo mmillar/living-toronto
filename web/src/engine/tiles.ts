@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { nearestRoof, type Boxes } from './roofs.ts';
+import { boxesNear, nearestRoof, type Boxes } from './roofs.ts';
 import { setLooks, type Look } from './looks.ts';
 import { U } from './env.ts';
 import { groundMaterial, MATS } from './ground.ts';
@@ -223,6 +223,8 @@ export class City {
     return best ?? wide;
   }
   /** The building nearest a point among the tiles loaded now (the tallest one, when `tall`); null until its tile loads. */
+  /** The footprints of the buildings loaded now within r metres. */
+  boxesNear(x: number, z: number, r: number) { return boxesNear([...this.tiles.values()].filter((t) => t.info && t.state === 2) as Boxes[], x, z, r); }
   roofNear(x: number, z: number, r: number, tall = false) { return nearestRoof([...this.tiles.values()].filter((t) => t.info && t.state === 2) as Boxes[], x, z, r, tall); }
   /** Where a ray meets the ground (or water). */
   ground(ray: THREE.Ray, out = new THREE.Vector3()): THREE.Vector3 | null {

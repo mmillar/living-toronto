@@ -126,7 +126,7 @@
   "category": "safety",
   "docs": "https://open.toronto.ca/dataset/fire-services-active-incidents/",
   "endpoint": "https://www.toronto.ca/data/fire/livecad.xml",
-  "dataType": "XML, every open call: type, alarm level, street and cross streets, dispatch time, station area, units sent. Placed with the City's Centreline intersection file (CSV, 12 MB, read daily).",
+  "dataType": "XML, every open call: type, alarm level, street and cross streets, dispatch time, station area, units sent. Placed with the City's Centreline intersection file (CSV, 12 MB, read daily); each fire is sent the Centreline streets within 260 m (CSV, 36 MB, read daily) and the OpenStreetMap parking lots and service roads within 160 m (cities/toronto/adapters/emergency/lots.json.gz), for where its trucks stand.",
   "coverage": "City of Toronto",
   "auth": "none",
   "pricing": "free",

@@ -196,10 +196,16 @@ and Seattle are unchanged unless noted.
     over the roof of the likeliest building on the block (the tallest one for a highrise fire). Grass, rubbish and
     vehicle fires stay at street level.
   - **Trucks.** One for each unit sent (pumper, aerial, rescue or command, by call sign; fireboats aside), with red
-    and white lights flashing in turn. At a fire in a building they stand on the streets round it: the server sends
-    each fire the City's street centrelines within 260 m (Centreline, read once a day), the browser casts a line every
-    5° from the building to the nearest street to make the block's polygon, and the trucks fill the lane on the
-    building's side first, from the fire's own street, then the far lane. Outdoor fires line their street.
+    and white lights flashing in turn. At a fire in a building each truck takes the free spot nearest it, the
+    pumpers and aerials choosing first, from three kinds of place:
+    - the two lanes of the streets round the block: the server sends each fire the City's street centrelines within
+      260 m (Centreline, read once a day), and the browser casts a line every 5° from the building to the nearest
+      street to make the block's polygon (the far lane costs a little more, so the near one fills first);
+    - alleys, driveways and other service roads, and
+    - parking lots, on a 3 m grid lined up with each lot's long side. These two come from OpenStreetMap
+      (`cities/toronto/bake/lots.py` writes `adapters/emergency/lots.json.gz`, 1.8 MB) and are sent within 160 m.
+    No truck overlaps another or stands in a building. Each fire's layout is worked out once (about 20 ms) and kept
+    until the fire or the buildings round it change. Outdoor fires line their street.
   - **Water.** Pumpers and aerials within reach pour water on the building: each stream a thin tube along an arc with
     bands running along it, bent on the graphics card (about 160 triangles a stream, one draw call for all).
   - **Bell.** An alarm bell made in the browser rings for each fire reported after the page opens, once for each
