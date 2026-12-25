@@ -192,14 +192,16 @@ and Seattle are unchanged unless noted.
 - **Power outages (local testing only)**, from Toronto Hydro's outage map (a KUBRA Storm Center map,
   `cities/toronto/adapters/power/toronto-hydro.ts`): each outage's area outlined, with its customers affected, cause,
   estimated restoration and crew status, and a dark orange lightning bolt floating and turning over as many buildings
-  inside the area as it has customers out (at most 150 an outage, chosen at random but the same each time). The
-  "Outage areas shaded" layer tints each area in Toronto Hydro's colour for its size. The map's data is public but
+  inside the area as it has customers out (at most 1,000 an outage, chosen at random but the same each time; larger
+  further away). At night the windows and street lamps inside an outage go dark: the areas are drawn into a map of
+  where the power is out (about 50 m a pixel over the city), which the building, ground and lamp shaders read. The
+  "Outage areas shaded" layer tints each area in Toronto Hydro's colour for its size, dimmer at night. The map's data is public but
   not open data, so the adapter stays off unless `TORONTO_HYDRO_OK` is set; it is set only in `.env.local`, which the
   server now reads first and the deploy does not send.
 - **Fires now**, live from Toronto Fire Services' active incidents (`cities/toronto/adapters/emergency/fire.ts`):
   - **Placement.** The feed gives a street and two cross streets, not coordinates, so each fire is placed midway along
     its block with the City's Centreline intersection file, read once a day. It leaves the map when the call closes.
-  - **Icon.** An orange flame with a yellow alarm bell in front of it for each alarm the fire has reached (up to five),
+  - **Icon.** Full size close in, shrinking to half size over the whole city. An orange flame with a yellow alarm bell in front of it for each alarm the fire has reached (up to five),
     over the roof of the likeliest building on the block (the tallest one for a highrise fire). Grass, rubbish and
     vehicle fires stay at street level.
   - **Trucks.** One for each unit sent (pumper, aerial, rescue or command, by call sign; fireboats aside), with red

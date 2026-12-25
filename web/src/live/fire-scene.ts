@@ -9,6 +9,10 @@ export const alarmIcon = (alarm: number) => (alarm >= 1 ? `fire${Math.min(5, Mat
 /** Whether a fire of this kind is in a building (and its icon goes on the roof), not outdoors or in a vehicle. */
 export const inBuilding = (title: string) => !/grass|rubbish|brush|vehicle|car|outdoor|dumpster|tree|hydro pole|transformer/i.test(title);
 
+/** How large a fire's icon is drawn for the view's metres per pixel: full size down to the scale of a neighbourhood
+ *  (1 m a pixel), shrinking evenly in scale to half size by the whole city (15 m a pixel and beyond). */
+export const iconScale = (mpp: number) => 1 - 0.5 * Math.min(1, Math.max(0, Math.log(mpp) / Math.log(15)));
+
 /** The fire's icon: an orange flame with a dark outline and a lighter heart, and in front of it one yellow alarm bell
  *  for each alarm the fire has reached (up to five; none below the first alarm). */
 export function fireIconSvg(alarm: number): string {

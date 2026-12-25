@@ -13,7 +13,7 @@ const FRAG = COMMON_FRAG + /* glsl */ `
 varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo; uniform sampler2D uLooks;
 vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,float r){return r<.25?a:r<.5?b:r<.75?c:d;}
 void main(){
-  REFLCLIP
+  REFLCLIP float LMP=uLamps*powerAt(vW.xz);   // windows and lamps go dark where the power is out
   if(uMode>1.5&&farMasked(vL,uMaskLo)) discard;
   vec3 N=normalize(cross(dFdx(vP),dFdy(vP))); vec3 V=normalize(cameraPosition-vW); if(dot(N,V)<0.) N=-N;
   int st=int(vA.x+.5); float r=floor(vA.y+.5)/255., Hb=floor(vA.z+.5), H=Hb<=200.?Hb:200.+(Hb-200.)*4.; ${'' /* height byte: exact to 200 m, then 4 m steps (tools/bake/solids.py hbyte) */} int tint=int(vA.w+.5); float r2=fract(r*7.31+.13), r3=fract(r*17.7+.41); float px=max(length(dFdx(vP)),length(dFdy(vP)));
@@ -68,17 +68,17 @@ void main(){
       float fl=h21(vec2(ce.y,r*97.)); float oc=office?occ*(.25+1.15*step(.45,fl)*fl)*(.45+.75*r3):occ*(.5+r3); float on=step(id,oc); float flick=h21(ce+r*13.);
       vec3 lc=office?mix(vec3(1.,.83,.60),vec3(.80,.89,1.),step(.62,h21(vec2(ce.y*.37,r*71.)))*.85):mix(vec3(1.,.58,.26),vec3(1.,.77,.50),flick); if(flick>.965&&!office) lc=vec3(.45,.6,1.);
       float blk=h21(floor(vec2(u/11.,v/(fh*3.)))+r*53.); float Lf=office?step(h21(vec2(ce.y,r*191.)),oc*1.15)*(.3+.6*blk):oc*(.3+1.2*blk*blk);
-      float L=mix(mix(oc*(.25+1.3*blk*blk),Lf,lodF),on*(.35+1.1*flick*flick),lod); lum=win*L*uLamps*(tint==2?.4:1.); emit+=lc*lum*(office?.95:1.05);
+      float L=mix(mix(oc*(.25+1.3*blk*blk),Lf,lodF),on*(.35+1.1*flick*flick),lod); lum=win*L*LMP*(tint==2?.4:1.); emit+=lc*lum*(office?.95:1.05);
       float floorLine=smoothstep(.06,.0,abs(fract(fv)-.02))*lod; if(st==4||st==3||st==9) alb*=1.-.1*floorLine;
       ${'' /* ground-floor glow for shops */}
-      if((st==1||st==3||st==9||st==5)&&v<4.&&r3>.45) emit+=vec3(1.,.78,.5)*uLamps*.3*smoothstep(.2,1.,v)*(h21(vec2(floor(u/7.),r*31.))>.45?1.:.1)*(1.-smoothstep(1.5,6.,px)*.6);
+      if((st==1||st==3||st==9||st==5)&&v<4.&&r3>.45) emit+=vec3(1.,.78,.5)*LMP*.3*smoothstep(.2,1.,v)*(h21(vec2(floor(u/7.),r*31.))>.45?1.:.1)*(1.-smoothstep(1.5,6.,px)*.6);
       spec=win*(.35+glass*.5);
     }
     if(st==0&&px<.25) alb*=.95+.07*step(.5,fract(v*4.));
     if(st==2&&v<1.4) alb*=.85; if(v>H-.7&&st!=0&&st!=8&&H>6.) alb*=1.1;
     ao=mix(.52,1.,smoothstep(-1.,9.,v)); if(glass>.5) ao=mix(ao,1.,.3);
   }
-  if(tint==1&&H>40.&&up>.12&&up<.93&&vH>H*.72){ alb=vec3(.93,.66,.17); spec=.6; emit+=vec3(1.,.72,.28)*uLamps*.3; } ${'' /* only the curved dome is gilded */}
+  if(tint==1&&H>40.&&up>.12&&up<.93&&vH>H*.72){ alb=vec3(.93,.66,.17); spec=.6; emit+=vec3(1.,.72,.28)*LMP*.3; } ${'' /* only the curved dome is gilded */}
   if(tint==3&&vH>H*.6){ alb=vec3(.88,.87,.83); emit*=0.; spec=0.; }
   if(tint==5&&up<=.32) alb=mix(alb,vec3(.09,.23,.16),.85);
   if(tint==10){ alb*=vec3(1.06,.96,.74); spec=max(spec,.55); }
@@ -87,9 +87,9 @@ void main(){
   if(tint==13) spec=max(spec,.45);
   if(look){ float fin=lk0.a; if(fin>2.5){ alb*=vec3(1.06,.96,.74); spec=max(spec,.55); } else if(fin>1.5){ alb*=.9+.14*noise(vP.xz*.3+vP.y*.5); spec=.65; } ${'' /* a metal-clad tower keeps its lit windows at night */} else if(fin>.5) spec=max(spec,.45); }
   if(tint==17&&up<.5){ float cell=h21(floor(vP.xz/9.)+floor(vP.y/7.)); vec3 k=.55+.45*cos(6.2832*(vec3(0.,.33,.67)+fract(uTime*.03+cell)));
-    alb=vec3(.04); emit+=k*(.35+uLamps*1.7)*(.85+.15*sin(uTime*2.+cell*20.)); }
-  if(tint==6){ alb=vec3(.92,.92,.94); emit=mix(vec3(1.,.96,.92),vec3(1.,.12,.08),smoothstep(.22,.3,abs(vH/max(H,1.)-.55)))*uLamps*1.4; }
-  if(st==8){ ao=.95; if(up>.93){ alb=mix(alb,vec3(.235,.235,.24),.72); emit+=vec3(1.,.72,.42)*uLamps*.12*(.6+.8*noise(vP.xz*.02)); } else emit+=vec3(1.,.8,.55)*uLamps*(tint==9?.09:.03); }
+    alb=vec3(.04); emit+=k*(.35+LMP*1.7)*(.85+.15*sin(uTime*2.+cell*20.)); }
+  if(tint==6){ alb=vec3(.92,.92,.94); emit=mix(vec3(1.,.96,.92),vec3(1.,.12,.08),smoothstep(.22,.3,abs(vH/max(H,1.)-.55)))*LMP*1.4; }
+  if(st==8){ ao=.95; if(up>.93){ alb=mix(alb,vec3(.235,.235,.24),.72); emit+=vec3(1.,.72,.42)*LMP*.12*(.6+.8*noise(vP.xz*.02)); } else emit+=vec3(1.,.8,.55)*LMP*(tint==9?.09:.03); }
   if(uPlain>0.){ vec3 pc=up>.32?vec3(.80,.78,.73):vec3(.72,.70,.65); alb=mix(alb,pc,uPlain); spec*=1.-uPlain; }
   float sn=uSnow*smoothstep(.45,.8,up)*(st==8?.3:.94); alb=mix(alb,vec3(.88,.90,.94),sn); alb*=1.-.2*uWet*(1.-sn);
   vec3 c=lit(alb,N,vW,ao);
@@ -97,7 +97,7 @@ void main(){
     c=mix(c,s*(.75+.25*r3),spec*fr*(st==5?.95:.6)); c+=uSunCol*pow(max(dot(R,uSunDir),0.),90.)*spec*.55*(1.-uCloud); }
   c+=emit*1.15;
   ${'' /* aviation beacons on the tallest roofs */}
-  if(H>120.&&vH>H-1.6&&up<.5&&fract((vP.x+vP.z)*.06+r)>.93) c+=vec3(1.,.05,.02)*uLamps*.9*(.35+.65*smoothstep(-.2,.8,sin(uTime*1.6+r*20.)));
+  if(H>120.&&vH>H-1.6&&up<.5&&fract((vP.x+vP.z)*.06+r)>.93) c+=vec3(1.,.05,.02)*LMP*.9*(.35+.65*smoothstep(-.2,.8,sin(uTime*1.6+r*20.)));
   if(uXray>.01){ c=mix(c,c*.28+vec3(.012,.018,.026),uXray); }
   gl_FragColor=vec4(fog(c,vW,cameraPosition),1.);
 }`;

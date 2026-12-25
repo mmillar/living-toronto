@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { toX, toZ } from '../../../shared/geo.ts';
 import type { CityEvent } from '../../../shared/model.ts';
 import type { Engine } from '../engine/engine.ts';
-import { aroundBuilding, blockAround, buildingSearch, laneSpots, lineSpots, lotSpots, placeTrucks, type Spot, fireIconSvg, parkHeading, parkTrucks, sprays, streamOf, truckKind, type Truck } from './fire-scene.ts';
+import { aroundBuilding, blockAround, buildingSearch, iconScale, laneSpots, lineSpots, lotSpots, placeTrucks, type Spot, fireIconSvg, parkHeading, parkTrucks, sprays, streamOf, truckKind, type Truck } from './fire-scene.ts';
 import { U } from '../engine/env.ts';
 import type { World } from './world.ts';
 import { layer } from './layers.ts';
@@ -99,13 +99,13 @@ export class FireTrucks {
 
   /** Each fire's icon at the place the world gives its (unseen) marker this frame; clicks fall through to that marker. */
   private icons_() {
-    const seen = new Set<string>();
+    const seen = new Set<string>(), zoom = iconScale(this.en.mpp);   // smaller as the view zooms out
     for (const m of this.world.shown) {
       if (m.ev?.kind !== 'fire') continue; const alarm = Number(m.ev.props.alarm) || 0; seen.add(m.id);
       let i = this.icons.get(m.id); if (!i) { i = { e: Object.assign(document.createElement('div'), { className: 'fire-icon' }), alarm: -1 }; this.icons.set(m.id, i); this.el.append(i.e); }
       if (i.alarm !== alarm) { i.alarm = alarm; i.e.innerHTML = fireIconSvg(alarm); i.e.title = `${m.ev.title}${alarm ? `, alarm ${alarm}` : ''}`; }
       const big = m.id === this.world.selected || m.id === this.world.hover;
-      i.e.style.transform = `translate(${((m as any).sx as number).toFixed(1)}px,${((m as any).sy as number).toFixed(1)}px) translate(-50%,-58%) scale(${big ? 1.25 : 1})`; i.e.style.opacity = String(Math.min(1, m.a));
+      i.e.style.transform = `translate(${((m as any).sx as number).toFixed(1)}px,${((m as any).sy as number).toFixed(1)}px) translate(-50%,-58%) scale(${((big ? 1.25 : 1) * zoom).toFixed(3)})`; i.e.style.opacity = String(Math.min(1, m.a));
     }
     for (const [id, i] of this.icons) if (!seen.has(id)) { i.e.remove(); this.icons.delete(id); }
   }

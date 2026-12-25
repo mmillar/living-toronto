@@ -57,6 +57,8 @@ export function treeGeometry(detail: number): THREE.BufferGeometry {
 
 export const lampMaterial = new THREE.ShaderMaterial({
   uniforms: { ...U }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: COMMON_VERT + `uniform float uPx; varying float vA; void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); w.y+=7.5; vec4 mv=viewMatrix*w; gl_Position=projectionMatrix*mv; float s=2.4/(uPx*-mv.z); gl_PointSize=clamp(s,1.6,22.); vA=min(1.,s/1.6); }`,
-  fragmentShader: `precision highp float; uniform float uLamps; varying float vA; void main(){ vec2 p=gl_PointCoord*2.-1.; float d=dot(p,p); if(d>1.) discard; gl_FragColor=vec4(vec3(1.,.70,.40)*(exp(-d*5.)*1.2+exp(-d*28.)*3.2)*uLamps*vA,1.); }`,
+  vertexShader: COMMON_VERT + `uniform float uPx; varying float vA; varying vec2 vXZ; void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); w.y+=7.5; vXZ=w.xz; vec4 mv=viewMatrix*w; gl_Position=projectionMatrix*mv; float s=2.4/(uPx*-mv.z); gl_PointSize=clamp(s,1.6,22.); vA=min(1.,s/1.6); }`,
+  fragmentShader: `precision highp float; uniform float uLamps; uniform sampler2D uOut; uniform vec4 uOutBox; varying float vA; varying vec2 vXZ;
+    float powerAt(vec2 xz){ if(uOutBox.z==0.) return 1.; vec2 uv=(xz-uOutBox.xy)*uOutBox.zw; if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) return 1.; return 1.-texture2D(uOut,uv).r; }
+    void main(){ vec2 p=gl_PointCoord*2.-1.; float d=dot(p,p); if(d>1.) discard; gl_FragColor=vec4(vec3(1.,.70,.40)*(exp(-d*5.)*1.2+exp(-d*28.)*3.2)*uLamps*powerAt(vXZ)*vA,1.); }`,
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boxesNear, nearestRoof } from '../web/src/engine/roofs.ts';
-import { alarmIcon, aroundBuilding, blockAround, laneSpots, lineSpots, lotSpots, placeTrucks, bellPattern, fireIconSvg, ringOnSelect, inBuilding, parkHeading, parkTrucks, sprays, streamOf, truckKind } from '../web/src/live/fire-scene.ts';
+import { alarmIcon, aroundBuilding, iconScale, blockAround, laneSpots, lineSpots, lotSpots, placeTrucks, bellPattern, fireIconSvg, ringOnSelect, inBuilding, parkHeading, parkTrucks, sprays, streamOf, truckKind } from '../web/src/live/fire-scene.ts';
 
 /** a tile's building boxes as the bake packs them: x0, -z1, x1, -z0, base, top, name, in quarter metres from its centre */
 const tile = (cx: number, cz: number, boxes: [number, number, number, number, number][]) => ({
@@ -32,6 +32,13 @@ describe('a fire on the map', () => {
   it('goes on a roof only when the fire is in a building', () => {
     expect(['Highrise residential fire', 'Residential fire', 'Commercial fire'].map(inBuilding)).toEqual([true, true, true]);
     expect(['Grass/rubbish fire', 'Vehicle fire', 'Fire'].map(inBuilding)).toEqual([false, false, true]);
+  });
+
+  it('shrinks as the view zooms out, to half its size over the whole city', () => {
+    expect(iconScale(0.3)).toBe(1); expect(iconScale(1)).toBe(1);   // the street, a neighbourhood
+    expect(iconScale(15)).toBe(0.5); expect(iconScale(24)).toBe(0.5);   // the whole city
+    const mid = iconScale(4); expect(mid).toBeGreaterThan(0.5); expect(mid).toBeLessThan(1);
+    expect(iconScale(2)).toBeGreaterThan(iconScale(8));
   });
 
   it('is drawn as an orange flame, with one alarm bell on it for each alarm, up to five', () => {
