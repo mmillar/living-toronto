@@ -220,7 +220,9 @@ and Seattle are unchanged unless noted.
     server sends with the call (the fire adapter's Centreline streets), lined up with them. A call on an expressway
     (its cross streets naming one, e.g. "Don Valley Parkway S at Bayview Bloor Dvp S Ramp") comes with its point at
     the nearest ordinary corner, so it is moved onto that expressway (within 500 m), and its cars stand on it.
-  - **Traffic round a call** thickens and slows (within 85 m for one car, up to 185 m for five): the calls are drawn
+  - **Traffic round a call** thickens and slows (within 85 m for one car, up to 185 m for five): the flow thins and a
+    slow, close queue appears, two sets of cars each at one speed (a speed varying along the road smeared them into
+    streaks). The calls are drawn
     into a city-wide map of where traffic is slowed (`web/src/live/citymap.ts`, beside the power-out map).
   - **How long a call lasts is simulated.** The feed has no end time, so the server learns it: a call that leaves the
     feed while newer calls are still listed has closed, and its length is kept for its category (one that only ages
