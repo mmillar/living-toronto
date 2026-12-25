@@ -40,6 +40,8 @@ export class FireTrucks {
     if (ev.lat == null || ev.lon == null) return;
     const p = ev.props as { units?: string[]; heading?: number }, x = toX(ev.lon), z = toZ(ev.lat), city = this.en.city;
     const trucks = (p.units ?? []).map(truckKind).filter((k): k is Truck => !!k).slice(0, 24), lengths = trucks.map((k) => MODELS[k].len);
+    // a fire in a building waits for its building to load, rather than standing its trucks somewhere else meanwhile
+    if (buildingSearch(ev.title) && !city.buildingsReady(x, z)) return;
     const q = buildingSearch(ev.title), roof = q ? city.roofNear(x, z, q.r, q.tall) : null, near = city.boxesNear(x, z, 450), blocked = (bx: number, bz: number) => near.some((b) => bx > b[0] - 1.5 && bx < b[2] + 1.5 && bz > b[1] - 1.5 && bz < b[3] + 1.5);   // the buildings round the fire, listed once
     // the layout is worked out once and kept until the fire or the buildings round it change (tiles load later)
     const key = `${ev.t}|${(p.units ?? []).join()}|${roof?.box.join() ?? ''}|${near.length}`, kept = this.layouts.get(ev.id);
@@ -116,8 +118,18 @@ export class FireTrucks {
     for (const [id, i] of this.icons) if (!seen.has(id)) { i.e.remove(); this.icons.delete(id); }
   }
 
+  /** the city's count of tiles built when the fires were last laid out */
+  private built = -1; private builtAt = 0; private ready = '';
   update() {
     this.icons_();
+    // tiles arriving (after a jump to a fire, say) can bring the building a fire is in: lay the fires out again, at most
+    // a few times a second; each fire's layout is kept unless its own surroundings changed
+    const city = this.en.city, now = performance.now();
+    if (city.built !== this.built && now - this.builtAt > 250) { this.built = city.built; this.builtAt = now; const fires = [...this.live.events.values()].filter((e) => e.kind === 'fire' && e.lat != null && e.lon != null); if (fires.length) {
+        this.dirty = true;
+        // the icon moves onto its roof once the fire's building loads: the world's markers are rebuilt only then
+        const ready = fires.map((e) => (city.buildingsReady(toX(e.lon!), toZ(e.lat!)) ? 1 : 0)).join(''); if (ready !== this.ready) { this.ready = ready; this.world.invalidate(); }
+      } }
     const on = layer('fires').on; if (!this.dirty && on === this.group.visible) return; this.dirty = false; this.group.visible = on; const m = new THREE.Matrix4(), seed = { n: 0 };
     const water: number[][] = [];
     if (this.group.visible) for (const ev of this.live.events.values()) if (ev.kind === 'fire') this.place(ev, m, seed, water);

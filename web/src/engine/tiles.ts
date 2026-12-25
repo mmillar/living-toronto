@@ -223,6 +223,8 @@ export class City {
     return best ?? wide;
   }
   /** The building nearest a point among the tiles loaded now (the tallest one, when `tall`); null until its tile loads. */
+  /** Whether the buildings at a point are loaded (or there are none there to load). */
+  buildingsReady(x: number, z: number) { const k = `${Math.floor(x / 1000)}_${Math.floor(-z / 1000)}`; return !this.have.b?.has(k) || this.tiles.get('b' + k)?.state === 2; }
   /** The footprints of the buildings loaded now within r metres. */
   boxesNear(x: number, z: number, r: number) { return boxesNear([...this.tiles.values()].filter((t) => t.info && t.state === 2) as Boxes[], x, z, r); }
   roofNear(x: number, z: number, r: number, tall = false) { return nearestRoof([...this.tiles.values()].filter((t) => t.info && t.state === 2) as Boxes[], x, z, r, tall); }
