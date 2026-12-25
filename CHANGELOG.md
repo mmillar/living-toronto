@@ -20,6 +20,10 @@ and Seattle are unchanged unless noted.
 
 ## Transit
 
+- **Subway trains pass each other.** Each subway line is drawn once down its centre, so trains going opposite ways ran
+  through each other; each now keeps 1.85 m to the right of its way of travel (half the 3.7 m between the centres of
+  the two tracks), on its own track.
+
 - **TTC buses and streetcars**, live from the TTC's GTFS-realtime feed. The engine now accepts timetables larger
   than 30 MB (the TTC's is 52 MB); before that, every vehicle was drawn as a bus.
 - **Streetcars on their own rails:**

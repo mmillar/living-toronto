@@ -8,3 +8,8 @@ export class Path {
   }
   project(x: number, z: number, hint = -1): [number, number] { let bd = Infinity, bs = 0; const p = this.p; for (let i = 0; i < this.n - 1; i++) { const ax = p[i * 4], az = p[i * 4 + 1], dx = p[i * 4 + 4] - ax, dz = p[i * 4 + 5] - az, l2 = dx * dx + dz * dz || 1, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l2)), ex = ax + dx * t - x, ez = az + dz * t - z, s = this.s[i] + Math.sqrt(l2) * t; let d = ex * ex + ez * ez; if (hint >= 0) d += Math.min(400, Math.abs(s - hint)) * 4; if (d < bd) { bd = d; bs = s; } } return [bs, Math.sqrt(bd)]; }
 }
+
+/** How far to move something sideways off a line, to the right of its way of travel: (tx, tz) the line's unit direction
+ *  (x east, z south), sgn +1 travelling along it and -1 against it, `side` metres. Trains in each direction on a line drawn
+ *  once (the subway's centreline) then keep to their own track and pass each other. */
+export const sideOffset = (tx: number, tz: number, sgn: number, side: number): [number, number] => [-tz * sgn * side, tx * sgn * side];
