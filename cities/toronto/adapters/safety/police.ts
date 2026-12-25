@@ -5,10 +5,18 @@ import type { CityEvent } from '../../../../shared/model.ts';
  * Toronto Police calls for service, from the service's public map of calls (the last few hours), shown only as one of
  * five general categories with a typical number of cars: the kind of call never leaves the server. The two most
  * serious categories are also moved to the middle of a 250 m square, without their cross streets, so a call cannot be
- * tied to a building. A call is shown for an hour from its time, or until it leaves the feed.
+ * tied to a building.
+ *
+ * The feed gives no end time, so how long a call lasts is simulated from what the feed shows: a call that leaves it
+ * while newer calls are still listed has closed, and its length is kept for its category (one that only ages out of
+ * the feed's few-hour window is not: its length is unknown). Each call then lasts a length drawn from those measured
+ * for its category (a starting guess until 15 are), the same for it each time, and leaves the map then or when it
+ * leaves the feed, whichever is first. Over the second half of a call its cars leave one by one.
  */
 const URL_ = 'https://services.arcgis.com/S9th0jAJ7bqgIRjw/arcgis/rest/services/C4S_Public_NoGO/FeatureServer/0/query?where=1%3D1&outFields=*&returnGeometry=false&f=json';
-const SHOW = 3600e3, CELL = 250;
+const CELL = 250, ENOUGH = 15, KEEP = 400;
+/** the starting guess for each category's typical length, in minutes, until enough calls are measured */
+const GUESS = [90, 75, 60, 45, 35];
 
 export const CATEGORIES = [
   { name: 'Urgent risk to public safety', cars: 5 },
@@ -27,6 +35,30 @@ export function categoryOf(type: string): 1 | 2 | 3 | 4 | 5 {
   return 5;
 }
 
+type Measured = Partial<Record<number, number[]>>;
+type Seen = Record<string, { t: number; cat: number }>;
+/** A number from 0 to 1 that is the same for the same text. */
+const unit = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 100000) / 100000; };
+
+/** The calls that closed since the last look: those gone from the feed while a call older than them is still listed
+ *  (the oldest calls leave only because they age out of the window, so their lengths are unknown). */
+export function trackCalls(prev: Seen, now: { id: string; t: number; cat: number }[], at: number): { seen: Seen; closed: { cat: number; ms: number }[] } {
+  const seen: Seen = Object.fromEntries(now.map((c) => [c.id, { t: c.t, cat: c.cat }])), oldest = Math.min(...now.map((c) => c.t)), closed: { cat: number; ms: number }[] = [];
+  if (now.length) for (const [id, c] of Object.entries(prev)) if (!(id in seen) && c.t > oldest) closed.push({ cat: c.cat, ms: at - c.t });
+  return { seen, closed };
+}
+
+/** How long this call lasts: a length drawn from those measured for its category, or, until there are enough, from
+ *  about half to nearly twice the category's starting guess. The same call always draws the same length. */
+export function durationFor(id: string, cat: number, measured: Measured): number {
+  const m = measured[cat], u = unit(id);
+  if (m && m.length >= ENOUGH) { const s = [...m].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(u * s.length))]; }
+  return Math.round(GUESS[cat - 1] * 60e3 * Math.exp((u - 0.5) * 1.2));
+}
+
+/** The cars still at a call this far (ms) into its length: all of them for the first half, then leaving one by one. */
+export const carsAt = (cars: number, age: number, length: number) => (age <= length / 2 ? cars : Math.max(1, Math.ceil(cars * ((length - age) / (length / 2)))));
+
 const title = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 /** The middle of the 250 m square a point is in. */
 function blur(lat: number, lon: number): [number, number] {
@@ -35,19 +67,20 @@ function blur(lat: number, lon: number): [number, number] {
 }
 const divisionName = (d: string) => (d === 'HP' ? 'Highway Patrol' : /^D\d+$/.test(d) ? `Division ${d.slice(1)}` : d);
 
-export function policeEvents(features: { attributes: Record<string, any> }[], now: number): CityEvent[] {
+export function policeEvents(features: { attributes: Record<string, any> }[], now: number, measured: Measured = {}): CityEvent[] {
   const out: CityEvent[] = [];
   for (const { attributes: a } of features) {
     const t = Number(a.OCCURRENCE_TIME), lat = Number(a.LATITUDE), lon = Number(a.LONGITUDE);
-    if (!Number.isFinite(t) || !Number.isFinite(lat) || !Number.isFinite(lon) || now - t > SHOW) continue;
-    const cat = categoryOf(String(a.CALL_TYPE ?? '')), k = CATEGORIES[cat - 1], hide = cat <= 2, division = String(a.DIVISION ?? '');
+    if (!Number.isFinite(t) || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const cat = categoryOf(String(a.CALL_TYPE ?? '')), k = CATEGORIES[cat - 1], hide = cat <= 2, division = String(a.DIVISION ?? ''), id = `toronto-police:${t}-${a.OBJECTID}`;
+    const length = durationFor(id, cat, measured); if (now - t > length) continue;   // over: the simulated end
     const cross = String(a.CROSS_STREETS ?? '').split(' - ').map((s) => s.trim()).filter(Boolean), [la, lo] = hide ? blur(lat, lon) : [lat, lon];
     const crossStreets = !hide && cross.length ? cross.map(title).join(' at ') : undefined;
     out.push({
-      id: `toronto-police:${t}-${a.OBJECTID}`, kind: 'police', source: 'toronto-police', basis: 'observed',
-      title: k.name, lat: la, lon: lo, place: crossStreets ?? divisionName(division), t, start: t, expires: t + SHOW,
+      id, kind: 'police', source: 'toronto-police', basis: 'observed',
+      title: k.name, lat: la, lon: lo, place: crossStreets ?? divisionName(division), t, start: t, expires: t + length,
       severity: cat === 1 ? 3 : cat === 2 ? 2 : 1,
-      props: { category: cat, cars: k.cars, division: divisionName(division), crossStreets },
+      props: { category: cat, cars: carsAt(k.cars, now - t, length), division: divisionName(division), crossStreets },
     });
   }
   return out;
@@ -58,7 +91,12 @@ export default defineAdapter({
   intervalMs: 2 * 60e3,
   staleAfterMs: 20 * 60e3,
   async poll(ctx) {
-    const d = await ctx.json<{ features?: { attributes: Record<string, any> }[] }>(URL_, { timeoutMs: 30e3 });
-    ctx.setEvents(policeEvents(d.features ?? [], Date.now()));
+    const d = await ctx.json<{ features?: { attributes: Record<string, any> }[] }>(URL_, { timeoutMs: 30e3 }), now = Date.now(), f = d.features ?? [];
+    // learn from the calls that closed since the last look, kept between restarts
+    const list = f.map(({ attributes: a }) => ({ id: `toronto-police:${a.OCCURRENCE_TIME}-${a.OBJECTID}`, t: Number(a.OCCURRENCE_TIME), cat: categoryOf(String(a.CALL_TYPE ?? '')) })).filter((c) => Number.isFinite(c.t));
+    const { seen, closed } = trackCalls(ctx.cacheGet<Seen>('seen') ?? {}, list, now), measured = ctx.cacheGet<Measured>('measured') ?? {};
+    for (const c of closed) measured[c.cat] = [...(measured[c.cat] ?? []), c.ms].slice(-KEEP);
+    ctx.cacheSet('seen', seen, 30 * 86400e3); if (closed.length) { ctx.cacheSet('measured', measured, 90 * 86400e3); ctx.log(`closed: ${closed.map((c) => `${c.cat}:${Math.round(c.ms / 60e3)}m`).join(' ')}`); }
+    ctx.setEvents(policeEvents(f, now, measured));
   },
 });

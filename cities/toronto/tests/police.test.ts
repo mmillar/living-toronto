@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATEGORIES, categoryOf, policeEvents } from '../adapters/safety/police.ts';
+import { CATEGORIES, carsAt, categoryOf, durationFor, policeEvents, trackCalls } from '../adapters/safety/police.ts';
 
 const NOW = Date.UTC(2026, 11, 25, 1, 0, 0);
 const call = (o: Record<string, unknown>) => ({ attributes: { OBJECTID: 1, OCCURRENCE_TIME: NOW - 10 * 60e3, DIVISION: 'D14', LATITUDE: 43.6551, LONGITUDE: -79.4012, CALL_TYPE_CODE: 'X', CALL_TYPE: 'THEFT', CROSS_STREETS: 'OXFORD ST - COLLEGE ST', ...o } });
@@ -33,8 +33,37 @@ describe('Toronto Police calls, in general categories', () => {
     expect([g.lat, g.lon]).toEqual([43.6551, -79.4012]); expect(g.place).toBe('Oxford St at College St');
   });
 
-  it('shows a call for an hour from its time', () => {
-    expect(policeEvents([call({ OCCURRENCE_TIME: NOW - 70 * 60e3 })], NOW)).toHaveLength(0);
-    const [e] = policeEvents([call({})], NOW); expect(e.expires).toBe(NOW - 10 * 60e3 + 3600e3);
+  it('shows a call for as long as its drawn length, and no longer than it stays in the feed', () => {
+    // a public assistance call, no lengths measured yet: at most about an hour, so after three it is gone
+    expect(policeEvents([call({ OCCURRENCE_TIME: NOW - 3 * 3600e3 })], NOW)).toHaveLength(0);
+    const [e] = policeEvents([call({})], NOW); expect(e.expires).toBe(NOW - 10 * 60e3 + durationFor(e.id, 5, {}));
+  });
+
+  it('learns how long calls last from those that leave the feed early, not those that only age out', () => {
+    const t0 = NOW - 4 * 3600e3;
+    let st = trackCalls({}, [{ id: 'a', t: NOW - 40 * 60e3, cat: 4 }, { id: 'b', t: t0, cat: 5 }, { id: 'c', t: NOW - 20 * 60e3, cat: 5 }], NOW);
+    expect(st.closed).toEqual([]);
+    // two minutes later 'a' has gone while older 'b' is still listed: closed, after 42 minutes. 'c' is still open.
+    st = trackCalls(st.seen, [{ id: 'b', t: t0, cat: 5 }, { id: 'c', t: NOW - 20 * 60e3, cat: 5 }], NOW + 120e3);
+    expect(st.closed).toEqual([{ cat: 4, ms: 42 * 60e3 }]);
+    // then 'b', the oldest, goes: it aged out of the feed's window, so its length is unknown and not learned
+    st = trackCalls(st.seen, [{ id: 'c', t: NOW - 20 * 60e3, cat: 5 }], NOW + 240e3);
+    expect(st.closed).toEqual([]); expect(Object.keys(st.seen)).toEqual(['c']);
+  });
+
+  it('draws each call\'s length from those measured for its category, the same each time', () => {
+    const seen = { 4: Array.from({ length: 20 }, (_, i) => (20 + i * 3) * 60e3) };   // 20 to 77 minutes
+    const d = durationFor('toronto-police:1', 4, seen);
+    expect(d).toBe(durationFor('toronto-police:1', 4, seen)); expect(d).toBeGreaterThanOrEqual(20 * 60e3); expect(d).toBeLessThanOrEqual(77 * 60e3);
+    const many = new Set(Array.from({ length: 40 }, (_, i) => durationFor('toronto-police:' + i, 4, seen))); expect(many.size).toBeGreaterThan(5);
+    // too few measured: the starting guess for the category, more serious calls lasting longer
+    const g = (c: number) => [0, 1, 2, 3].map((i) => durationFor('k' + i, c, {})).reduce((a, v) => a + v) / 4;
+    expect(g(1)).toBeGreaterThan(g(5));
+  });
+
+  it('has its cars leave one by one over the second half of the call', () => {
+    expect([0, 0.4, 0.5, 0.7, 0.9, 0.99].map((f) => carsAt(5, f * 100, 100))).toEqual([5, 5, 5, 3, 1, 1]);
+    expect(carsAt(1, 90, 100)).toBe(1);
   });
 });
+

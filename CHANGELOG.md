@@ -203,7 +203,12 @@ and Seattle are unchanged unless noted.
   at risk (4), property at risk (3), road safety (2) and public assistance (1, and anything not recognised). The two
   most serious are placed at the middle of a 250 m square, without cross streets. Each call wears a badge whose detail
   rises with its seriousness (a plain shield up to a gold-starred, crowned badge), with the usual number of white
-  police cars flashing red and blue beside it, shown for an hour from the call. The layer's count jumps between calls.
+  police cars flashing red and blue beside it. The layer's count jumps between calls.
+  - **How long a call lasts is simulated.** The feed has no end time, so the server learns it: a call that leaves the
+    feed while newer calls are still listed has closed, and its length is kept for its category (one that only ages
+    out of the window is not). Each call lasts a length drawn from those of its category (starting guesses of 90 down
+    to 35 minutes until 15 are measured), and leaves the map then or when it leaves the feed. Its cars leave one by
+    one over the second half.
 - **Fires now**, live from Toronto Fire Services' active incidents (`cities/toronto/adapters/emergency/fire.ts`):
   - **Placement.** The feed gives a street and two cross streets, not coordinates, so each fire is placed midway along
     its block with the City's Centreline intersection file, read once a day. It leaves the map when the call closes.

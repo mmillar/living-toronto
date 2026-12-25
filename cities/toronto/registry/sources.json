@@ -188,7 +188,7 @@
    "at": "2026-12-24",
    "result": "66 calls over about four hours, 27 kinds of call; 7 in the last hour (4 public assistance, 2 road safety, 1 property at risk)"
   },
-  "limitations": "No count of cars sent and no time the call ended: the cars drawn are the number usual for the category, and a call is shown for an hour.",
+  "limitations": "No count of cars sent and no end time: the cars drawn are the number usual for the category, leaving one by one over the second half of the call, and each call's length is drawn from the lengths of calls of its category that left the feed while newer calls stayed (a starting guess until 15 are measured). It leaves the map then or when it leaves the feed.",
   "adapter": "cities/toronto/adapters/safety/police.ts"
  }
 ]
