@@ -19,7 +19,7 @@ import { Store } from './core/store.ts';
 import { userAgent } from './core/http.ts';
 import { Intelligence } from './intel/engine.ts';
 
-loadEnv(); installLog(); startWatchdog();
+loadEnv(join(ROOT, '.env.local')); loadEnv(); installLog(); startWatchdog();   // .env.local: this machine's own settings, never deployed (it is read first, so it wins)
 const gz = promisify(gzip);
 const PORT = +(process.env.PORT ?? 8787), HOST = process.env.HOST ?? '0.0.0.0';
 const DATA = join(ROOT, process.env.DATA_DIR ?? 'data');

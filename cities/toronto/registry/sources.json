@@ -142,5 +142,29 @@
   },
   "limitations": "Only fires are kept. No coordinates or address: a fire is placed midway along its block, so the building it is drawn on is the likeliest one, not a confirmed one. A call leaves the feed when it closes; no close time is published.",
   "adapter": "cities/toronto/adapters/emergency/fire.ts"
+ },
+ {
+  "id": "toronto-hydro",
+  "name": "Toronto Hydro power outages",
+  "provider": "Toronto Hydro, through its KUBRA Storm Center outage map",
+  "category": "utilities",
+  "docs": "https://www.torontohydro.com/en/outage-map",
+  "endpoint": "https://kubra.io/stormcenter/api/v1/stormcenters/c3ecf8d4-47fb-4846-9070-70cb83d5368d/views/b7626c3d-feea-40d6-ae65-944aa67ffeea/currentState",
+  "dataType": "JSON: a summary (outages, customers affected) and map tiles by quadkey of outages, each with its point and area (encoded polylines), customers affected, cause, estimated restoration, crew status, start time and comments",
+  "coverage": "City of Toronto",
+  "auth": "none; the adapter stays off unless TORONTO_HYDRO_OK is set, until Toronto Hydro's permission is had",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 5 minutes, tiles only when there are outages",
+  "updateFrequency": "about every 10 minutes",
+  "observedLatency": null,
+  "license": "Not open data and no terms of reuse found: ask Toronto Hydro (or read KUBRA's terms) before going public",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-24",
+   "result": "Summary read: 0 outages of 955,532 customers. Tile format checked against the open-source kubra package, not yet against a live Toronto outage."
+  },
+  "limitations": "Areas are the utility's drawn outlines, not exact service areas. Buildings on one bulk meter count as one customer.",
+  "adapter": "cities/toronto/adapters/power/toronto-hydro.ts"
  }
 ]

@@ -38,6 +38,7 @@ export const LAYERS: Layer[] = [
   { id: 'dev', name: 'Development & permits', group: 'City life', on: false, events: ['development', 'permit', 'business'], icon: 'crane', color: '#b8864d', far: 5 },
   { id: 'meetings', name: 'Public meetings', group: 'City life', on: false, events: ['public-meeting'], icon: 'gavel', color: '#6d6f7a', far: 8 },
   { id: 'outages', name: 'Outages & water mains', group: 'City life', on: true, events: ['power-outage', 'water-main', 'internet-outage'], icon: 'bolt', color: '#d98a2b', far: 14 },
+  { id: 'outageshade', name: 'Outage areas shaded', group: 'City life', on: false, icon: 'bolt', color: '#d98a2b', far: 99 },
   { id: 'fires', name: 'Fires now', group: 'City life', on: true, events: ['fire'], icon: 'fire', color: '#d2401f', far: 99, note: 'live', jump: 'fire' },
   { id: 'firebell', name: 'Bell when a fire is selected', group: 'City life', on: true, icon: 'bell', color: '#d2401f', far: 99 },
   { id: 'safety', name: 'Published safety reports', group: 'City life', on: false, events: ['crime-report', 'fire-report'], icon: 'dot', color: '#7a7f88', far: 30, note: 'historical' },

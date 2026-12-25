@@ -19,16 +19,16 @@ export function nearestRoof(tiles: Iterable<Boxes>, x: number, z: number, r: num
   return best;
 }
 
-/** The footprints' bounds (x0, z0, x1, z1) of the buildings within r metres of a point, very wide models aside: a short
+/** The footprints' bounds (x0, z0, x1, z1) and roof heights of the buildings within r metres of a point, very wide models aside: a short
  *  list to check many nearby spots against, instead of every building loaded. */
-export function boxesNear(tiles: Iterable<Boxes>, x: number, z: number, r: number): [number, number, number, number][] {
-  const out: [number, number, number, number][] = [];
+export function boxesNear(tiles: Iterable<Boxes>, x: number, z: number, r: number): [number, number, number, number, number][] {
+  const out: [number, number, number, number, number][] = [];
   for (const t of tiles) {
     if (Math.abs(t.cx - x) > 1200 + r || Math.abs(t.cz - z) > 1200 + r) continue;
     const I = t.info; for (let k = 0; k < I.length; k += 7) {
       const x0 = t.cx + I[k] / 4, x1 = t.cx + I[k + 2] / 4, za = t.cz - I[k + 3] / 4, zb = t.cz - I[k + 1] / 4, z0 = Math.min(za, zb), z1 = Math.max(za, zb);
       if (x1 - x0 > 250 || z1 - z0 > 250) continue;
-      if (Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) <= r) out.push([x0, z0, x1, z1]);
+      if (Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) <= r) out.push([x0, z0, x1, z1, I[k + 5] / 4]);
     }
   }
   return out;

@@ -16,8 +16,8 @@ describe('the roof a fire is drawn on', () => {
     expect(nearestRoof([t], 1000 + 15, 2000 + 5, 40, true)).toEqual({ x: 1035, z: 2015, top: 90, base: 0, box: [1030, 2010, 1040, 2020] });
   });
   it('lists the footprints near a point, for checking many spots against', () => {
-    expect(boxesNear([t], 1000 + 15, 2000 + 5, 30)).toEqual([[1010, 2010, 1020, 2020], [1030, 2010, 1040, 2020]]);
-    expect(boxesNear([t], 1000 + 15, 2000 + 5, 10)).toEqual([[1010, 2010, 1020, 2020]]);
+    expect(boxesNear([t], 1000 + 15, 2000 + 5, 30)).toEqual([[1010, 2010, 1020, 2020, 12], [1030, 2010, 1040, 2020, 90]]);   // and each roof's height
+    expect(boxesNear([t], 1000 + 15, 2000 + 5, 10)).toEqual([[1010, 2010, 1020, 2020, 12]]);
   });
   it('passes over very wide models and anything beyond reach', () => {
     expect(nearestRoof([t], 1000 + 15, 2000 - 100, 40)).toBeNull();
