@@ -2,8 +2,7 @@ import * as THREE from 'three';
 import { toX, toZ } from '../../../shared/geo.ts';
 import type { CityEvent } from '../../../shared/model.ts';
 import type { Engine } from '../engine/engine.ts';
-import { ringBell } from './bell.ts';
-import { aroundBuilding, blockAround, buildingSearch, laneSpots, lineSpots, lotSpots, placeTrucks, type Spot, fireIconSvg, FireWatch, parkHeading, parkTrucks, sprays, streamOf, truckKind, type Truck } from './fire-scene.ts';
+import { aroundBuilding, blockAround, buildingSearch, laneSpots, lineSpots, lotSpots, placeTrucks, type Spot, fireIconSvg, parkHeading, parkTrucks, sprays, streamOf, truckKind, type Truck } from './fire-scene.ts';
 import { U } from '../engine/env.ts';
 import type { World } from './world.ts';
 import { layer } from './layers.ts';
@@ -13,24 +12,17 @@ import type { Live } from './store.ts';
 /**
  * Each fire's trucks with their lights flashing: one truck for each unit the fire service sent (fireboats aside), at
  * most 24, so a bigger alarm brings a bigger crowd. At a fire in a building each takes the free spot nearest it (the
- * lanes of the streets round the block, alleys and driveways, parking lots), and the pumpers and aerials pour water on it; at a fire outdoors (or before the building's tile loads) they line the street. A new fire rings the bell, once for each alarm, and rings again when it goes up an alarm.
+ * lanes of the streets round the block, alleys and driveways, parking lots), and the pumpers and aerials pour water on it; at a fire outdoors (or before the building's tile loads) they line the street.
  */
 const KINDS: Truck[] = ['pumper', 'aerial', 'rescue', 'command'];
 export class FireTrucks {
-  private group = new THREE.Group(); private batch = new Map<Truck, Batch>(); private watch = new FireWatch(); private dirty = true;
-  /** false while the clock plays back the past: a fire from then does not ring now */
-  isLive = () => true;
+  private group = new THREE.Group(); private batch = new Map<Truck, Batch>(); private dirty = true;
   /** the fires' icons: an orange flame with a bell for each alarm, drawn over the map where the world places each fire */
   el = Object.assign(document.createElement('div'), { className: 'fire-icons' }); private icons = new Map<string, { e: HTMLDivElement; alarm: number }>();
   constructor(private en: Engine, private live: Live, private world: World) {
     en.scene.add(this.group); this.water.frustumCulled = false; this.water.renderOrder = 45; this.group.add(this.water);
     for (const k of KINDS) this.batch.set(k, new Batch(MODELS[k].geo, false, this.group, (o) => this.en.casters.push(o), 16));
-    live.onEvents.push(() => {
-      this.dirty = true;
-      const ring = this.watch.update([...live.events.values()].filter((e) => e.kind === 'fire').map((e) => ({ id: e.id, alarm: Number(e.props.alarm) || 0 })));
-      // several at once ring as the highest of them
-      if (ring.length && this.isLive() && layer('fires').on && layer('firebell').on && document.visibilityState === 'visible') ringBell(Math.max(...ring.map((r) => r.alarm)));
-    });
+    live.onEvents.push(() => (this.dirty = true));
     setInterval(() => (this.dirty = true), 30000);   // building tiles load later than the fire arrives
   }
   invalidate() { this.dirty = true; }

@@ -2,7 +2,7 @@ import { bellPattern } from './fire-scene.ts';
 
 /**
  * A fire alarm bell, made in the browser (no sound file to license): a hammer striking a bell about twenty-six times a
- * second, the way an electric alarm bell rings, once for each alarm the fire has reached (bellPattern). Browsers allow sound only after the visitor has
+ * second, the way an electric alarm bell rings, once for each alarm the fire has reached (bellPattern), when a fire is selected. Browsers allow sound only after the visitor has
  * clicked or typed on the page, so until then the bell stays silent.
  */
 let ctx: AudioContext | null = null, last: GainNode | null = null;

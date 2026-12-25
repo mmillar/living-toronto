@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boxesNear, nearestRoof } from '../web/src/engine/roofs.ts';
-import { alarmIcon, aroundBuilding, blockAround, laneSpots, lineSpots, lotSpots, placeTrucks, bellPattern, fireIconSvg, FireWatch, ringOnSelect, inBuilding, parkHeading, parkTrucks, sprays, streamOf, truckKind } from '../web/src/live/fire-scene.ts';
+import { alarmIcon, aroundBuilding, blockAround, laneSpots, lineSpots, lotSpots, placeTrucks, bellPattern, fireIconSvg, ringOnSelect, inBuilding, parkHeading, parkTrucks, sprays, streamOf, truckKind } from '../web/src/live/fire-scene.ts';
 
 /** a tile's building boxes as the bake packs them: x0, -z1, x1, -z0, base, top, name, in quarter metres from its centre */
 const tile = (cx: number, cz: number, boxes: [number, number, number, number, number][]) => ({
@@ -73,24 +73,6 @@ describe('a fire on the map', () => {
     for (let t = 15; t < Math.min(h, 360 - h); t += 15) { expect(clear(t)).toBe(false); expect(clear(360 - t)).toBe(false); }
     // nowhere is clear: the street's direction stands
     expect(parkHeading(L, 45, () => true)).toBe(45);
-  });
-
-  it('rings for a fire reported after the page opened, never for the ones already burning', () => {
-    const w = new FireWatch(), f = (id: string, alarm = 0) => ({ id, alarm });
-    expect(w.update([f('a'), f('b')])).toEqual([]);
-    expect(w.update([f('a'), f('b'), f('c', 1)])).toEqual([f('c', 1)]);
-    expect(w.update([f('c', 1)])).toEqual([]);
-    expect(w.update([f('c', 1), f('a')])).toEqual([]);   // a fire seen before that drops out and comes back is not new
-  });
-
-  it('rings again when a fire goes up an alarm, but not when it comes down', () => {
-    const w = new FireWatch(), f = (id: string, alarm: number) => ({ id, alarm });
-    w.update([f('a', 1)]);
-    expect(w.update([f('a', 2)])).toEqual([f('a', 2)]);
-    expect(w.update([f('a', 2)])).toEqual([]);
-    expect(w.update([f('a', 1)])).toEqual([]);
-    expect(w.update([f('a', 2)])).toEqual([]);   // back up to a level it has already rung for
-    expect(w.update([f('a', 3)])).toEqual([f('a', 3)]);
   });
 
   it('rings for a fire when it is selected, but not when the fire already selected is chosen again', () => {

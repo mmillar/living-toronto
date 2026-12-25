@@ -212,13 +212,3 @@ export function ringOnSelect(prev: string | null, ev: { id: string; kind: string
   return ev?.kind === 'fire' && ev.id !== prev ? Number(ev.props.alarm) || 0 : null;
 }
 
-/** Which fires to ring for: none on the first look (those were burning before the page opened), then any never seen
- *  before, and any that has gone up to an alarm level higher than it has rung for. */
-export class FireWatch {
-  private rung = new Map<string, number>(); private first = true;
-  update(fires: Iterable<{ id: string; alarm: number }>): { id: string; alarm: number }[] {
-    const ring: { id: string; alarm: number }[] = [];
-    for (const { id, alarm } of fires) { const was = this.rung.get(id); if (was === undefined || alarm > was) { this.rung.set(id, alarm); if (!this.first) ring.push({ id, alarm }); } }
-    this.first = false; return ring;
-  }
-}
