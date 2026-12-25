@@ -40,6 +40,7 @@ export const LAYERS: Layer[] = [
   { id: 'outages', name: 'Outages & water mains', group: 'City life', on: true, events: ['power-outage', 'water-main', 'internet-outage'], icon: 'bolt', color: '#d98a2b', far: 14 },
   { id: 'outageshade', name: 'Outage areas shaded', group: 'City life', on: false, icon: 'bolt', color: '#d98a2b', far: 99 },
   { id: 'fires', name: 'Fires now', group: 'City life', on: true, events: ['fire'], icon: 'fire', color: '#d2401f', far: 99, note: 'live', jump: 'fire' },
+  { id: 'police', name: 'Police calls', group: 'City life', on: true, events: ['police'], icon: 'shield', color: '#1d2f55', far: 99, note: 'general', jump: 'call' },
   { id: 'firebell', name: 'Bell when a fire is selected', group: 'City life', on: true, icon: 'bell', color: '#d2401f', far: 99 },
   { id: 'safety', name: 'Published safety reports', group: 'City life', on: false, events: ['crime-report', 'fire-report'], icon: 'dot', color: '#7a7f88', far: 30, note: 'historical' },
   { id: 'trees', name: 'Trees', group: 'Nature', on: true, icon: 'tree', color: '#4f7d45', far: 99 },

@@ -166,5 +166,29 @@
   },
   "limitations": "Areas are the utility's drawn outlines, not exact service areas. Buildings on one bulk meter count as one customer.",
   "adapter": "cities/toronto/adapters/power/toronto-hydro.ts"
+ },
+ {
+  "id": "toronto-police",
+  "name": "Toronto Police calls for service, by general category",
+  "provider": "Toronto Police Service, its public map of calls for service",
+  "category": "safety",
+  "docs": "https://www.tps.ca/",
+  "endpoint": "https://services.arcgis.com/S9th0jAJ7bqgIRjw/arcgis/rest/services/C4S_Public_NoGO/FeatureServer/0",
+  "dataType": "ArcGIS feature layer (JSON): each call's time, division, call type, cross streets and point, for the last few hours. Only one of five general categories leaves the server; the two most serious are placed to within 250 m.",
+  "coverage": "City of Toronto",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 2 minutes",
+  "updateFrequency": "minutes",
+  "observedLatency": null,
+  "license": "Not in the City's open data catalogue and no terms of reuse found; shown on this personal site in general categories only",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-24",
+   "result": "66 calls over about four hours, 27 kinds of call; 7 in the last hour (4 public assistance, 2 road safety, 1 property at risk)"
+  },
+  "limitations": "No count of cars sent and no time the call ended: the cars drawn are the number usual for the category, and a call is shown for an hour.",
+  "adapter": "cities/toronto/adapters/safety/police.ts"
  }
 ]

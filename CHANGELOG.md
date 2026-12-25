@@ -198,6 +198,12 @@ and Seattle are unchanged unless noted.
   "Outage areas shaded" layer tints each area in Toronto Hydro's colour for its size, dimmer at night. The map's data is public but
   not open data, so the adapter stays off unless `TORONTO_HYDRO_OK` is set; it is set only in `.env.local`, which the
   server now reads first and the deploy does not send.
+- **Police calls, in general categories**, from Toronto Police's public map of calls (`cities/toronto/adapters/safety/police.ts`).
+  Only one of five categories leaves the server, never the kind of call: urgent risk to public safety (5 cars), person
+  at risk (4), property at risk (3), road safety (2) and public assistance (1, and anything not recognised). The two
+  most serious are placed at the middle of a 250 m square, without cross streets. Each call wears a badge whose detail
+  rises with its seriousness (a plain shield up to a gold-starred, crowned badge), with the usual number of white
+  police cars flashing red and blue beside it, shown for an hour from the call. The layer's count jumps between calls.
 - **Fires now**, live from Toronto Fire Services' active incidents (`cities/toronto/adapters/emergency/fire.ts`):
   - **Placement.** The feed gives a street and two cross streets, not coordinates, so each fire is placed midway along
     its block with the City's Centreline intersection file, read once a day. It leaves the map when the call closes.
