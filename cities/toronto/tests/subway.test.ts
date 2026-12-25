@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
-import { departures, dayType, run, subwayTrains, DWELL, type SubwayLine } from '../adapters/transit/_subway.ts';
+import { departures, dayType, motionAt, plan, subwayTrains, type SubwayLine } from '../adapters/transit/_subway.ts';
 import { localTime } from '../../../server/src/core/adapter.ts';
 
 const FILE = new URL('../adapters/transit/subway.json', import.meta.url);
@@ -21,12 +21,26 @@ describe('the TTC subway and light rail, simulated from their typical service', 
     expect(departures(c)).toEqual([8 * 3600 + 450, 8 * 3600 + 1350, 8 * 3600 + 2250, 8 * 3600 + 3150]);
   });
 
-  it('runs at the line’s average speed, waiting at each station between the ends', () => {
-    const d = { to: 'B', kmh: 36, line: [], stations: [['A', 0], ['M', 1000], ['B', 2000]], departures: {} } as any;
-    const S = run(d);
-    expect(S[0]).toEqual({ arr: 0, dep: 0, d: 0 });
-    expect(S[1].dep - S[1].arr).toBe(DWELL);
-    expect(S[2].arr).toBeCloseTo(200, 6);   // 2 km at 36 km/h, stop included
+  const D = { to: 'B', kmh: 36, line: [], stations: [['A', 0], ['M', 1000], ['Union Station', 2000], ['N', 3000], ['B', 4000]], departures: {} } as any;
+  it('takes as long end to end as the timetable says, waiting longer at interchanges and not at the ends', () => {
+    const P = plan(D), S = P.stops;
+    expect(S[S.length - 1].arr).toBeCloseTo(400, 3);   // 4 km at 36 km/h, the stops included
+    expect(S.map((x) => Math.round(x.dep - x.arr))).toEqual([0, 25, 40, 25, 0]);
+  });
+  it('pulls away slowly, cruises, and brakes to a stop at each platform', () => {
+    const P = plan(D), S = P.stops, dep = S[0].dep;
+    const first = motionAt(P, dep + 2)!.d, cruise = P.v * 2;
+    expect(first).toBeGreaterThan(0); expect(first).toBeLessThan(cruise * 0.6);   // speeding up, not at cruise yet
+    expect(motionAt(P, S[1].arr - 0.5)!.speed).toBeLessThan(1);   // nearly stopped just before the platform
+    expect(motionAt(P, S[1].arr + 1)).toMatchObject({ d: 1000, stopped: true, speed: 0 });
+    let last = -1; for (let t = 0; t <= S[S.length - 1].arr; t += 0.5) { const m = motionAt(P, t)!; expect(m.d).toBeGreaterThanOrEqual(last - 1e-6); last = m.d; }
+    expect(motionAt(P, S[S.length - 1].arr)!.d).toBeCloseTo(4000, 3);
+  });
+  it('cruises at a believable speed, within the limit for its kind', () => {
+    const L1 = plan(LINES[0].dirs[0]), L5 = plan(LINES[3].dirs[0], 'lightrail');
+    expect(L1.v * 3.6).toBeGreaterThan(35); expect(L1.v * 3.6).toBeLessThanOrEqual(80);
+    expect(L5.v * 3.6).toBeLessThanOrEqual(60);
+    const S = L1.stops, d = LINES[0].dirs[0]; expect(S[S.length - 1].arr).toBeCloseTo((d.stations[d.stations.length - 1][1] - d.stations[0][1]) / (d.kmh / 3.6), 0);
   });
 
   it('uses weekday, Saturday or Sunday service, and Sunday service on Christmas and New Year’s Day', () => {

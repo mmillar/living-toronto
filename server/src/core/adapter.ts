@@ -59,6 +59,8 @@ export interface Adapter {
   stream?(ctx: AdapterContext): Promise<void>;
   /** considered stale after this long without success; default 4 × intervalMs */
   staleAfterMs?: number;
+  /** it fetches nothing (it computes, e.g. a simulated service): it may poll faster than every 4 s, down to every second */
+  local?: boolean;
 }
 
 /** Use in each adapter file: `export default defineAdapter({...})` (an array is fine too). */

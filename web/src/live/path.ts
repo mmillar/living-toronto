@@ -13,3 +13,11 @@ export class Path {
  *  (x east, z south), sgn +1 travelling along it and -1 against it, `side` metres. Trains in each direction on a line drawn
  *  once (the subway's centreline) then keep to their own track and pass each other. */
 export const sideOffset = (tx: number, tz: number, sgn: number, side: number): [number, number] => [-tz * sgn * side, tx * sgn * side];
+
+/** Points along a train drawn on a path, from its front (at s) back along its length, at most `step` metres apart: where a
+ *  click on any part of it should land. */
+export function trainPoints(p: Path, s: number, sgn: number, len: number, step: number): [number, number][] {
+  const n = Math.max(1, Math.ceil(len / step)), o = { x: 0, y: 0, z: 0, tx: 0, tz: 0, u: 0 }, out: [number, number][] = [];
+  for (let k = 0; k <= n; k++) { p.at(s - sgn * (len * k) / n, o); out.push([o.x, o.z]); }
+  return out;
+}

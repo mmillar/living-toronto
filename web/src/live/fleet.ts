@@ -9,7 +9,7 @@ import { consistOf, consistSources, trainOf } from './consists.ts';
 import { CITY, type Rails } from '../../../shared/city.ts';
 import { COMMON_FRAG, COMMON_VERT } from '../engine/env.ts';
 
-import { Path, sideOffset } from './path.ts';
+import { Path, sideOffset, trainPoints } from './path.ts';
 /** The subway's two directions share one centreline: each train keeps this far to the right of it, half the 3.7 m
  *  between the centres of a subway's two tracks, so trains pass each other instead of through each other. */
 const SUBWAY_SIDE = 1.85;
@@ -18,7 +18,7 @@ import { COAST_MS, Flight, FlightClock, FLIGHT_DELAY_MS } from './flight.ts';
 export { Path };
 export interface RailRoute { color: string; name: string; type: string; lines: Path[] }
 /** Rendered state of one moving thing. Displayed position chases observed fixes; it never invents new ones. */
-export interface Track { /** aircraft: banked into its turn; ms past its last report, carried on along its course */ bank?: number; coast?: number; e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
+export interface Track { /** the stretch of its path a train's cars are drawn on (arc lengths), for picking */ span0?: number; span1?: number; /** aircraft: banked into its turn; ms past its last report, carried on along its course */ bank?: number; coast?: number; e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
 const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
 /** A parked plane waits while its live self is still drawn (aircraft are drawn 30 s behind, and finish after they drop out). */
 export const parkedHidden = (e: Entity, drawn: (id: string) => boolean) => !!e.props.parked && drawn(String(e.props.live));
@@ -90,7 +90,7 @@ export class Fleet {
     if (e.props.parked) { this.dying.delete(e.id); this.flights.delete(e.id); t.x = t.x1 = x; t.z = t.z1 = z; t.y = this.en.city.height(x, z) + 0.1; t.y1 = -2; t.vx = t.vz = t.vy = 0; t.hd = e.heading ?? t.hd; t.lastFix = e.t; t.speed = 0; t.fade = 1; return; }
     if (e.t === t.lastFix && x === t.x1 && z === t.z1) return; const g = Math.max(800, e.t - t.lastFix); t.gap = t.gap * 0.6 + Math.min(g, 30000) * 0.4; t.lastFix = e.t; t.fixes++;
     if (DR.has(e.kind)) { if (air) { this.dying.delete(e.id); this.fly(e, x, z, y); } const v = e.speed ?? 0, h = ((e.heading ?? t.hd) * Math.PI) / 180; t.vx = Math.sin(h) * v; t.vz = -Math.cos(h) * v; t.vy = Number(e.props.vr ?? 0) || 0; t.x1 = x; t.z1 = z; t.y1 = y; t.t0 = now; t.T = dur ?? Math.min(2500, t.gap); t.x0 = t.x; t.z0 = t.z; t.y0 = t.y; return; }
-    const ox = t.x, oz = t.z; t.x0 = ox; t.z0 = oz; t.x1 = x; t.z1 = z; t.t0 = now; t.T = dur ?? Math.min(22000, Math.max(3000, t.gap * 1.08)); const op = t.path; this.snap(t, x, z); if (t.path && t.path === op) { t.s0 = t.s; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 12) t.sgn = Math.sign(ds); } else if (t.path) { const [s, d] = t.path.project(ox, oz); t.s0 = d < 260 ? s : t.s1; t.s = t.s0; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 6) t.sgn = Math.sign(ds); }
+    const ox = t.x, oz = t.z; t.x0 = ox; t.z0 = oz; t.x1 = x; t.z1 = z; t.t0 = now; t.T = dur ?? (e.basis === 'simulated' ? Math.min(6000, Math.max(800, t.gap * 1.1)) : Math.min(22000, Math.max(3000, t.gap * 1.08))); /* a simulated train is told where it is every second: follow closely, so its braking shows */ const op = t.path; this.snap(t, x, z); if (t.path && t.path === op) { t.s0 = t.s; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 12) t.sgn = Math.sign(ds); } else if (t.path) { const [s, d] = t.path.project(ox, oz); t.s0 = d < 260 ? s : t.s1; t.s = t.s0; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 6) t.sgn = Math.sign(ds); }
     if (Math.hypot(x - ox, z - oz) > 4000) { t.x = t.x0 = x; t.z = t.z0 = z; }
   }
   private snap(t: Track, x: number, z: number) {
@@ -152,20 +152,30 @@ export class Fleet {
   }
   /** Multi-car trains bend along the track. */
   private consist(t: Track, sc: number, sel: number, ghost: boolean) {
+    t.span0 = Infinity; t.span1 = -Infinity;   // the stretch of track its cars are drawn on, for clicking anywhere on it
     if (t.model === 'flexA') { // five modules of their own lengths, the car's middle at the reported place, each module on the curve
       const p = t.path!, o = this.o; let from = -FLEX.len / 2;
-      for (const [k, l] of FLEX.modules) { const s = t.s - t.sgn * (from + l / 2) * sc; from += l; p.at(s, o); let { x, y, z } = o; if (t.kind === 'subway') { const [dx, dz] = sideOffset(o.tx, o.tz, t.sgn, SUBWAY_SIDE); x += dx; z += dz; } const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; if (y === -1) y = this.en.city.height(x, z) + 0.25; this.E.set(0, Math.atan2(-o.tx * t.sgn, -o.tz * t.sgn), 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(k, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
+      for (const [k, l] of FLEX.modules) { const s = t.s - t.sgn * (from + l / 2) * sc; from += l; t.span0 = Math.min(t.span0, s); t.span1 = Math.max(t.span1, s); p.at(s, o); let { x, y, z } = o; if (t.kind === 'subway') { const [dx, dz] = sideOffset(o.tx, o.tz, t.sgn, SUBWAY_SIDE); x += dx; z += dz; } const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; if (y === -1) y = this.en.city.height(x, z) + 0.25; this.E.set(0, Math.atan2(-o.tx * t.sgn, -o.tz * t.sgn), 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(k, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
       return;
     }
     const cs = t.kind === 'commuter' || t.kind === 'subway' || t.kind === 'lightrail' ? consistOf(String(t.e.props.route ?? ''), CONSISTS.get(t.e.source)) : undefined;
     if (cs) { // the train as it is made up, front to back; far out, its first cars and the last
       const all = trainOf(cs.model, cs.cars, (k) => k in MODELS) ?? [['coach', false] as [string, boolean]], cars = sc > 3 && all.length > 4 ? [...all.slice(0, 3), all[all.length - 1]] : all, p = t.path!, o = this.o; let from = 0;
-      for (const [k, rev] of cars) { const l = MODELS[k].len, s = t.s - t.sgn * (from + l / 2) * sc; from += l + 0.6; p.at(s, o); let { x, y, z } = o; if (t.kind === 'subway') { const [dx, dz] = sideOffset(o.tx, o.tz, t.sgn, SUBWAY_SIDE); x += dx; z += dz; } const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; if (y === -1) y = this.en.city.height(x, z) + 0.25; this.E.set(0, Math.atan2(-o.tx * t.sgn, -o.tz * t.sgn) + (rev ? Math.PI : 0), 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(k, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
+      for (const [k, rev] of cars) { const l = MODELS[k].len, s = t.s - t.sgn * (from + l / 2) * sc; from += l + 0.6; t.span0 = Math.min(t.span0, s); t.span1 = Math.max(t.span1, s); p.at(s, o); let { x, y, z } = o; if (t.kind === 'subway') { const [dx, dz] = sideOffset(o.tx, o.tz, t.sgn, SUBWAY_SIDE); x += dx; z += dz; } const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; if (y === -1) y = this.en.city.height(x, z) + 0.25; this.E.set(0, Math.atan2(-o.tx * t.sgn, -o.tz * t.sgn) + (rev ? Math.PI : 0), 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(k, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
       return;
     }
     const p = t.path!, o = this.o, rawCars = Number(t.e.props.cars) || 1, cars = t.kind === 'subway' ? Math.max(rawCars, t.e.props.route === 'Blue' || t.e.props.route === 'Red' || t.e.props.route === 'Orange' ? 6 : 1) : t.kind === 'lightrail' ? Math.min(2, Math.max(1, rawCars)) : 6, shown = sc > 3 ? Math.min(cars, t.kind === 'lightrail' ? 2 : 4) : cars, M = t.kind === 'commuter' || t.kind === 'amtrak' ? 'coach' : t.model, step = (MODELS[M].len + 0.8) * sc;
-    for (let i = 0; i < shown; i++) { const s = t.s - t.sgn * step * (i - (sc > 3 ? (shown - 1) / 2 : 0)); p.at(s, o); let { x, y, z } = o; if (t.kind === 'subway') { const [dx, dz] = sideOffset(o.tx, o.tz, t.sgn, SUBWAY_SIDE); x += dx; z += dz; } const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; const sl = t.sgn; this.E.set(0, Math.atan2(-o.tx * sl, -o.tz * sl) + 0, 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(i === 0 && M === 'coach' ? 'loco' : M, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
+    for (let i = 0; i < shown; i++) { const s = t.s - t.sgn * step * (i - (sc > 3 ? (shown - 1) / 2 : 0)); t.span0 = Math.min(t.span0, s); t.span1 = Math.max(t.span1, s); p.at(s, o); let { x, y, z } = o; if (t.kind === 'subway') { const [dx, dz] = sideOffset(o.tx, o.tz, t.sgn, SUBWAY_SIDE); x += dx; z += dz; } const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; const sl = t.sgn; this.E.set(0, Math.atan2(-o.tx * sl, -o.tz * sl) + 0, 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(i === 0 && M === 'coach' ? 'loco' : M, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
   }
   /** nearest visible thing to a screen point */
-  pick(px: number, py: number, cam: THREE.Camera, w: number, h: number, r = 18): Track | null { let best: Track | null = null, bd = r * r; const v = this.V, mpp = this.en.mpp; for (const t of this.visible) { v.set(t.x, t.y + 1.5 * this.scaleOf(t, mpp), t.z).project(cam); const dx = ((v.x + 1) / 2) * w - px, dy = ((1 - v.y) / 2) * h - py, d = dx * dx + dy * dy; if (d < bd && v.z < 1) { bd = d; best = t; } } return best; }
+  /** The vehicle under a point on the screen: for a train, anywhere along the cars drawn, not only its front. */
+  pick(px: number, py: number, cam: THREE.Camera, w: number, h: number, r = 18): Track | null {
+    let best: Track | null = null, bd = r * r; const v = this.V, mpp = this.en.mpp;
+    const near = (t: Track, x: number, z: number) => { v.set(x, t.y + 1.5 * this.scaleOf(t, mpp), z).project(cam); const dx = ((v.x + 1) / 2) * w - px, dy = ((1 - v.y) / 2) * h - py, d = dx * dx + dy * dy; if (d < bd && v.z < 1) { bd = d; best = t; } };
+    for (const t of this.visible) {
+      near(t, t.x, t.z);
+      if (t.path && t.span0 !== undefined && t.span1! > t.span0) for (const [x, z] of trainPoints(t.path, t.span1!, 1, t.span1! - t.span0, 12)) near(t, x, z);
+    }
+    return best;
+  }
 }

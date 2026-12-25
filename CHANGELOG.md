@@ -20,6 +20,12 @@ and Seattle are unchanged unless noted.
 
 ## Transit
 
+- **Subway and light rail trains stop at stations.** Each leg speeds up at 1 m/s², cruises and brakes to a stop at the
+  platform, then waits 25 s (40 s at the interchanges, e.g. Union, St George, Bloor-Yonge, Kennedy). The cruising speed
+  is the one that keeps each run as long as the timetable's average says (Line 1 about 47 km/h, Line 2 about 58, Line 5
+  about 36), within 80 km/h underground and 60 km/h for light rail. The simulation is sent every second (it computes,
+  fetching nothing, so it may) and drawn closely, so the braking shows.
+- **A click anywhere on a train selects it**, not only near its front: a six-car subway train is about 120 m long.
 - **Subway trains pass each other.** Each subway line is drawn once down its centre, so trains going opposite ways ran
   through each other; each now keeps 1.85 m to the right of its way of travel (half the 3.7 m between the centres of
   the two tracks), on its own track.

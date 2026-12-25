@@ -18,7 +18,8 @@ describe('registry', async () => {
   it('describes every adapter', () => { const ids = new Set(reg.map((r) => r.id)); expect(ad.filter((a) => !ids.has(a.id)).map((a) => a.id)).toEqual([]); });
   it('never claims an integration that has no adapter', () => { const ids = new Set(ad.map((a) => a.id)); expect(reg.filter((r) => r.status === 'integrated' && !ids.has(r.id) && !ids.has((r.adapter ?? '').split(/[\s,\n]/)[0])).map((r) => r.id)).toEqual([]); });
   it('requires keys for everything marked needs-key', () => { expect(reg.filter((r) => r.status === 'needs-key').map((r) => r.id).filter((id) => { const a = ad.find((x) => x.id === id); return a && !a.requires?.length; })).toEqual([]); });
-  it('polls no faster than every 4 seconds', () => expect(ad.filter((a) => a.poll && a.intervalMs < 4000).map((a) => a.id)).toEqual([]));
+  // an adapter that fetches nothing (it computes, e.g. the simulated subway) may poll faster: it asks no one for anything
+  it('polls no faster than every 4 seconds, unless it fetches nothing', () => { expect(ad.filter((a) => a.poll && a.intervalMs < 4000 && !a.local).map((a) => a.id)).toEqual([]); expect(ad.filter((a) => a.local).every((a) => a.intervalMs >= 1000)).toBe(true); });
 });
 
 // The loader forgives: a feed file that fails to load, or a registry file that is not JSON, is logged and skipped so

@@ -7,7 +7,8 @@ const LINES: SubwayLine[] = JSON.parse(readFileSync(new URL('./subway.json', imp
 
 export default defineAdapter({
   id: 'subway-ttc',
-  intervalMs: 5000,
+  intervalMs: 1000,   // every second, so a train's slowing into a station shows; it computes, so asks no one
+  local: true,
   staleAfterMs: 60e3,
   async poll(ctx) { ctx.setEntities(subwayTrains(LINES, Date.now())); },
 });
