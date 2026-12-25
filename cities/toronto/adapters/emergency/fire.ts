@@ -9,6 +9,7 @@ import type { CityEvent } from '../../../../shared/model.ts';
  * exactly as long as it is open.
  */
 const URL_ = 'https://www.toronto.ca/data/fire/livecad.xml';
+const STREETS = 'https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/1d079757-377b-4564-82df-eb5638583bfb/resource/4dec5884-a5cf-49e7-b562-f835150dc0b1/download/centreline-version-2-4326.csv';
 const INTERSECTIONS = 'https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/2c83f641-7808-49ba-b80f-7011851d4e27/resource/eb42b978-02ad-4528-a033-8bebb9360c57/download/centreline-intersection-4326.csv';
 
 export interface Incident { num: string; type: string; street: string; cross: string[]; dispatched: string; alarm: number; beat: string; units: string[] }
@@ -67,6 +68,35 @@ export class Intersections {
   }
 }
 
+/** Street kinds a fire truck can stand on: not expressways, ramps, trails, rivers or rail. */
+const PARKABLE = new Set(['Local', 'Collector', 'Minor Arterial', 'Major Arterial', 'Laneway', 'Access Road']);
+const CELL = 0.004;   // about 400 m by 300 m
+
+/** The City's street centrelines, for drawing where a fire's trucks can stand. */
+export class Streets {
+  private grid = new Map<string, number[][]>(); size = 0;
+  static fromCsv(text: string): Streets {
+    const st = new Streets(), lines = text.split(/\r?\n/), head = fields(lines[0]), k = head.indexOf('FEATURE_CODE_DESC'), g = head.indexOf('geometry');
+    for (let i = 1; i < lines.length; i++) {
+      if (!lines[i]) continue; const f = fields(lines[i]); if (!PARKABLE.has(f[k])) continue;
+      let parts: number[][][]; try { const j = JSON.parse(f[g]); parts = j.type === 'LineString' ? [j.coordinates] : j.coordinates; } catch { continue; }
+      for (const part of parts) {
+        const line = part.flatMap(([lon, lat]) => [lat, lon]); if (line.length < 4) continue; st.size++;
+        const cells = new Set(part.map(([lon, lat]) => `${Math.floor(lat / CELL)},${Math.floor(lon / CELL)}`));
+        for (const c of cells) { let l = st.grid.get(c); if (!l) st.grid.set(c, (l = [])); l.push(line); }
+      }
+    }
+    return st;
+  }
+  /** The streets with a point within r metres, each as [lat, lon, lat, lon, ...]. */
+  near(lat: number, lon: number, r: number): number[][] {
+    const out = new Set<number[]>(), dl = r / 111_320, dn = r / (111_320 * Math.cos((lat * Math.PI) / 180));
+    for (let a = Math.floor((lat - dl) / CELL); a <= Math.floor((lat + dl) / CELL); a++) for (let b = Math.floor((lon - dn) / CELL); b <= Math.floor((lon + dn) / CELL); b++)
+      for (const line of this.grid.get(`${a},${b}`) ?? []) if (!out.has(line)) for (let i = 0; i < line.length; i += 2) if (metres([lat, lon], [line[i], line[i + 1]]) <= r) { out.add(line); break; }
+    return [...out];
+  }
+}
+
 const metres = (a: LL, b: LL) => Math.hypot((b[0] - a[0]) * 111_320, (b[1] - a[1]) * 111_320 * Math.cos((a[0] * Math.PI) / 180));
 const bearing = (a: LL, b: LL) => ((Math.atan2((b[1] - a[1]) * Math.cos((a[0] * Math.PI) / 180), b[0] - a[0]) * 180) / Math.PI + 360) % 360;
 const title = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -88,7 +118,7 @@ function locate(i: Incident, ix: Intersections): { at: LL; heading?: number; pla
 }
 
 /** The fires among the open calls, each placed on the map; a fire that cannot be placed is left out. */
-export function fireEvents(list: Incident[], ix: Intersections): CityEvent[] {
+export function fireEvents(list: Incident[], ix: Intersections, streets?: Streets): CityEvent[] {
   const out: CityEvent[] = [];
   for (const i of list) {
     const m = /^fire\b\s*-?\s*(.*)$/i.exec(i.type); if (!m) continue;
@@ -98,13 +128,13 @@ export function fireEvents(list: Incident[], ix: Intersections): CityEvent[] {
       id: 'toronto-fire:' + i.num, kind: 'fire', source: 'toronto-fire', basis: 'observed',
       title: what ? what[0].toUpperCase() + what.slice(1) + ' fire' : 'Fire', place: where.place, lat: where.at[0], lon: where.at[1],
       t, start: t, severity: i.alarm >= 2 ? 3 : i.alarm === 1 ? 2 : 1,
-      props: { alarm: i.alarm, unitsSent: i.units.length, units: i.units, station: i.beat, heading: where.heading, incident: i.num },
+      props: { alarm: i.alarm, unitsSent: i.units.length, units: i.units, station: i.beat, heading: where.heading, incident: i.num, roads: streets?.near(where.at[0], where.at[1], 260) },
     });
   }
   return out;
 }
 
-let ix: { at: number; v: Intersections } | undefined;
+let ix: { at: number; v: Intersections } | undefined, streets: { at: number; v: Streets } | undefined;
 export default defineAdapter({
   id: 'toronto-fire',
   intervalMs: 60e3,
@@ -112,8 +142,10 @@ export default defineAdapter({
   async poll(ctx) {
     // the intersection file changes rarely and is 12 MB, so it is read once a day
     if (!ix || Date.now() - ix.at > 24 * 3600e3) { try { ix = { at: Date.now(), v: Intersections.fromCsv(await ctx.text(INTERSECTIONS, { timeoutMs: 120e3 })) }; ctx.log(`intersections ${ix.v.size}`); } catch (e) { if (!ix) throw e; } }
+    // the street centrelines (36 MB), for where the trucks stand; the fires are shown without them until they load
+    if (!streets || Date.now() - streets.at > 24 * 3600e3) { try { streets = { at: Date.now(), v: Streets.fromCsv(await ctx.text(STREETS, { timeoutMs: 240e3, maxBytes: 80e6 })) }; ctx.log(`streets ${streets.v.size}`); } catch (e) { ctx.log(`streets: ${(e as Error).message}`); if (!streets) streets = { at: Date.now() - 23.5 * 3600e3, v: new Streets() }; /* try again in half an hour, not every minute */ } }
     const list = parseIncidents(await ctx.text(URL_, { timeoutMs: 30e3 }));
-    const ev = fireEvents(list, ix.v), fires = list.filter((i) => /^fire\b/i.test(i.type)).length;
+    const ev = fireEvents(list, ix.v, streets?.v), fires = list.filter((i) => /^fire\b/i.test(i.type)).length;
     if (ev.length < fires) ctx.log(`${fires - ev.length} of ${fires} fires could not be placed`);
     ctx.setEvents(ev);
   },

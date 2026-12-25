@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvents, Intersections, parseIncidents } from '../adapters/emergency/fire.ts';
+import { fireEvents, Intersections, parseIncidents, Streets } from '../adapters/emergency/fire.ts';
 
 const XML = `<tfs_active_incidents><update_from_db_time>2026-12-24 13:35:02</update_from_db_time>`
   + `<event><prime_street>GARFELLA DR, ET</prime_street><cross_streets>STEVENSON RD / MARTIN GROVE RD</cross_streets><dispatch_time>2026-12-24T12:50:33</dispatch_time><event_num>F26205318</event_num><event_type>Fire -  Highrise Residential</event_type><alarm_lev>2</alarm_lev><beat>413</beat><units_disp>A142, P146, CMD10</units_disp></event>`
@@ -77,4 +77,19 @@ describe('Toronto Fire active incidents', () => {
     const [e] = fireEvents(parseIncidents(XML), Intersections.fromCsv(csv));
     expect(e.lat).toBeCloseTo((43.7447301088467 + 43.7442867363954) / 2, 9);
   });
+
+  it('reads the streets a truck can park on, and gives a fire the ones near it', () => {
+    const csv = `_id,CENTRELINE_ID,LINEAR_NAME_FULL,FEATURE_CODE_DESC,geometry
+1,1,Garfella Dr,Local,"{""coordinates"": [[[-79.5954, 43.7443], [-79.5936, 43.7447]]], ""type"": ""MultiLineString""}"
+2,2,Hwy 401,Expressway,"{""coordinates"": [[[-79.5950, 43.7445], [-79.5940, 43.7446]]], ""type"": ""MultiLineString""}"
+3,3,Far Rd,Collector,"{""coordinates"": [[[-79.50, 43.70], [-79.49, 43.70]]], ""type"": ""MultiLineString""}"
+4,4,Albion Creek,River,"{""coordinates"": [[[-79.5945, 43.7444], [-79.5944, 43.7446]]], ""type"": ""MultiLineString""}"
+`;
+    const st = Streets.fromCsv(csv);
+    expect(st.size).toBe(2);
+    expect(st.near(43.7445, -79.5945, 220)).toEqual([[43.7443, -79.5954, 43.7447, -79.5936]]);
+    const ev = fireEvents(parseIncidents(XML), Intersections.fromCsv(CSV), st);
+    expect(ev[0].props.roads).toEqual([[43.7443, -79.5954, 43.7447, -79.5936]]);
+  });
 });
+

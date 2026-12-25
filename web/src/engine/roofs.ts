@@ -1,10 +1,11 @@
 /** A loaded building tile's boxes, as the bake packs them: per building x0, -z1, x1, -z0, base, top, name, in quarter metres from its centre. */
 export interface Boxes { cx: number; cz: number; info: Int16Array }
 
-/** The building nearest a point within r metres (the tallest one, when `tall`): its centre and roof height, or null.
+/** The building nearest a point within r metres (the tallest one, when `tall`): its centre, base and roof height and its footprint's bounds, or null.
  *  Very wide models (complexes, bridges) are passed over: a fire is in a building, not on a stadium's roof. */
-export function nearestRoof(tiles: Iterable<Boxes>, x: number, z: number, r: number, tall = false): { x: number; z: number; top: number } | null {
-  let best: { x: number; z: number; top: number } | null = null, bs = Infinity;
+export interface Roof { x: number; z: number; top: number; base: number; /** its footprint's bounds: x0, z0, x1, z1 */ box: [number, number, number, number] }
+export function nearestRoof(tiles: Iterable<Boxes>, x: number, z: number, r: number, tall = false): Roof | null {
+  let best: Roof | null = null, bs = Infinity;
   for (const t of tiles) {
     if (Math.abs(t.cx - x) > 1200 || Math.abs(t.cz - z) > 1200) continue;
     const I = t.info; for (let k = 0; k < I.length; k += 7) {
@@ -12,7 +13,7 @@ export function nearestRoof(tiles: Iterable<Boxes>, x: number, z: number, r: num
       if (x1 - x0 > 250 || z1 - z0 > 250) continue;
       const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); if (d > r) continue;
       const top = I[k + 5] / 4, s = tall ? d * 0.05 - top : d - top * 0.001;
-      if (s < bs) { bs = s; best = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, top }; }
+      if (s < bs) { bs = s; best = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, top, base: I[k + 4] / 4, box: [x0, z0, x1, z1] }; }
     }
   }
   return best;

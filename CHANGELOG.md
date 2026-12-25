@@ -195,9 +195,13 @@ and Seattle are unchanged unless noted.
   - **Icon.** An orange flame with a yellow alarm bell in front of it for each alarm the fire has reached (up to five),
     over the roof of the likeliest building on the block (the tallest one for a highrise fire). Grass, rubbish and
     vehicle fires stay at street level.
-  - **Trucks.** One for each unit sent (pumper, aerial, rescue or command, by call sign; fireboats aside), parked in
-    two rows along the street with red and white lights flashing in turn. Where the street's direction would put
-    trucks inside a building, they turn to the direction that keeps them clear.
+  - **Trucks.** One for each unit sent (pumper, aerial, rescue or command, by call sign; fireboats aside), with red
+    and white lights flashing in turn. At a fire in a building they stand on the streets round it: the server sends
+    each fire the City's street centrelines within 260 m (Centreline, read once a day), the browser casts a line every
+    5° from the building to the nearest street to make the block's polygon, and the trucks fill the lane on the
+    building's side first, from the fire's own street, then the far lane. Outdoor fires line their street.
+  - **Water.** Pumpers and aerials within reach pour water on the building: each stream a thin tube along an arc with
+    bands running along it, bent on the graphics card (about 160 triangles a stream, one draw call for all).
   - **Bell.** An alarm bell made in the browser rings for each fire reported after the page opens, once for each
     alarm it has reached (up to five rings; one short ring below the first alarm), and again with the new count when a
     fire goes up an alarm. Selecting a fire rings its alarm too, and a new ring cuts off the one still sounding.

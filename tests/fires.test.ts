@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nearestRoof } from '../web/src/engine/roofs.ts';
-import { alarmIcon, bellPattern, fireIconSvg, FireWatch, ringOnSelect, inBuilding, parkHeading, parkTrucks, truckKind } from '../web/src/live/fire-scene.ts';
+import { alarmIcon, alongRoads, aroundBuilding, blockAround, bellPattern, fireIconSvg, FireWatch, ringOnSelect, inBuilding, parkHeading, parkTrucks, sprays, streamOf, truckKind } from '../web/src/live/fire-scene.ts';
 
 /** a tile's building boxes as the bake packs them: x0, -z1, x1, -z0, base, top, name, in quarter metres from its centre */
 const tile = (cx: number, cz: number, boxes: [number, number, number, number, number][]) => ({
@@ -10,10 +10,10 @@ const tile = (cx: number, cz: number, boxes: [number, number, number, number, nu
 describe('the roof a fire is drawn on', () => {
   const t = tile(1000, 2000, [[10, 10, 20, 20, 12], [30, 10, 40, 20, 90], [-200, -200, 200, 200, 5]]);
   it('is the nearest building, with its centre and roof height', () => {
-    expect(nearestRoof([t], 1000 + 15, 2000 + 5, 40)).toEqual({ x: 1015, z: 2015, top: 12 });
+    expect(nearestRoof([t], 1000 + 15, 2000 + 5, 40)).toEqual({ x: 1015, z: 2015, top: 12, base: 0, box: [1010, 2010, 1020, 2020] });
   });
   it('is the tallest one near, for a highrise fire', () => {
-    expect(nearestRoof([t], 1000 + 15, 2000 + 5, 40, true)).toEqual({ x: 1035, z: 2015, top: 90 });
+    expect(nearestRoof([t], 1000 + 15, 2000 + 5, 40, true)).toEqual({ x: 1035, z: 2015, top: 90, base: 0, box: [1030, 2010, 1040, 2020] });
   });
   it('passes over very wide models and anything beyond reach', () => {
     expect(nearestRoof([t], 1000 + 15, 2000 - 100, 40)).toBeNull();
@@ -112,3 +112,70 @@ describe('a fire on the map', () => {
     for (let i = 1; i < three.length; i++) expect(three[i].at).toBeGreaterThan(three[i - 1].at + three[i - 1].seconds);   // a pause between rings
   });
 });
+
+describe('the trucks at a fire in a building', () => {
+  const box: [number, number, number, number] = [0, 0, 40, 20];   // 40 m east-west, 20 m north-south (z grows southward)
+  const outside = (p: { x: number; z: number }) => Math.hypot(Math.max(box[0] - p.x, 0, p.x - box[2]), Math.max(box[1] - p.z, 0, p.z - box[3]));
+  it('park around its walls, starting on the street side, each parallel to its wall', () => {
+    const l = aroundBuilding(box, Array(6).fill(9.6), { x: 20, z: 40 }, () => false);
+    expect(l).toHaveLength(6);
+    for (const p of l) { expect(outside(p)).toBeGreaterThan(4.5); expect(outside(p)).toBeLessThan(9.5); }
+    // the first is on the south (street) side, in the middle, running east-west
+    expect(l[0].z).toBeGreaterThan(20); expect(Math.abs(l[0].x - 20)).toBeLessThan(1); expect(l[0].heading % 180).toBe(90);
+    // along the north and south walls a truck runs east-west, along the east and west walls north-south
+    for (const p of l) expect(p.heading % 180).toBe(Math.abs(p.z - 26.5) < 1e-6 || Math.abs(p.z + 6.5) < 1e-6 ? 90 : 0);
+  });
+  it('never park two trucks on top of each other, and form a second ring when the first is full', () => {
+    const l = aroundBuilding([0, 0, 10, 10], Array(24).fill(9.6), { x: 5, z: 30 }, () => false);
+    expect(l).toHaveLength(24);
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.hypot(l[i].x - l[j].x, l[i].z - l[j].z)).toBeGreaterThan(4);
+    expect(Math.max(...l.map((p) => Math.hypot(Math.max(0 - p.x, 0, p.x - 10), Math.max(0 - p.z, 0, p.z - 10))))).toBeGreaterThan(10);
+  });
+  it('skip spots inside another building', () => {
+    const l = aroundBuilding(box, Array(6).fill(9.6), { x: 20, z: 40 }, (x) => x > 30);
+    expect(l).toHaveLength(6); for (const p of l) expect(p.x).toBeLessThanOrEqual(30);
+  });
+  it('have only the pumpers and aerials spraying water', () => {
+    expect((['pumper', 'aerial', 'rescue', 'command'] as const).map(sprays)).toEqual([true, true, false, false]);
+  });
+  it('send a pumper\'s stream at the nearest wall, low, and an aerial\'s onto the roof', () => {
+    const p = streamOf('pumper', { x: 20, y: 0, z: 26.5 }, box, 0, 60), a = streamOf('aerial', { x: 20, y: 0, z: 26.5 }, box, 0, 60);
+    expect(p.to.z).toBeLessThanOrEqual(20); expect(p.to.z).toBeGreaterThan(17); expect(p.to.x).toBeCloseTo(20, 5);   // just in from the south wall expect(p.to.y).toBeLessThanOrEqual(10); expect(p.from.y).toBeGreaterThan(2.5);
+    expect(a.to.y).toBe(35);   // as high as a ladder reaches, the roof being higher
+    expect(streamOf('aerial', { x: 20, y: 0, z: 26.5 }, box, 0, 18).to.y).toBe(18);
+    // the arc rises above both ends
+    for (const s of [p, a]) expect(s.via.y).toBeGreaterThan(Math.max(s.from.y, s.to.y));
+  });
+});
+
+describe('the streets round a burning building', () => {
+  // four long streets making a 100 m block round the building, centred on it (z grows southward)
+  const square: [number, number][][] = [[[-200, -50], [200, -50]], [[-200, 50], [200, 50]], [[-50, -200], [-50, 200]], [[50, -200], [50, 200]]];
+  it('make a polygon whose edges run along the streets', () => {
+    const b = blockAround({ x: 0, z: 0 }, square);
+    expect(b.pts.length).toBeGreaterThan(30);
+    for (const [x, z] of b.pts) expect(Math.max(Math.abs(x), Math.abs(z))).toBeCloseTo(50, 5);
+    expect(b.open.every((o) => !o)).toBe(true);
+  });
+  it('leave the sides with no street open', () => {
+    const b = blockAround({ x: 0, z: 0 }, [square[1], square[3]]);   // streets only to the south and east
+    expect(b.open.some((o) => o)).toBe(true);
+    b.pts.forEach(([x, z], i) => { if (!b.open[i]) expect(Math.max(x, z)).toBeCloseTo(50, 5); });
+  });
+  it('fill the lane on the building\'s side first, from the fire\'s street, each truck along its street', () => {
+    const b = blockAround({ x: 0, z: 0 }, square), l = aroundLanes(b, 6);
+    expect(l).toHaveLength(6);
+    expect(l[0].z).toBeCloseTo(50 - 3.2, 1); expect(Math.abs(l[0].x)).toBeLessThan(3); expect(l[0].heading % 180).toBe(90);
+    for (const p of l) expect(Math.max(Math.abs(p.x), Math.abs(p.z))).toBeCloseTo(46.8, 0);
+  });
+  it('fill the far lane when the near one is full, and never put a truck on an open side or in a building', () => {
+    const b = blockAround({ x: 0, z: 0 }, square), l = aroundLanes(b, 40);   // the near lane holds about 33
+    expect(l).toHaveLength(40);
+    expect(l.some((p) => Math.max(Math.abs(p.x), Math.abs(p.z)) > 52)).toBe(true);
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) expect(Math.hypot(l[i].x - l[j].x, l[i].z - l[j].z)).toBeGreaterThan(4);
+    const half = blockAround({ x: 0, z: 0 }, [square[1], square[3]]), h = alongRoads(half, Array(6).fill(9.6), { x: 0, z: 50 }, (x) => x > 40 && x < 60);
+    for (const p of h) { expect(Math.max(p.x, p.z)).toBeGreaterThan(40); expect(p.x > 40 && p.x < 60).toBe(false); }
+  });
+});
+const aroundLanes = (b: ReturnType<typeof blockAround>, n: number) => alongRoads(b, Array(n).fill(9.6), { x: 0, z: 50 }, () => false);
+
