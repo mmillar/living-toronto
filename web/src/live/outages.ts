@@ -3,8 +3,8 @@ import { toX, toZ } from '../../../shared/geo.ts';
 import type { Engine } from '../engine/engine.ts';
 import { U } from '../engine/env.ts';
 import { layer } from './layers.ts';
-import { bandColour, pickBuildings, rasterize, shadeCells } from './outage-scene.ts';
-import { CITY } from '../../../shared/city.ts';
+import { bandColour, pickBuildings, shadeCells } from './outage-scene.ts';
+import { cityMap } from './citymap.ts';
 import type { Live } from './store.ts';
 
 /**
@@ -12,7 +12,7 @@ import type { Live } from './store.ts';
  * outage's area as it has customers out (outage-scene.ts picks them), and, when the "Outage areas shaded" layer is on,
  * the area tinted in the utility's colour for its size. The outline itself is drawn with the other events' lines.
  */
-const MAX_BOLTS = 2000, MASK = 2048;
+const MAX_BOLTS = 2000;
 
 /** A lightning bolt about 7 m tall and 0.8 m thick, centred on its middle. */
 function boltGeometry() {
@@ -28,8 +28,7 @@ export class Outages {
     // a light tint by day; at night dimmer still, so it reads as a tint and the dark houses show the outage
     fragmentShader: 'uniform float uNight; varying vec3 vC; void main(){ gl_FragColor=vec4(vC*mix(1.,.45,uNight),mix(.2,.12,uNight)); }',
   }));
-  /** where the power is out, for the lights at night (U.uOut) */
-  private mask = new THREE.DataTexture(new Uint8Array(MASK * MASK), MASK, MASK, THREE.RedFormat, THREE.UnsignedByteType); private maskKey = '';
+
   constructor(private en: Engine, private live: Live) {
     const g = boltGeometry(); this.seeds = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BOLTS), 1); g.setAttribute('iSeed', this.seeds);
     this.bolts = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
@@ -46,7 +45,6 @@ export class Outages {
     this.bolts.frustumCulled = false; this.bolts.count = 0; this.shade.frustumCulled = false; this.shade.renderOrder = 41;
     this.group.add(this.bolts, this.shade); en.scene.add(this.group);
     live.onEvents.push(() => (this.dirty = true));
-    this.mask.magFilter = this.mask.minFilter = THREE.LinearFilter; U.uOut.value = this.mask;
   }
 
   update() {
@@ -72,13 +70,7 @@ export class Outages {
         }
       }
     }
-    // the map of where the power is out, over the city's bounds (about 50 m a pixel), redrawn only when the areas change
-    const mk = JSON.stringify(rings.map((r) => r.map((p) => p.map(Math.round))));
-    if (mk !== this.maskKey) {
-      this.maskKey = mk; const B = CITY.bounds, box = { x0: toX(B.west), x1: toX(B.east), z0: toZ(B.north), z1: toZ(B.south) };
-      (this.mask.image.data as Uint8Array).set(rasterize(rings, box, MASK, MASK)); this.mask.needsUpdate = true;
-      U.uOutBox.value.set(box.x0, box.z0, rings.length ? 1 / (box.x1 - box.x0) : 0, 1 / (box.z1 - box.z0));
-    }
+    cityMap.setPower(rings);   // windows and lamps go dark there at night
     this.bolts.count = n; this.bolts.instanceMatrix.needsUpdate = true; this.seeds.needsUpdate = true;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     this.shade.geometry.dispose(); this.shade.geometry = g; this.shade.visible = P.length > 0;

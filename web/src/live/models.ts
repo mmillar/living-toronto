@@ -297,13 +297,19 @@ function firetruck(kind: 'pumper' | 'aerial' | 'rescue' | 'command') {
   if (kind === 'aerial') { b.box(0, 0.75 + H, 2.5, 1.2, 0.5, L - 1.5, steel); b.box(0, 0.75 + H + 0.5, 2.5, 1.0, 0.12, L - 2, '#d8d8d2'); }
   return b;
 }
-/** A Toronto Police car: white, with a dark lower body, a blue band, and a light bar flashing red and blue in turn. */
-function policeCar() {
-  const b = new B(), body = '#f2f2ef', band = '#1d3f8f';
-  b.box(0, 0.2, 0, 1.85, 0.5, 4.9, dark).box(0, 0.55, 0, 1.9, 0.55, 4.9, body).box(0, 0.75, 0, 1.92, 0.16, 4.7, band);
-  b.box(0, 1.1, 0.25, 1.7, 0.55, 2.5, glass, { glow: 1, tx: 0.12, tz: 0.25 }).box(0, 1.65, 0.25, 1.45, 0.06, 1.9, body);
-  b.box(-0.42, 1.71, 0.1, 0.62, 0.14, 0.3, '#f33', { glow: 8 }).box(0.42, 1.71, 0.1, 0.62, 0.14, 0.3, '#33f', { glow: 10 });
-  for (const s of [-0.65, 0.65]) b.box(s, 0.65, -2.46, 0.3, 0.14, 0.05, '#fff', { glow: 2 }).box(s, 0.65, 2.46, 0.3, 0.14, 0.05, '#a00', { glow: 3 });
+/** Toronto Police cars in the 2017 livery: dark grey front and back, white doors, a light bar flashing red and blue in
+ *  turn. `suv` is the taller utility; `scout` is Traffic Services' darker grey car, a white reflective stripe along its
+ *  side and its lights behind the windscreen instead of on the roof. */
+function policeCar(kind: 'sedan' | 'suv' | 'scout') {
+  const b = new B(), grey = kind === 'scout' ? '#2c2f33' : '#44484e', white = '#f3f3ef', suv = kind === 'suv', L = suv ? 5.05 : 5.0, W = suv ? 2.0 : 1.9, H = suv ? 0.85 : 0.6;
+  b.box(0, 0.2, 0, W - 0.05, 0.35, L, dark).box(0, 0.5, 0, W, H, L, grey);
+  if (kind === 'scout') { for (const s of [-1, 1]) b.box(s * (W / 2 + 0.01), 0.75, 0, 0.03, 0.1, L - 0.6, white); }
+  else for (const s of [-1, 1]) b.box(s * (W / 2 + 0.01), 0.55, 0.1, 0.03, H - 0.1, 2.3, white);   // the white doors
+  const roofY = 0.5 + H, cabin = suv ? 0.75 : 0.55, cl = suv ? 3.2 : 2.5;
+  b.box(0, roofY, suv ? 0.35 : 0.25, W - 0.2, cabin, cl, glass, { glow: 1, tx: suv ? 0.05 : 0.12, tz: suv ? 0.1 : 0.25 }).box(0, roofY + cabin, suv ? 0.35 : 0.25, W - 0.45, 0.06, cl - (suv ? 0.3 : 0.6), grey);
+  if (kind === 'scout') b.box(-0.3, roofY + cabin - 0.15, -0.85, 0.35, 0.08, 0.06, '#f33', { glow: 8 }).box(0.3, roofY + cabin - 0.15, -0.85, 0.35, 0.08, 0.06, '#33f', { glow: 10 });
+  else b.box(-0.42, roofY + cabin + 0.06, 0.1, 0.62, 0.14, 0.3, '#f33', { glow: 8 }).box(0.42, roofY + cabin + 0.06, 0.1, 0.62, 0.14, 0.3, '#33f', { glow: 10 });
+  for (const s of [-0.65, 0.65]) b.box(s, 0.65, -L / 2 - 0.01, 0.3, 0.14, 0.05, '#fff', { glow: 2 }).box(s, 0.65, L / 2 + 0.01, 0.3, 0.14, 0.05, '#a00', { glow: 3 });
   return b;
 }
 export const MODELS: Record<string, { geo: THREE.BufferGeometry; len: number }> = Object.fromEntries(Object.entries({
@@ -316,7 +322,7 @@ export const MODELS: Record<string, { geo: THREE.BufferGeometry; len: number }> 
   bus: [bus(12.2, false, 1), 12.2], artic: [bus(18.3, true, 1), 18.3], shuttle: [bus(8, false, 0.9), 8], ferry: [ferry(), 30],
   ...Object.fromEntries(Object.entries(AIRCRAFT).map(([k, a]) => [k, [k === 'ga' ? ga() : k === 'heli' ? heli() : plane(a), a.L]])),
   container: [container(), 100], bulk: [bulk(), 100], tanker: [tanker(), 100], cruise: [cruise(), 100], tug: [tug(), 28], sail: [sail(), 14], boat: [boat(), 20], fishing: [fishing(), 24],
-  pumper: [firetruck('pumper'), 9.6], aerial: [firetruck('aerial'), 11.5], rescue: [firetruck('rescue'), 9.6], command: [firetruck('command'), 5], police: [policeCar(), 4.9],
+  pumper: [firetruck('pumper'), 9.6], aerial: [firetruck('aerial'), 11.5], rescue: [firetruck('rescue'), 9.6], command: [firetruck('command'), 5], tpsSedan: [policeCar('sedan'), 5], tpsSuv: [policeCar('suv'), 5.05], tpsTraffic: [policeCar('scout'), 5],
 } as Record<string, [B, number]>).map(([k, [b, l]]) => [k, { geo: b.build(), len: l }]));
 
 const VS = COMMON_VERT + /* glsl */ `attribute vec4 col; attribute float glow; attribute vec3 iTint; attribute vec2 iState; varying vec3 vW; varying vec3 vN; varying vec4 vC; varying float vG; varying vec3 vT; varying vec2 vS;

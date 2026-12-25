@@ -1,5 +1,6 @@
 import { defineAdapter } from '../../../../server/src/core/adapter.ts';
 import type { CityEvent } from '../../../../shared/model.ts';
+import { streetsNear } from '../emergency/fire.ts';
 
 /**
  * Toronto Police calls for service, from the service's public map of calls (the last few hours), shown only as one of
@@ -67,7 +68,7 @@ function blur(lat: number, lon: number): [number, number] {
 }
 const divisionName = (d: string) => (d === 'HP' ? 'Highway Patrol' : /^D\d+$/.test(d) ? `Division ${d.slice(1)}` : d);
 
-export function policeEvents(features: { attributes: Record<string, any> }[], now: number, measured: Measured = {}): CityEvent[] {
+export function policeEvents(features: { attributes: Record<string, any> }[], now: number, measured: Measured = {}, streetsNear?: (lat: number, lon: number, r: number) => number[][] | undefined): CityEvent[] {
   const out: CityEvent[] = [];
   for (const { attributes: a } of features) {
     const t = Number(a.OCCURRENCE_TIME), lat = Number(a.LATITUDE), lon = Number(a.LONGITUDE);
@@ -80,7 +81,7 @@ export function policeEvents(features: { attributes: Record<string, any> }[], no
       id, kind: 'police', source: 'toronto-police', basis: 'observed',
       title: k.name, lat: la, lon: lo, place: crossStreets ?? divisionName(division), t, start: t, expires: t + length,
       severity: cat === 1 ? 3 : cat === 2 ? 2 : 1,
-      props: { category: cat, cars: carsAt(k.cars, now - t, length), division: divisionName(division), crossStreets },
+      props: { category: cat, cars: carsAt(k.cars, now - t, length), division: divisionName(division), crossStreets, roads: streetsNear?.(la, lo, 120) },
     });
   }
   return out;
@@ -97,6 +98,6 @@ export default defineAdapter({
     const { seen, closed } = trackCalls(ctx.cacheGet<Seen>('seen') ?? {}, list, now), measured = ctx.cacheGet<Measured>('measured') ?? {};
     for (const c of closed) measured[c.cat] = [...(measured[c.cat] ?? []), c.ms].slice(-KEEP);
     ctx.cacheSet('seen', seen, 30 * 86400e3); if (closed.length) { ctx.cacheSet('measured', measured, 90 * 86400e3); ctx.log(`closed: ${closed.map((c) => `${c.cat}:${Math.round(c.ms / 60e3)}m`).join(' ')}`); }
-    ctx.setEvents(policeEvents(f, now, measured));
+    ctx.setEvents(policeEvents(f, now, measured, streetsNear));
   },
 });

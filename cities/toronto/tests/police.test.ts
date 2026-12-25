@@ -65,5 +65,11 @@ describe('Toronto Police calls, in general categories', () => {
     expect([0, 0.4, 0.5, 0.7, 0.9, 0.99].map((f) => carsAt(5, f * 100, 100))).toEqual([5, 5, 5, 3, 1, 1]);
     expect(carsAt(1, 90, 100)).toBe(1);
   });
+
+  it('carries the streets near it, for where its cars stand', () => {
+    const near = (lat: number, lon: number, r: number) => [[lat, lon, r]];   // the point and reach asked for
+    const [e] = policeEvents([call({})], NOW, {}, near);
+    expect(e.props.roads).toEqual([[43.6551, -79.4012, 120]]);
+  });
 });
 

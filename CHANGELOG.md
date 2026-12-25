@@ -203,7 +203,13 @@ and Seattle are unchanged unless noted.
   at risk (4), property at risk (3), road safety (2) and public assistance (1, and anything not recognised). The two
   most serious are placed at the middle of a 250 m square, without cross streets. Each call wears a badge whose detail
   rises with its seriousness (a plain shield up to a gold-starred, crowned badge), with the usual number of white
-  police cars flashing red and blue beside it. The layer's count jumps between calls.
+  police cars beside it. The layer's count jumps between calls.
+  - **The cars** are Toronto Police's, in the 2017 livery (dark grey front and back, white doors, a red and blue light
+    bar): sedans and SUVs, and for Highway Patrol (Traffic Services, Toronto Police's own) darker grey scout cars with
+    a white reflective stripe. Exactly the call's number stand in the free lane spots nearest it on the streets the
+    server sends with the call (the fire adapter's Centreline streets), lined up with them.
+  - **Traffic round a call** thickens and slows (within 85 m for one car, up to 185 m for five): the calls are drawn
+    into the green of the city map the shaders read (`web/src/live/citymap.ts`), whose red is where the power is out.
   - **How long a call lasts is simulated.** The feed has no end time, so the server learns it: a call that leaves the
     feed while newer calls are still listed has closed, and its length is kept for its category (one that only ages
     out of the window is not). Each call lasts a length drawn from those of its category (starting guesses of 90 down

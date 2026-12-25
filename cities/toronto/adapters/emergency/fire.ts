@@ -135,6 +135,8 @@ export function fireEvents(list: Incident[], ix: Intersections, streets?: Street
   return out;
 }
 
+/** The street centrelines within r metres of a point, once this adapter has loaded them (police calls use them too). */
+export const streetsNear = (lat: number, lon: number, r: number) => streets?.v.near(lat, lon, r);
 let off: OffStreet | undefined, ix: { at: number; v: Intersections } | undefined, streets: { at: number; v: Streets } | undefined;
 export default defineAdapter({
   id: 'toronto-fire',

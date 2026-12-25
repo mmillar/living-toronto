@@ -11,7 +11,7 @@ export const U = {
   uNoise: { value: null as THREE.Texture | null }, uHeight: { value: null as THREE.Texture | null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uCloudOff: { value: new THREE.Vector2() }, uCloud: f(0.2), uWind: { value: new THREE.Vector2(1, 0) }, uTide: f(0), uWave: f(0.4),
   uRefl: f(0), uReflOn: f(0), uReflTex: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uTraffic: f(0.5), uTrafficOn: f(1), uXray: f(0), uPx: f(0.001), uMoonDir: v3(-0.4, 0.5, 0.2), uMoon: f(0), uFlash: f(0), uPlain: f(0),
-  /** where the power is out (live/outages.ts): a map over the box x0, z0, 1/width, 1/depth; width 0 when nothing is out */
+  /** what live events do to the city (live/citymap.ts): red where the power is out, green where traffic is slowed; a map over the box x0, z0, 1/width, 1/depth, width 0 when nothing is marked */
   uOut: { value: null as THREE.Texture | null }, uOutBox: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
 
@@ -24,6 +24,8 @@ uniform sampler2DShadow uShadowMap; uniform sampler2D uNoise,uHeight; uniform ma
 uniform sampler2D uOut; uniform vec4 uOutBox;
 // 0 where the power is out (a utility's outage area), 1 elsewhere: lit windows and street lamps are multiplied by it
 float powerAt(vec2 xz){ if(uOutBox.z==0.) return 1.; vec2 uv=(xz-uOutBox.xy)*uOutBox.zw; if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) return 1.; return 1.-texture(uOut,uv).r; }
+// 0 to 1 where traffic is slowed round a police call (live/citymap.ts): the street traffic thickens and crawls there
+float jamAt(vec2 xz){ if(uOutBox.z==0.) return 0.; vec2 uv=(xz-uOutBox.xy)*uOutBox.zw; if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) return 0.; return texture(uOut,uv).g; }
 // true where a 4 km far tile must give way to a loaded 1 km tile. Integer maths, because floating-point powers of two are not exact on every GPU.
 bool farMasked(vec2 L,float mask){ vec2 c=floor((vec2(L.x,-L.y)+2000.)/1000.); if(c.x<0.||c.x>3.||c.y<0.||c.y>3.) return false; int b=int(c.y)*4+int(c.x); return ((int(mask+.5)>>b)&1)==1; }
 // the mirrored pass for water reflections keeps only what stands above the water
