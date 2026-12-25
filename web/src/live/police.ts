@@ -10,11 +10,11 @@ import type { Live } from './store.ts';
 
 /**
  * The police cars at each call: exactly as many as the call has now (its category's usual number, leaving one by one
- * as it winds down), Toronto Police cruisers or, for Highway Patrol, traffic scout cars. Each stands in the free lane
+ * as it winds down), Toronto Police SUVs or, for Highway Patrol, Traffic Services' darker ones. Each stands in the free lane
  * spot nearest the call on the streets sent with it, lined up with the street; one with no street spot falls back to a
  * short row turned clear of buildings. Round each call the street traffic thickens and slows, more for more cars.
  */
-const MODELS_USED: CarModel[] = ['tpsSedan', 'tpsSuv', 'tpsTraffic'];
+const MODELS_USED: CarModel[] = ['tpsSuv', 'tpsTraffic'];
 export class PoliceCars {
   private group = new THREE.Group(); private batch = new Map<CarModel, Batch>(); private dirty = true; private built = -1; private builtAt = 0;
   constructor(private en: Engine, private live: Live) {

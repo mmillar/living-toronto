@@ -297,19 +297,21 @@ function firetruck(kind: 'pumper' | 'aerial' | 'rescue' | 'command') {
   if (kind === 'aerial') { b.box(0, 0.75 + H, 2.5, 1.2, 0.5, L - 1.5, steel); b.box(0, 0.75 + H + 0.5, 2.5, 1.0, 0.12, L - 2, '#d8d8d2'); }
   return b;
 }
-/** Toronto Police cars in the 2017 livery: dark grey front and back, white doors, a light bar flashing red and blue in
- *  turn. `suv` is the taller utility; `scout` is Traffic Services' darker grey car, a white reflective stripe along its
- *  side and its lights behind the windscreen instead of on the roof. */
-function policeCar(kind: 'sedan' | 'suv' | 'scout') {
-  const b = new B(), grey = kind === 'scout' ? '#2c2f33' : '#44484e', white = '#f3f3ef', suv = kind === 'suv', L = suv ? 5.05 : 5.0, W = suv ? 2.0 : 1.9, H = suv ? 0.85 : 0.6;
-  b.box(0, 0.2, 0, W - 0.05, 0.35, L, dark).box(0, 0.5, 0, W, H, L, grey);
-  if (kind === 'scout') { for (const s of [-1, 1]) b.box(s * (W / 2 + 0.01), 0.75, 0, 0.03, 0.1, L - 0.6, white); }
-  else for (const s of [-1, 1]) b.box(s * (W / 2 + 0.01), 0.55, 0.1, 0.03, H - 0.1, 2.3, white);   // the white doors
-  const roofY = 0.5 + H, cabin = suv ? 0.75 : 0.55, cl = suv ? 3.2 : 2.5;
-  b.box(0, roofY, suv ? 0.35 : 0.25, W - 0.2, cabin, cl, glass, { glow: 1, tx: suv ? 0.05 : 0.12, tz: suv ? 0.1 : 0.25 }).box(0, roofY + cabin, suv ? 0.35 : 0.25, W - 0.45, 0.06, cl - (suv ? 0.3 : 0.6), grey);
-  if (kind === 'scout') b.box(-0.3, roofY + cabin - 0.15, -0.85, 0.35, 0.08, 0.06, '#f33', { glow: 8 }).box(0.3, roofY + cabin - 0.15, -0.85, 0.35, 0.08, 0.06, '#33f', { glow: 10 });
-  else b.box(-0.42, roofY + cabin + 0.06, 0.1, 0.62, 0.14, 0.3, '#f33', { glow: 8 }).box(0.42, roofY + cabin + 0.06, 0.1, 0.62, 0.14, 0.3, '#33f', { glow: 10 });
-  for (const s of [-0.65, 0.65]) b.box(s, 0.65, -L / 2 - 0.01, 0.3, 0.14, 0.05, '#fff', { glow: 2 }).box(s, 0.65, L / 2 + 0.01, 0.3, 0.14, 0.05, '#a00', { glow: 3 });
+/** A Toronto Police SUV (the Ford Police Interceptor Utility) in the 2017 livery: dark grey with white doors, a black
+ *  push bar and a wide light bar across the front of the roof, red one side and blue the other, flashing in turn.
+ *  `scout` is Traffic Services' darker grey one, a white reflective stripe along its side instead of white doors. */
+function policeSuv(scout: boolean) {
+  const b = new B(), grey = scout ? '#70767e' : '#a3a9b1', white = '#f3f3ef', tint = '#15181c', L = 5.05, W = 2.0;
+  b.box(0, 0.18, 0, W - 0.1, 0.32, L - 0.2, dark);                                       // wheels and underbody
+  b.box(0, 0.5, 0, W, 0.68, L, grey, { tz: 0.1 });                                        // the body up to the window line
+  b.box(0, 0.5, -L / 2 - 0.08, 1.6, 0.42, 0.16, dark);                                     // the push bar
+  if (scout) for (const s of [-1, 1]) b.box(s * (W / 2 + 0.01), 0.86, 0.1, 0.03, 0.08, L - 0.7, white);
+  else for (const s of [-1, 1]) b.box(s * (W / 2 + 0.01), 0.56, 0.35, 0.03, 0.58, 2.2, white);   // the white doors, front and back
+  b.box(0, 1.18, 0.35, W - 0.12, 0.56, 3.25, tint, { tx: 0.08, tz: 0.12, dz: 0.1 });    // the windows, tinted dark
+  b.box(0, 1.74, 0.45, W - 0.3, 0.07, 2.95, grey);                                        // the roof
+  b.box(0, 1.81, -0.4, 1.6, 0.08, 0.4, '#222');                                           // the light bar's base
+  b.box(-0.42, 1.89, -0.4, 0.74, 0.17, 0.36, '#f33', { glow: 8 }).box(0.42, 1.89, -0.4, 0.74, 0.17, 0.36, '#33f', { glow: 10 });
+  for (const s of [-0.7, 0.7]) b.box(s, 0.78, -L / 2 - 0.01, 0.3, 0.12, 0.05, '#fff', { glow: 2 }).box(s, 0.86, L / 2 + 0.01, 0.28, 0.16, 0.05, '#a00', { glow: 3 });
   return b;
 }
 export const MODELS: Record<string, { geo: THREE.BufferGeometry; len: number }> = Object.fromEntries(Object.entries({
@@ -322,7 +324,7 @@ export const MODELS: Record<string, { geo: THREE.BufferGeometry; len: number }> 
   bus: [bus(12.2, false, 1), 12.2], artic: [bus(18.3, true, 1), 18.3], shuttle: [bus(8, false, 0.9), 8], ferry: [ferry(), 30],
   ...Object.fromEntries(Object.entries(AIRCRAFT).map(([k, a]) => [k, [k === 'ga' ? ga() : k === 'heli' ? heli() : plane(a), a.L]])),
   container: [container(), 100], bulk: [bulk(), 100], tanker: [tanker(), 100], cruise: [cruise(), 100], tug: [tug(), 28], sail: [sail(), 14], boat: [boat(), 20], fishing: [fishing(), 24],
-  pumper: [firetruck('pumper'), 9.6], aerial: [firetruck('aerial'), 11.5], rescue: [firetruck('rescue'), 9.6], command: [firetruck('command'), 5], tpsSedan: [policeCar('sedan'), 5], tpsSuv: [policeCar('suv'), 5.05], tpsTraffic: [policeCar('scout'), 5],
+  pumper: [firetruck('pumper'), 9.6], aerial: [firetruck('aerial'), 11.5], rescue: [firetruck('rescue'), 9.6], command: [firetruck('command'), 5], tpsSuv: [policeSuv(false), 5.05], tpsTraffic: [policeSuv(true), 5.05],
 } as Record<string, [B, number]>).map(([k, [b, l]]) => [k, { geo: b.build(), len: l }]));
 
 const VS = COMMON_VERT + /* glsl */ `attribute vec4 col; attribute float glow; attribute vec3 iTint; attribute vec2 iState; varying vec3 vW; varying vec3 vN; varying vec4 vC; varying float vG; varying vec3 vT; varying vec2 vS;

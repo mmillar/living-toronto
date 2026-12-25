@@ -213,9 +213,10 @@ and Seattle are unchanged unless noted.
   personal are named (collisions, hazards, impaired drivers, thefts, break and enters, fraud, trespass, fires, fire
   alarms, see ambulance), with the category on the card; any other kind, any new kind, and everything in the two most
   serious categories show only the category.
-  - **The cars** are Toronto Police's, in the 2017 livery (dark grey front and back, white doors, a red and blue light
-    bar): sedans and SUVs, and for Highway Patrol (Traffic Services, Toronto Police's own) darker grey scout cars with
-    a white reflective stripe. Exactly the call's number stand in the free lane spots nearest it on the streets the
+  - **The cars** are Toronto Police's SUVs (the Ford Police Interceptor Utility) in the 2017 livery: grey, white doors,
+    dark windows, a black push bar and a wide light bar across the front of the roof, red one side and blue the other,
+    flashing in turn. Highway Patrol (Traffic Services, Toronto Police's own) gets darker grey ones with a white
+    reflective stripe. Exactly the call's number stand in the free lane spots nearest it on the streets the
     server sends with the call (the fire adapter's Centreline streets), lined up with them.
   - **Traffic round a call** thickens and slows (within 85 m for one car, up to 185 m for five): the calls are drawn
     into a city-wide map of where traffic is slowed (`web/src/live/citymap.ts`, beside the power-out map).

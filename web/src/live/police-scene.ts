@@ -24,13 +24,11 @@ export function laneLine(line: [number, number][], off: number): [number, number
   });
 }
 
-/** A number from 0 to 1 that is the same for the same text. */
-const unit = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 100000) / 100000; };
-export type CarModel = 'tpsSedan' | 'tpsSuv' | 'tpsTraffic';
-/** The cars a call brings: Toronto Police cruisers, about four in ten of them SUVs, or for Highway Patrol (Traffic
- *  Services) its grey scout cars. The same call always brings the same mix. */
-export function carModels(n: number, division: string, seed: string): CarModel[] {
-  return Array.from({ length: n }, (_, i) => (division === 'Highway Patrol' ? 'tpsTraffic' : unit(seed + ':' + i) < 0.4 ? 'tpsSuv' : 'tpsSedan'));
+export type CarModel = 'tpsSuv' | 'tpsTraffic';
+/** The cars a call brings: Toronto Police's SUVs (the Ford Police Interceptor Utility), or for Highway Patrol (Traffic
+ *  Services) its darker grey ones. */
+export function carModels(n: number, division: string, _seed: string): CarModel[] {
+  return Array.from({ length: n }, () => (division === 'Highway Patrol' ? 'tpsTraffic' : 'tpsSuv'));
 }
 
 /** The map of where traffic is slowed: a w by h grid over the box (row by row from z0), 255 at the middle of each
