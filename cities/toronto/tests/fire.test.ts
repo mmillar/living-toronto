@@ -87,7 +87,7 @@ describe('Toronto Fire active incidents', () => {
 4,4,Albion Creek,River,"{""coordinates"": [[[-79.5945, 43.7444], [-79.5944, 43.7446]]], ""type"": ""MultiLineString""}"
 `;
     const st = Streets.fromCsv(csv);
-    expect(st.size).toBe(2);
+    expect(st.size).toBe(3);   // the expressway is kept too, apart from the streets a truck stands on
     expect(st.near(43.7445, -79.5945, 220)).toEqual([[43.7443, -79.5954, 43.7447, -79.5936]]);
     const ev = fireEvents(parseIncidents(XML), Intersections.fromCsv(CSV), st);
     expect(ev[0].props.roads).toEqual([[43.7443, -79.5954, 43.7447, -79.5936]]);
@@ -99,6 +99,21 @@ describe('Toronto Fire active incidents', () => {
     expect(off.near(43.7445, -79.5945, 150)).toEqual({ lots: [lot], lanes: [lane] });
     const ev = fireEvents(parseIncidents(XML), Intersections.fromCsv(CSV), undefined, off);
     expect(ev[0].props.lots).toEqual([lot]); expect(ev[0].props.lanes).toEqual([lane]);
+  });
+
+  it('keeps expressways and ramps apart, by name, for calls on them', () => {
+    const csv = `_id,CENTRELINE_ID,LINEAR_NAME_FULL,FEATURE_CODE_DESC,geometry
+1,1,Chester Hill Rd,Local,"{""coordinates"": [[[-79.3620, 43.6812], [-79.3610, 43.6812]]], ""type"": ""MultiLineString""}"
+2,2,Don Valley Parkway S,Expressway,"{""coordinates"": [[[-79.3600, 43.6800], [-79.3600, 43.6830]]], ""type"": ""MultiLineString""}"
+3,3,Bayview Bloor Dvp S Ramp,Expressway Ramp,"{""coordinates"": [[[-79.3605, 43.6815], [-79.3601, 43.6820]]], ""type"": ""MultiLineString""}"
+`;
+    const st = Streets.fromCsv(csv);
+    expect(st.near(43.6812, -79.3615, 300)).toHaveLength(1);   // a fire's trucks: ordinary streets only
+    expect(st.near(43.6812, -79.3615, 300, true)).toHaveLength(3);
+    const p = st.snap(['DON VALLEY PARKWAY S', 'BAYVIEW BLOOR DVP S RAMP'], 43.6812, -79.3615, 500)!;
+    expect(p[1]).toBeCloseTo(-79.36, 6); expect(p[0]).toBeCloseTo(43.6812, 6);   // straight across onto the parkway
+    expect(st.snap(['CHESTER HILL RD', 'THORNCLIFFE AVE'], 43.6812, -79.3615, 500)).toBeUndefined();   // not an expressway: left where it is
+    expect(st.snap(['DON VALLEY PARKWAY S'], 43.70, -79.40, 500)).toBeUndefined();   // too far
   });
 });
 

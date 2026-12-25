@@ -217,14 +217,16 @@ and Seattle are unchanged unless noted.
     dark windows, a black push bar and a wide light bar across the front of the roof, red one side and blue the other,
     flashing in turn. Highway Patrol (Traffic Services, Toronto Police's own) gets darker grey ones with a white
     reflective stripe. Exactly the call's number stand in the free lane spots nearest it on the streets the
-    server sends with the call (the fire adapter's Centreline streets), lined up with them.
+    server sends with the call (the fire adapter's Centreline streets), lined up with them. A call on an expressway
+    (its cross streets naming one, e.g. "Don Valley Parkway S at Bayview Bloor Dvp S Ramp") comes with its point at
+    the nearest ordinary corner, so it is moved onto that expressway (within 500 m), and its cars stand on it.
   - **Traffic round a call** thickens and slows (within 85 m for one car, up to 185 m for five): the calls are drawn
     into a city-wide map of where traffic is slowed (`web/src/live/citymap.ts`, beside the power-out map).
   - **How long a call lasts is simulated.** The feed has no end time, so the server learns it: a call that leaves the
     feed while newer calls are still listed has closed, and its length is kept for its category (one that only ages
     out of the window is not). Each call lasts a length drawn from those of its category (starting guesses of 90 down
     to 35 minutes until 15 are measured), and leaves the map then or when it leaves the feed. Its cars leave one by
-    one over the second half.
+    one over the second half. A gap between looks (a restart) teaches nothing: what left in it may have closed any time.
 - **Fires now**, live from Toronto Fire Services' active incidents (`cities/toronto/adapters/emergency/fire.ts`):
   - **Placement.** The feed gives a street and two cross streets, not coordinates, so each fire is placed midway along
     its block with the City's Centreline intersection file, read once a day. It leaves the map when the call closes.

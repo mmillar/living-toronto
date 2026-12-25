@@ -73,28 +73,47 @@ export class Intersections {
 const PARKABLE = new Set(['Local', 'Collector', 'Minor Arterial', 'Major Arterial', 'Laneway', 'Access Road']);
 const CELL = 0.004;   // about 400 m by 300 m
 
-/** The City's street centrelines, for drawing where a fire's trucks can stand. */
+/** Expressways and their ramps: kept apart, by name, for police calls on them. */
+const HIGHWAY = new Set(['Expressway', 'Expressway Ramp', 'Major Arterial Ramp', 'Minor Arterial Ramp', 'Collector Ramp', 'Other Ramp']);
+
+/** The City's street centrelines, for where a fire's trucks and a police call's cars can stand. */
 export class Streets {
-  private grid = new Map<string, number[][]>(); size = 0;
+  private grid = new Map<string, number[][]>(); private hgrid = new Map<string, number[][]>(); private named = new Map<string, number[][]>(); size = 0;
   static fromCsv(text: string): Streets {
-    const st = new Streets(), lines = text.split(/\r?\n/), head = fields(lines[0]), k = head.indexOf('FEATURE_CODE_DESC'), g = head.indexOf('geometry');
+    const st = new Streets(), lines = text.split(/\r?\n/), head = fields(lines[0]), k = head.indexOf('FEATURE_CODE_DESC'), g = head.indexOf('geometry'), n = head.indexOf('LINEAR_NAME_FULL');
     for (let i = 1; i < lines.length; i++) {
-      if (!lines[i]) continue; const f = fields(lines[i]); if (!PARKABLE.has(f[k])) continue;
+      if (!lines[i]) continue; const f = fields(lines[i]), hw = HIGHWAY.has(f[k]); if (!hw && !PARKABLE.has(f[k])) continue;
       let parts: number[][][]; try { const j = JSON.parse(f[g]); parts = j.type === 'LineString' ? [j.coordinates] : j.coordinates; } catch { continue; }
       for (const part of parts) {
         const line = part.flatMap(([lon, lat]) => [lat, lon]); if (line.length < 4) continue; st.size++;
-        const cells = new Set(part.map(([lon, lat]) => `${Math.floor(lat / CELL)},${Math.floor(lon / CELL)}`));
-        for (const c of cells) { let l = st.grid.get(c); if (!l) st.grid.set(c, (l = [])); l.push(line); }
+        const grid = hw ? st.hgrid : st.grid, cells = new Set(part.map(([lon, lat]) => `${Math.floor(lat / CELL)},${Math.floor(lon / CELL)}`));
+        for (const c of cells) { let l = grid.get(c); if (!l) grid.set(c, (l = [])); l.push(line); }
+        if (hw && f[n]) { const name = key(f[n]); let l = st.named.get(name); if (!l) st.named.set(name, (l = [])); l.push(line); }
       }
     }
     return st;
   }
-  /** The streets with a point within r metres, each as [lat, lon, lat, lon, ...]. */
-  near(lat: number, lon: number, r: number): number[][] {
+  /** The streets with a point within r metres, each as [lat, lon, lat, lon, ...]; expressways and ramps too when asked. */
+  near(lat: number, lon: number, r: number, highways = false): number[][] {
     const out = new Set<number[]>(), dl = r / 111_320, dn = r / (111_320 * Math.cos((lat * Math.PI) / 180));
-    for (let a = Math.floor((lat - dl) / CELL); a <= Math.floor((lat + dl) / CELL); a++) for (let b = Math.floor((lon - dn) / CELL); b <= Math.floor((lon + dn) / CELL); b++)
-      for (const line of this.grid.get(`${a},${b}`) ?? []) if (!out.has(line)) for (let i = 0; i < line.length; i += 2) if (metres([lat, lon], [line[i], line[i + 1]]) <= r) { out.add(line); break; }
+    for (const grid of highways ? [this.grid, this.hgrid] : [this.grid])
+      for (let a = Math.floor((lat - dl) / CELL); a <= Math.floor((lat + dl) / CELL); a++) for (let b = Math.floor((lon - dn) / CELL); b <= Math.floor((lon + dn) / CELL); b++)
+        for (const line of grid.get(`${a},${b}`) ?? []) if (!out.has(line)) for (let i = 0; i < line.length; i += 2) if (metres([lat, lon], [line[i], line[i + 1]]) <= r) { out.add(line); break; }
     return [...out];
+  }
+  /** The nearest point, within maxM, on the first of these named roads that is an expressway or ramp: where a call
+   *  given as "Don Valley Parkway S at ..." is, when its point was put at the nearest ordinary corner. */
+  snap(names: string[], lat: number, lon: number, maxM: number): LL | undefined {
+    const k = Math.cos((lat * Math.PI) / 180), X = (p: number) => (p - lon) * 111_320 * k, Z = (p: number) => (p - lat) * 111_320;
+    for (const name of names) {
+      const lines = this.named.get(key(name)); if (!lines) continue; let best: LL | undefined, bd = maxM;
+      for (const l of lines) for (let i = 0; i + 3 < l.length; i += 2) {
+        const ax = X(l[i + 1]), az = Z(l[i]), bx = X(l[i + 3]), bz = Z(l[i + 2]), dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, (-ax * dx - az * dz) / (dx * dx + dz * dz || 1)));
+        const px = ax + t * dx, pz = az + t * dz, d = Math.hypot(px, pz); if (d < bd) { bd = d; best = [lat + pz / 111_320, lon + px / (111_320 * k)]; }
+      }
+      if (best) return best;
+    }
+    return undefined;
   }
 }
 
@@ -136,7 +155,9 @@ export function fireEvents(list: Incident[], ix: Intersections, streets?: Street
 }
 
 /** The street centrelines within r metres of a point, once this adapter has loaded them (police calls use them too). */
-export const streetsNear = (lat: number, lon: number, r: number) => streets?.v.near(lat, lon, r);
+export const streetsNear = (lat: number, lon: number, r: number, highways = false) => streets?.v.near(lat, lon, r, highways);
+/** Where on a named expressway or ramp a call is (see Streets.snap), once the streets are loaded. */
+export const snapToExpressway = (names: string[], lat: number, lon: number) => streets?.v.snap(names, lat, lon, 500);
 let off: OffStreet | undefined, ix: { at: number; v: Intersections } | undefined, streets: { at: number; v: Streets } | undefined;
 export default defineAdapter({
   id: 'toronto-fire',

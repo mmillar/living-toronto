@@ -82,5 +82,22 @@ describe('Toronto Police calls, in general categories', () => {
       const x = named(t); expect(x.props.summary).toBeUndefined(); expect(x.title).toBe(x.props.categoryName); expect(JSON.stringify(x)).not.toContain(t);
     }
   });
+
+  it('moves a call on an expressway onto it, and offers its cars the expressway', () => {
+    const asked: unknown[] = [];
+    const near = (lat: number, lon: number, r: number, hw?: boolean) => { asked.push(hw); return [[lat, lon]]; };
+    const snap = (names: string[], lat: number, lon: number) => (names[0] === 'DON VALLEY PARKWAY S' ? ([43.68, -79.36] as [number, number]) : undefined);
+    const [e] = policeEvents([call({ CALL_TYPE: 'HAZARD', CROSS_STREETS: 'DON VALLEY PARKWAY S - BAYVIEW BLOOR DVP S RAMP' })], NOW, {}, near, snap);
+    expect([e.lat, e.lon]).toEqual([43.68, -79.36]); expect(asked).toEqual([true]);
+    const [f] = policeEvents([call({ CALL_TYPE: 'HAZARD' })], NOW, {}, near, snap);
+    expect([f.lat, f.lon]).toEqual([43.6551, -79.4012]); expect(asked).toEqual([true, false]);
+  });
+
+  it('learns nothing from calls that left while it was not looking (a restart)', () => {
+    const st = trackCalls({}, [{ id: 'a', t: NOW - 40 * 60e3, cat: 4 }, { id: 'b', t: NOW - 3 * 3600e3, cat: 5 }], NOW);
+    // an hour later, 'a' has gone: it may have closed any time in that hour, so its length is not known
+    expect(trackCalls(st.seen, [{ id: 'b', t: NOW - 3 * 3600e3, cat: 5 }], NOW + 3600e3, st.at).closed).toEqual([]);
+    expect(trackCalls(st.seen, [{ id: 'b', t: NOW - 3 * 3600e3, cat: 5 }], NOW + 120e3, st.at).closed).toEqual([{ cat: 4, ms: 42 * 60e3 }]);
+  });
 });
 

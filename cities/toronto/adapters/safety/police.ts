@@ -1,6 +1,6 @@
 import { defineAdapter } from '../../../../server/src/core/adapter.ts';
 import type { CityEvent } from '../../../../shared/model.ts';
-import { streetsNear } from '../emergency/fire.ts';
+import { snapToExpressway, streetsNear } from '../emergency/fire.ts';
 
 /**
  * Toronto Police calls for service, from the service's public map of calls (the last few hours), shown as one of five
@@ -16,7 +16,7 @@ import { streetsNear } from '../emergency/fire.ts';
  * leaves the feed, whichever is first. Over the second half of a call its cars leave one by one.
  */
 const URL_ = 'https://services.arcgis.com/S9th0jAJ7bqgIRjw/arcgis/rest/services/C4S_Public_NoGO/FeatureServer/0/query?where=1%3D1&outFields=*&returnGeometry=false&f=json';
-const CELL = 250, ENOUGH = 15, KEEP = 400;
+const CELL = 250, ENOUGH = 15, KEEP = 400, LOOKED = 6 * 60e3;
 /** the starting guess for each category's typical length, in minutes, until enough calls are measured */
 const GUESS = [90, 75, 60, 45, 35];
 
@@ -44,10 +44,11 @@ const unit = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; 
 
 /** The calls that closed since the last look: those gone from the feed while a call older than them is still listed
  *  (the oldest calls leave only because they age out of the window, so their lengths are unknown). */
-export function trackCalls(prev: Seen, now: { id: string; t: number; cat: number }[], at: number): { seen: Seen; closed: { cat: number; ms: number }[] } {
+export function trackCalls(prev: Seen, now: { id: string; t: number; cat: number }[], at: number, prevAt?: number): { seen: Seen; at: number; closed: { cat: number; ms: number }[] } {
   const seen: Seen = Object.fromEntries(now.map((c) => [c.id, { t: c.t, cat: c.cat }])), oldest = Math.min(...now.map((c) => c.t)), closed: { cat: number; ms: number }[] = [];
-  if (now.length) for (const [id, c] of Object.entries(prev)) if (!(id in seen) && c.t > oldest) closed.push({ cat: c.cat, ms: at - c.t });
-  return { seen, closed };
+  // only when the last look was recent: after a gap (a restart) a call that has gone may have closed any time in it
+  if (now.length && (prevAt === undefined || at - prevAt <= LOOKED)) for (const [id, c] of Object.entries(prev)) if (!(id in seen) && c.t > oldest) closed.push({ cat: c.cat, ms: at - c.t });
+  return { seen, at, closed };
 }
 
 /** How long this call lasts: a length drawn from those measured for its category, or, until there are enough, from
@@ -75,21 +76,22 @@ function blur(lat: number, lon: number): [number, number] {
 }
 const divisionName = (d: string) => (d === 'HP' ? 'Highway Patrol' : /^D\d+$/.test(d) ? `Division ${d.slice(1)}` : d);
 
-export function policeEvents(features: { attributes: Record<string, any> }[], now: number, measured: Measured = {}, streetsNear?: (lat: number, lon: number, r: number) => number[][] | undefined): CityEvent[] {
+export function policeEvents(features: { attributes: Record<string, any> }[], now: number, measured: Measured = {}, streetsNear?: (lat: number, lon: number, r: number, highways?: boolean) => number[][] | undefined, snap?: (names: string[], lat: number, lon: number) => [number, number] | undefined): CityEvent[] {
   const out: CityEvent[] = [];
   for (const { attributes: a } of features) {
     const t = Number(a.OCCURRENCE_TIME), lat = Number(a.LATITUDE), lon = Number(a.LONGITUDE);
     if (!Number.isFinite(t) || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     const cat = categoryOf(String(a.CALL_TYPE ?? '')), k = CATEGORIES[cat - 1], hide = cat <= 2, division = String(a.DIVISION ?? ''), id = `toronto-police:${t}-${a.OBJECTID}`;
     const length = durationFor(id, cat, measured); if (now - t > length) continue;   // over: the simulated end
-    const cross = String(a.CROSS_STREETS ?? '').split(' - ').map((s) => s.trim()).filter(Boolean), [la, lo] = hide ? blur(lat, lon) : [lat, lon];
+    // a call on an expressway is placed at the nearest ordinary corner: put it back on the expressway its cross streets name
+    const cross = String(a.CROSS_STREETS ?? '').split(' - ').map((s) => s.trim()).filter(Boolean), onHighway = hide ? undefined : snap?.(cross, lat, lon), [la, lo] = hide ? blur(lat, lon) : onHighway ?? [lat, lon];
     const crossStreets = !hide && cross.length ? cross.map(title).join(' at ') : undefined;
     const type = String(a.CALL_TYPE ?? '').toUpperCase().trim(), summary = cat >= 3 && SHOWN.has(type) ? sentence(type) : undefined;
     out.push({
       id, kind: 'police', source: 'toronto-police', basis: 'observed',
       title: summary ?? k.name, lat: la, lon: lo, place: crossStreets ?? divisionName(division), t, start: t, expires: t + length,
       severity: cat === 1 ? 3 : cat === 2 ? 2 : 1,
-      props: { category: cat, categoryName: k.name, summary, cars: carsAt(k.cars, now - t, length), division: divisionName(division), crossStreets, roads: streetsNear?.(la, lo, 120) },
+      props: { category: cat, categoryName: k.name, summary, cars: carsAt(k.cars, now - t, length), division: divisionName(division), crossStreets, roads: streetsNear?.(la, lo, 120, !!onHighway) },
     });
   }
   return out;
@@ -103,9 +105,10 @@ export default defineAdapter({
     const d = await ctx.json<{ features?: { attributes: Record<string, any> }[] }>(URL_, { timeoutMs: 30e3 }), now = Date.now(), f = d.features ?? [];
     // learn from the calls that closed since the last look, kept between restarts
     const list = f.map(({ attributes: a }) => ({ id: `toronto-police:${a.OCCURRENCE_TIME}-${a.OBJECTID}`, t: Number(a.OCCURRENCE_TIME), cat: categoryOf(String(a.CALL_TYPE ?? '')) })).filter((c) => Number.isFinite(c.t));
-    const { seen, closed } = trackCalls(ctx.cacheGet<Seen>('seen') ?? {}, list, now), measured = ctx.cacheGet<Measured>('measured') ?? {};
+    // ('measured:2': the first lengths, before restarts were allowed for, are set aside)
+    const last = ctx.cacheGet<{ seen: Seen; at: number }>('looked'), { seen, closed } = trackCalls(last?.seen ?? {}, list, now, last?.at), measured = ctx.cacheGet<Measured>('measured:2') ?? {};
     for (const c of closed) measured[c.cat] = [...(measured[c.cat] ?? []), c.ms].slice(-KEEP);
-    ctx.cacheSet('seen', seen, 30 * 86400e3); if (closed.length) { ctx.cacheSet('measured', measured, 90 * 86400e3); ctx.log(`closed: ${closed.map((c) => `${c.cat}:${Math.round(c.ms / 60e3)}m`).join(' ')}`); }
-    ctx.setEvents(policeEvents(f, now, measured, streetsNear));
+    ctx.cacheSet('looked', { seen, at: now }, 30 * 86400e3); if (closed.length) { ctx.cacheSet('measured:2', measured, 90 * 86400e3); ctx.log(`closed: ${closed.map((c) => `${c.cat}:${Math.round(c.ms / 60e3)}m`).join(' ')}`); }
+    ctx.setEvents(policeEvents(f, now, measured, streetsNear, snapToExpressway));
   },
 });
