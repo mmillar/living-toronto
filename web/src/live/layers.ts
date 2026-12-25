@@ -2,7 +2,7 @@ import { CITY } from '../../../shared/city.ts';
 import type { CityEvent, Entity, EntityKind, EventKind } from '../../../shared/model.ts';
 
 /** What can be switched on and off. Anything not listed here still exists in search and the feed. */
-export interface Layer { id: string; name: string; group: 'Moving' | 'Harbor & sky' | 'Streets' | 'City life' | 'Nature' | 'Under the city' | 'World'; on: boolean; /** a baked overlay this layer shows, see overlays.ts */ overlay?: string; kinds?: EntityKind[]; events?: EventKind[]; icon: string; color: string; /** hide glyphs beyond this metres/pixel */ far: number; note?: string; sources?: RegExp; notSources?: RegExp; /** its events can be jumped between, from the layer's count and the event's card: the word for one of them */ jump?: string }
+export interface Layer { id: string; name: string; group: 'Moving' | 'Harbor & sky' | 'Streets' | 'City life' | 'Nature' | 'Under the city' | 'World'; on: boolean; /** a baked overlay this layer shows, see overlays.ts */ overlay?: string; kinds?: EntityKind[]; events?: EventKind[]; icon: string; color: string; /** hide glyphs beyond this metres/pixel */ far: number; note?: string; sources?: RegExp; notSources?: RegExp; /** its events can be jumped between, from the layer's count and the event's card: the word for one of them */ jump?: string; /** shown in the Events tab, not the Layers drawer */ tab?: 'events' }
 export const LAYERS: Layer[] = [
   { id: 'subway', name: 'Subway', group: 'Moving', on: true, kinds: ['subway'], icon: 'train', color: '#c9574d', far: 99 },
   { id: 'lightrail', name: 'Light rail & trolleys', group: 'Moving', on: true, kinds: ['lightrail'], icon: 'train', color: '#d1261d', far: 99 },
@@ -37,11 +37,11 @@ export const LAYERS: Layer[] = [
   { id: '311', name: '311 requests', group: 'City life', on: false, events: ['311'], icon: 'dot', color: '#4f8fb8', far: 5 },
   { id: 'dev', name: 'Development & permits', group: 'City life', on: false, events: ['development', 'permit', 'business'], icon: 'crane', color: '#b8864d', far: 5 },
   { id: 'meetings', name: 'Public meetings', group: 'City life', on: false, events: ['public-meeting'], icon: 'gavel', color: '#6d6f7a', far: 8 },
-  { id: 'outages', name: 'Outages & water mains', group: 'City life', on: true, events: ['power-outage', 'water-main', 'internet-outage'], icon: 'bolt', color: '#d98a2b', far: 14 },
-  { id: 'outageshade', name: 'Outage areas shaded', group: 'City life', on: false, icon: 'bolt', color: '#d98a2b', far: 99 },
-  { id: 'fires', name: 'Fires now', group: 'City life', on: true, events: ['fire'], icon: 'fire', color: '#d2401f', far: 99, note: 'live', jump: 'fire' },
-  { id: 'police', name: 'Police calls', group: 'City life', on: true, events: ['police'], icon: 'shield', color: '#1d2f55', far: 99, note: 'general', jump: 'call' },
-  { id: 'firebell', name: 'Bell when a fire is selected', group: 'City life', on: true, icon: 'bell', color: '#d2401f', far: 99 },
+  { id: 'outages', name: 'Outages & water mains', group: 'City life', on: true, events: ['power-outage', 'water-main', 'internet-outage'], icon: 'bolt', color: '#d98a2b', far: 14, tab: 'events' },
+  { id: 'outageshade', name: 'Outage areas shaded', group: 'City life', on: false, icon: 'bolt', color: '#d98a2b', far: 99, tab: 'events' },
+  { id: 'fires', name: 'Fires now', group: 'City life', on: true, events: ['fire'], icon: 'fire', color: '#d2401f', far: 99, note: 'live', jump: 'fire', tab: 'events' },
+  { id: 'police', name: 'Police calls', group: 'City life', on: true, events: ['police'], icon: 'shield', color: '#1d2f55', far: 99, note: 'general', jump: 'call', tab: 'events' },
+  { id: 'firebell', name: 'Bell when a fire is selected', group: 'City life', on: true, icon: 'bell', color: '#d2401f', far: 99, tab: 'events' },
   { id: 'safety', name: 'Published safety reports', group: 'City life', on: false, events: ['crime-report', 'fire-report'], icon: 'dot', color: '#7a7f88', far: 30, note: 'historical' },
   { id: 'trees', name: 'Trees', group: 'Nature', on: true, icon: 'tree', color: '#4f7d45', far: 99 },
   { id: 'wildlife', name: 'Wildlife sightings', group: 'Nature', on: false, kinds: ['wildlife'], events: ['wildlife'], icon: 'bird', color: '#5f8f4d', far: 12 },
@@ -64,6 +64,14 @@ export const layer = (id: string) => LAYERS.find((l) => l.id === id)!;
 /** A layer that arrives after start (a baked overlay): placed before the last group, with the choice the visitor saved for it. */
 export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } const i = LAYERS.findIndex((x) => x.group === 'World'); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
 export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])))); } catch { /* ignore */ } };
+
+/** The Events tab: its sections, the layers each switches, and its events, biggest first. */
+const num = (e: CityEvent, k: string) => Number(e.props[k]) || 0;
+export const EVENT_SECTIONS: { title: string; layers: string[]; list: (all: Iterable<CityEvent>) => CityEvent[] }[] = [
+  { title: 'Fires', layers: ['fires', 'firebell'], list: (all) => [...all].filter((e) => e.kind === 'fire').sort((a, b) => num(b, 'alarm') - num(a, 'alarm') || b.t - a.t) },
+  { title: 'Police calls', layers: ['police'], list: (all) => [...all].filter((e) => e.kind === 'police').sort((a, b) => num(a, 'category') - num(b, 'category') || b.t - a.t) },
+  { title: 'Power outages', layers: ['outages', 'outageshade'], list: (all) => [...all].filter((e) => e.kind === 'power-outage').sort((a, b) => num(b, 'customers') - num(a, 'customers') || b.t - a.t) },
+];
 
 /** Which thing in a layer to follow next: a random one first, then each in turn (ids sorted), carrying on from where the
  *  last one would sit if it has since gone. */

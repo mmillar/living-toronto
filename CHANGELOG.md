@@ -79,6 +79,11 @@ and Seattle are unchanged unless noted.
 
 ## Following things
 
+- **An Events tab** (the pulse button, V) for fires, police calls and power outages: each section's switches (they
+  left the Layers drawer) and what is happening now, biggest first (alarm level, category, customers out), each a
+  click away. The Places tab's views, saved views, neighbourhoods and tours joined the light, weather and playback
+  tab, whose button is now a moon and a sun in a dotted square (T, and P as before).
+
 - **A floating legend** hangs above the vehicle you follow. It shows route and car, destination, next stop, motion,
   crowding, the model it is drawn as, and the age of the report. For aircraft it shows flight, type, route, altitude
   and runway; for ships, type, destination, speed and length.
