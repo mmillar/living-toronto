@@ -71,5 +71,16 @@ describe('Toronto Police calls, in general categories', () => {
     const [e] = policeEvents([call({})], NOW, {}, near);
     expect(e.props.roads).toEqual([[43.6551, -79.4012, 120]]);
   });
+
+  it('names the call for kinds that are not distressing, and only its category for the rest', () => {
+    const named = (t: string) => policeEvents([call({ CALL_TYPE: t })], NOW)[0];
+    const e = named('PROPERTY DAMAGE COLLISION');
+    expect(e.title).toBe('Property damage collision'); expect(e.props).toMatchObject({ summary: 'Property damage collision', categoryName: 'Road safety', category: 4 });
+    for (const t of ['HAZARD', 'THEFT', 'BREAK & ENTER IN PROGRESS', 'FIRE ALARM', 'SEE AMBULANCE', 'FRAUD']) expect(named(t).props.summary).toBeDefined();
+    // distressing or personal: the category only, and the kind of call never sent
+    for (const t of ['DISORDERLIES', 'DISPUTE', 'UNKNOWN TROUBLE', 'HOLDING ONE WITH TROUBLE', 'ARREST', 'INDECENT EXPOSURE JUST OCCURRED', 'ASSAULT', 'PERSON WITH A GUN', 'MISSING CHILD', 'SOMETHING NEW']) {
+      const x = named(t); expect(x.props.summary).toBeUndefined(); expect(x.title).toBe(x.props.categoryName); expect(JSON.stringify(x)).not.toContain(t);
+    }
+  });
 });
 

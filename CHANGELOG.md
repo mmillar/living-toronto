@@ -208,7 +208,10 @@ and Seattle are unchanged unless noted.
   at risk (4), property at risk (3), road safety (2) and public assistance (1, and anything not recognised). The two
   most serious are placed at the middle of a 250 m square, without cross streets. Each call wears a badge whose detail
   rises with its seriousness (a plain shield up to a gold-starred, crowned badge), with the usual number of white
-  police cars beside it. The layer's count jumps between calls.
+  police cars beside it. The layer's count jumps between calls. Kinds of call that are neither distressing nor
+  personal are named (collisions, hazards, impaired drivers, thefts, break and enters, fraud, trespass, fires, fire
+  alarms, see ambulance), with the category on the card; any other kind, any new kind, and everything in the two most
+  serious categories show only the category.
   - **The cars** are Toronto Police's, in the 2017 livery (dark grey front and back, white doors, a red and blue light
     bar): sedans and SUVs, and for Highway Patrol (Traffic Services, Toronto Police's own) darker grey scout cars with
     a white reflective stripe. Exactly the call's number stand in the free lane spots nearest it on the streets the

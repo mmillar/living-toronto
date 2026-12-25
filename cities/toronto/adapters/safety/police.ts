@@ -3,8 +3,9 @@ import type { CityEvent } from '../../../../shared/model.ts';
 import { streetsNear } from '../emergency/fire.ts';
 
 /**
- * Toronto Police calls for service, from the service's public map of calls (the last few hours), shown only as one of
- * five general categories with a typical number of cars: the kind of call never leaves the server. The two most
+ * Toronto Police calls for service, from the service's public map of calls (the last few hours), shown as one of five
+ * general categories with a typical number of cars. The kind of call leaves the server only for kinds on a short list
+ * that are neither distressing nor personal (collisions, thefts, fire alarms and the like); the rest show only their category. The two most
  * serious categories are also moved to the middle of a 250 m square, without their cross streets, so a call cannot be
  * tied to a building.
  *
@@ -60,6 +61,12 @@ export function durationFor(id: string, cat: number, measured: Measured): number
 /** The cars still at a call this far (ms) into its length: all of them for the first half, then leaving one by one. */
 export const carsAt = (cars: number, age: number, length: number) => (age <= length / 2 ? cars : Math.max(1, Math.ceil(cars * ((length - age) / (length / 2)))));
 
+/** Kinds of call named on the map, being neither distressing nor personal; every other kind (and any new one) shows
+ *  only its category. Never for the two most serious categories. */
+const SHOWN = new Set(['PERSONAL INJURY COLLISION', 'PROPERTY DAMAGE COLLISION', 'FAIL TO REMAIN PROPERTY DAMAGE COLLISION', 'FAIL TO REMAIN PERSONAL INJURY COLLISION', 'HAZARD', 'TRAFFIC OBSTRUCT', 'IMPAIRED DRIVER',
+  'THEFT', 'THEFT JUST OCCURRED', 'THEFT IN PROGRESS', 'BREAK & ENTER', 'ATTEMPT BREAK & ENTER', 'BREAK & ENTER IN PROGRESS', 'FRAUD', 'TRESPASS', 'FIRE', 'FIRE ALARM', 'SEE AMBULANCE']);
+const sentence = (s: string) => { const l = s.toLowerCase().replace(/\s+/g, ' ').trim(); return l[0].toUpperCase() + l.slice(1); };
+
 const title = (s: string) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 /** The middle of the 250 m square a point is in. */
 function blur(lat: number, lon: number): [number, number] {
@@ -77,11 +84,12 @@ export function policeEvents(features: { attributes: Record<string, any> }[], no
     const length = durationFor(id, cat, measured); if (now - t > length) continue;   // over: the simulated end
     const cross = String(a.CROSS_STREETS ?? '').split(' - ').map((s) => s.trim()).filter(Boolean), [la, lo] = hide ? blur(lat, lon) : [lat, lon];
     const crossStreets = !hide && cross.length ? cross.map(title).join(' at ') : undefined;
+    const type = String(a.CALL_TYPE ?? '').toUpperCase().trim(), summary = cat >= 3 && SHOWN.has(type) ? sentence(type) : undefined;
     out.push({
       id, kind: 'police', source: 'toronto-police', basis: 'observed',
-      title: k.name, lat: la, lon: lo, place: crossStreets ?? divisionName(division), t, start: t, expires: t + length,
+      title: summary ?? k.name, lat: la, lon: lo, place: crossStreets ?? divisionName(division), t, start: t, expires: t + length,
       severity: cat === 1 ? 3 : cat === 2 ? 2 : 1,
-      props: { category: cat, cars: carsAt(k.cars, now - t, length), division: divisionName(division), crossStreets, roads: streetsNear?.(la, lo, 120) },
+      props: { category: cat, categoryName: k.name, summary, cars: carsAt(k.cars, now - t, length), division: divisionName(division), crossStreets, roads: streetsNear?.(la, lo, 120) },
     });
   }
   return out;
