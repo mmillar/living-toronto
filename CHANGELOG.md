@@ -89,6 +89,12 @@ and Seattle are unchanged unless noted.
 
 ## Following things
 
+- **The cockpit.** A plane's panel has a Cockpit button: the camera sits at the nose and turns with the plane (heading,
+  climb and bank), and a drag looks round from the seat (`cockpitSeat` in `web/src/live/fleet.ts`, `pov` on the camera).
+  The miniature blur is off there, since everything seen from a seat is far. Choosing something else, or the plane leaving
+  the map, ends it.
+- **Planes from nearly level.** Following a plane in the air, the camera can tilt down to 4° above the horizon instead of
+  12°; it goes back to 12° when the plane lands or the camera follows something else.
 - **Playback shows the fires, police calls and outages of the time played.** The server already saved each event with
   when it was first and last seen; the playback context (`/api/history/context`) now returns those seen around the time,
   and the map, the Events tab and the cars follow the playback clock (`shared/past.ts`). A police call ends at its

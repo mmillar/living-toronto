@@ -4,6 +4,7 @@ import { toX, toZ } from '../../../shared/geo.ts';
 import { U } from '../engine/env.ts';
 import type { Engine } from '../engine/engine.ts';
 import { Batch, FLEX, MODELS } from './models.ts';
+import { AIRCRAFT } from './aircraft.ts';
 import { Replay, TrackNet, type TracksFile } from './rails.ts';
 import { consistOf, consistSources, trainOf } from './consists.ts';
 import { CITY, type Rails } from '../../../shared/city.ts';
@@ -18,7 +19,14 @@ import { COAST_MS, Flight, FlightClock, FLIGHT_DELAY_MS } from './flight.ts';
 export { Path };
 export interface RailRoute { color: string; name: string; type: string; lines: Path[] }
 /** Rendered state of one moving thing. Displayed position chases observed fixes; it never invents new ones. */
-export interface Track { /** the stretch of its path a train's cars are drawn on (arc lengths), for picking */ span0?: number; span1?: number; /** aircraft: banked into its turn; ms past its last report, carried on along its course */ bank?: number; coast?: number; e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
+/** Where the pilot of an aircraft drawn sc times its size looks from: 3 m ahead of the nose at the height of the cockpit
+ *  glass (so none of the plane is in the way), facing its heading, pitch and roll. */
+export function cockpitSeat(t: Pick<Track, 'model' | 'x' | 'y' | 'z' | 'hd' | 'pitch' | 'roll'>, sc: number) {
+  const a = AIRCRAFT[t.model], L = a?.L ?? MODELS[t.model]?.len ?? 12, y = a ? Math.max(0.9, a.r * 0.55) + a.r * (a.squash ?? 1) * 1.1 : 1.6;
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(t.pitch ?? 0, (-t.hd * Math.PI) / 180, -(t.roll ?? 0), 'YXZ'));
+  return { p: new THREE.Vector3(0, y * sc, (-L / 2 - 3) * sc).applyQuaternion(q).add(new THREE.Vector3(t.x, t.y, t.z)), q };
+}
+export interface Track { /** aircraft: the nose's pitch and the roll as drawn (radians), for the cockpit view */ pitch?: number; roll?: number; /** the stretch of its path a train's cars are drawn on (arc lengths), for picking */ span0?: number; span1?: number; /** aircraft: banked into its turn; ms past its last report, carried on along its course */ bank?: number; coast?: number; e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
 const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
 /** A parked plane waits while its live self is still drawn (aircraft are drawn 30 s behind, and finish after they drop out). */
 export const parkedHidden = (e: Entity, drawn: (id: string) => boolean) => !!e.props.parked && drawn(String(e.props.live));
@@ -106,6 +114,8 @@ export class Fleet {
   }
   drop(id: string) { if ((this.replays.has(id) || this.flights.has(id)) && this.playback === 1) { this.dying.add(id); return; } this.tracks.delete(id); this.replays.delete(id); this.flights.delete(id); if (this.selected === id) this.selected = null; }
   clear() { this.tracks.clear(); this.replays.clear(); this.flights.clear(); this.dying.clear(); }
+  /** The cockpit of an aircraft drawn now, to look from. */
+  seat(id: string) { const t = this.tracks.get(id); return t && (t.kind === 'aircraft' || t.kind === 'helicopter') ? cockpitSeat(t, this.scaleOf(t, this.en.mpp)) : null; }
   pos(id: string): THREE.Vector3 | null { const t = this.tracks.get(id); return t ? new THREE.Vector3(t.x, t.y, t.z) : null; }
   private b(k: string, ghost: boolean) { const key = k + (ghost ? '!' : ''); let b = this.batch.get(key); if (!b) this.batch.set(key, (b = new Batch(MODELS[k].geo, ghost, this.group, (o) => this.en.casters.push(o)))); return b; }
   /** visual exaggeration so miniatures stay legible as the view widens */
@@ -145,7 +155,7 @@ export class Fleet {
       sph.center.set(t.x, t.y, t.z); sph.radius = model.len * sc * 6; if (!fr.intersectsSphere(sph)) continue; this.visible.push(t); const sel = t.e.id === this.selected ? 1 : t.e.id === this.hover ? 0.6 : 0, ghost = t.u === 1;
       if (dotA > 0.01 && !air && this.dotN < 3000) { dp.setXYZ(this.dotN, t.x, t.y + 4 * sc, t.z); dc.setXYZW(this.dotN++, t.color.r, t.color.g, t.color.b, dotA * t.fade * (t.kind === 'bus' ? 0.75 : 1) * (ghost ? 0.6 : 1)); }
       if (t.path && (this.rail[String(t.e.props.route)] || rp) && t.kind !== 'ferry' && t.kind !== 'silverline') this.consist(t, sc, sel, ghost);
-      else { const sx = t.kind === 'vessel' ? (Math.max(8, Number(t.e.props.length) || 20) / model.len) * sc : sc; this.E.set(pitch, (-t.hd * Math.PI) / 180, -bank); this.Q.setFromEuler(this.E); this.V.set(t.x, t.y, t.z); this.S.setScalar(sx * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(t.model, ghost).add(this.M, t.color, t.seed, sel); }
+      else { const sx = t.kind === 'vessel' ? (Math.max(8, Number(t.e.props.length) || 20) / model.len) * sc : sc; t.pitch = pitch; t.roll = bank; this.E.set(pitch, (-t.hd * Math.PI) / 180, -bank); this.Q.setFromEuler(this.E); this.V.set(t.x, t.y, t.z); this.S.setScalar(sx * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(t.model, ghost).add(this.M, t.color, t.seed, sel); }
       if ((t.kind === 'vessel' || t.kind === 'ferry') && this.wakeN < 128) { const v = t.kind === 'ferry' ? (t.path ? Math.abs(t.s1 - t.s0) / (t.T / 1000) : Math.hypot(t.x1 - t.x0, t.z1 - t.z0) / (t.T / 1000)) : t.speed; if (v > 1 && k < 1.01) { const L = model.len * sc * (t.kind === 'vessel' ? (Math.max(8, Number(t.e.props.length) || 20) / model.len) : 1); this.E.set(0, (-t.hd * Math.PI) / 180, 0); this.Q.setFromEuler(this.E); this.V.set(t.x, waterY(tide, city.height(t.x, t.z)) + 0.25, t.z); this.S.set(L * 1.5, 1, L * Math.min(6, 1.5 + v * 0.45)); this.M.compose(this.V, this.Q, this.S); this.wake.setMatrixAt(this.wakeN++, this.M); } }
     }
     for (const b of this.batch.values()) b.flush(); for (const a of [dp, dc]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.dotN * a.itemSize); a.needsUpdate = this.dotN > 0; } this.dots.geometry.setDrawRange(0, this.dotN); this.dots.visible = this.dotN > 0; for (const a of [tp, tc]) { a.clearUpdateRanges(); a.addUpdateRange(0, tn * a.itemSize); a.needsUpdate = tn > 0; } this.trailMesh.geometry.setDrawRange(0, tn); this.trailMesh.visible = tn > 0; this.wake.count = this.wakeN; this.wake.visible = this.wakeN > 0; this.wake.instanceMatrix.needsUpdate = this.wakeN > 0;
