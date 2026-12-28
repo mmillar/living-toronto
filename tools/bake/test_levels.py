@@ -70,6 +70,15 @@ def test_leaves_a_line_where_it_is_with_no_track_of_its_own_nearby():
     assert np.allclose(q, P)
     assert np.allclose(snap(P, 'lightrail', RAILS, None), P)    # a route not named for a line is left alone
 
+def test_moves_a_subway_line_onto_its_own_tunnel_from_further_off():
+    # a timetable's subway line can be well off the tunnel (130 m north of Sheppard West on Toronto's Line 1): there is no
+    # road for it to follow, so the tunnel named for it is where it runs
+    rails = [(LineString([(0, 130), (2000, 130)]), 'subway', False, True, '0', 'Line 1 Example')]
+    q = snap(P, 'subway', rails, '1')
+    assert abs(q[at(1000), 1] - 130) < 0.5, q[at(1000)]
+    far = [(LineString([(0, 300), (2000, 300)]), 'subway', False, True, '0', 'Line 1 Example')]
+    assert np.allclose(snap(P, 'subway', far, '1'), P)
+
 if __name__ == '__main__':
     fails = 0
     for k, f in list(globals().items()):

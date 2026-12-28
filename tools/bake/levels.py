@@ -12,6 +12,9 @@ DEPTH = 12.0
 NEAR = 22
 # how far a route may lie from track that bears its own line's name ("Line 1 ..."): timetable lines bend toward each stop
 OWN = 60
+# a subway's own tunnel from further off: with no road for a timetable's line to follow it can be well off the tunnel (130 m
+# on Toronto's Line 1), and only tracks named for the line are looked for, its branches kilometres apart
+OWN_SUBWAY = 200
 # the OSM railway kinds whose tunnels and bridges a route of each kind may run in
 FAM = {'subway': {'subway'}, 'lightrail': {'light_rail', 'tram', 'subway'}, 'commuter': {'rail'}}
 
@@ -53,7 +56,7 @@ def snap(p, mode, rails, line):
     own = re.compile(rf'\bLine {re.escape(str(line))}\b')
     src = [r[0] for r in rails if r[1] in FAM.get(mode, ()) and len(r) > 5 and own.search(r[5] or '')]
     if not src: return p
-    pts = shapely.points(p); idx = STRtree(src).query_nearest(pts, max_distance=OWN, all_matches=False)
+    pts = shapely.points(p); idx = STRtree(src).query_nearest(pts, max_distance=OWN_SUBWAY if mode == 'subway' else OWN, all_matches=False)
     q = p.copy(); moved = np.zeros(len(p), bool)
     for i, k in idx.T:
         g = src[k]; c = g.interpolate(g.project(pts[i])); q[i] = (c.x, c.y); moved[i] = True

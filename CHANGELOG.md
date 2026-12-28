@@ -20,6 +20,11 @@ and Seattle are unchanged unless noted.
 
 ## Transit
 
+- **The subway follows its tunnels everywhere.** A timetable's subway line is moved onto the OpenStreetMap track named for
+  it from up to 200 m off instead of 60 m (`OWN_SUBWAY` in `tools/bake/levels.py`; light rail stays at 60 m). Four
+  stretches had kept the timetable's rough line and jogged off the tunnel: Line 1 south of St Clair West by Casa Loma
+  (80 m), between Wilson and Sheppard West (102 m) and north of Sheppard West (128 m), and Line 2 at Kipling (80 m). Every
+  line is now within 15 m of its track.
 - **Subway and light rail trains stop at stations.** Each leg speeds up at 1 m/s², cruises and brakes to a stop at the
   platform, then waits 25 s (40 s at the interchanges, e.g. Union, St George, Bloor-Yonge, Kennedy). The cruising speed
   is the one that keeps each run as long as the timetable's average says (Line 1 about 47 km/h, Line 2 about 58, Line 5
