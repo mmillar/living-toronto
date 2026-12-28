@@ -65,6 +65,10 @@ export class Db {
       for (const r of store.envs.values()) this.db.prepare('insert or ignore into env values(?,?,?)').run(r.key, r.t, JSON.stringify(r));
     })();
   }
+  /** The events of some kinds there at any time between two times (ms), each with when it was first and last seen. */
+  eventsSeen(from: number, to: number, kinds: string[], limit = 3000) {
+    return (this.db.prepare(`select body, first_seen, last_seen from events where last_seen >= ? and first_seen <= ? and kind in (${kinds.map(() => '?').join(',')}) order by first_seen limit ?`).all(from, to, ...kinds, limit) as any[]).map((r) => ({ e: JSON.parse(r.body), from: r.first_seen as number, to: r.last_seen as number }));
+  }
   eventsBetween(from: number, to: number, limit = 1500) {
     return (this.db.prepare('select body from events where first_seen <= ? and last_seen >= ? order by first_seen desc limit ?').all(to, from, limit) as any[]).map((r) => JSON.parse(r.body));
   }

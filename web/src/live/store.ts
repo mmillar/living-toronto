@@ -1,11 +1,18 @@
 import type { CityEvent, Delta, Entity, EnvReading, Observation, SourceHealth } from '../../../shared/model.ts';
+import { PAST_KINDS } from '../../../shared/past.ts';
 
 type Fn = () => void;
 /** Client mirror of the server's state, kept in step over Server-Sent Events. */
 export class Live {
-  entities = new Map<string, Entity>(); events = new Map<string, CityEvent>(); env = new Map<string, EnvReading>(); obs = new Map<string, Observation>(); health = new Map<string, SourceHealth>();
+  entities = new Map<string, Entity>(); env = new Map<string, EnvReading>(); obs = new Map<string, Observation>(); health = new Map<string, SourceHealth>();
   skew = 0; connected = false; lastMsg = 0; private es: EventSource | null = null; private wait = 1000;
   onEntity: ((e: Entity, fresh: boolean) => void)[] = []; onDrop: ((id: string) => void)[] = []; onStatic: Fn[] = []; onEvents: ((added: CityEvent[], snapshot: boolean) => void)[] = []; onEnv: ((k: string) => void)[] = []; onObs: Fn[] = []; onState: Fn[] = []; onReset: Fn[] = [];
+  /** the events streamed now; `events` is what the map shows, these or, in playback, the fires, police calls and outages of then */
+  private feed = new Map<string, CityEvent>(); private past: CityEvent[] | null = null; private view: Map<string, CityEvent> | null = null;
+  get events() { return this.view ?? this.feed; }
+  /** Playback: show these fires, police calls and outages instead of today's, every other kind still live (null: back to today's). */
+  setPast(evs: CityEvent[] | null) { this.past = evs; this.mix(); this.onEvents.forEach((f) => f([], true)); }
+  private mix() { if (!this.past) { this.view = null; return; } const m = new Map<string, CityEvent>(); for (const e of this.feed.values()) if (!PAST_KINDS.has(e.kind)) m.set(e.id, e); for (const e of this.past) m.set(e.id, e); this.view = m; }
   now() { return Date.now() + this.skew; }
   get<T = any>(k: string): T | undefined { return this.env.get(k)?.value as T; }
   start() {
@@ -21,14 +28,14 @@ export class Live {
   private clock(t: number) { const s = t - Date.now(); this.skew = this.skew ? this.skew * 0.9 + s * 0.1 : s; }
   private snapshot(d: Delta) {
     const keep = new Set((d.up ?? []).map((e) => e.id)); for (const id of [...this.entities.keys()]) if (!keep.has(id)) { this.entities.delete(id); this.onDrop.forEach((f) => f(id)); }
-    this.events.clear(); this.obs.clear(); this.env.clear(); this.lastMsg = Date.now(); this.delta(d, true);
+    this.feed.clear(); this.obs.clear(); this.env.clear(); this.lastMsg = Date.now(); this.delta(d, true);
   }
   private delta(d: Delta, snap: boolean) {
     this.clock(d.now); let st = false;
     for (const e of d.up ?? []) { this.entities.set(e.id, e); this.onEntity.forEach((f) => f(e, true)); st = true; }
     for (const p of d.patch ?? []) { const e = this.entities.get(p.id); if (!e) continue; for (const [k, v] of Object.entries(p)) if (v === null) delete (e as any)[k]; else (e as any)[k] = v; this.onEntity.forEach((f) => f(e, false)); if (p.props || p.lat !== undefined) st = true; }
     for (const id of d.del ?? []) { this.entities.delete(id); this.onDrop.forEach((f) => f(id)); st = true; }
-    const added: CityEvent[] = []; for (const e of d.ev ?? []) { if (!this.events.has(e.id)) added.push(e); this.events.set(e.id, e); } for (const id of d.evDel ?? []) this.events.delete(id); if (d.ev || d.evDel || snap) this.onEvents.forEach((f) => f(added, snap));
+    const added: CityEvent[] = []; for (const e of d.ev ?? []) { if (!this.feed.has(e.id)) added.push(e); this.feed.set(e.id, e); } for (const id of d.evDel ?? []) this.feed.delete(id); if (this.past && (d.ev || d.evDel || snap)) this.mix(); if (d.ev || d.evDel || snap) this.onEvents.forEach((f) => f(added, snap));
     for (const r of d.env ?? []) { this.env.set(r.key, r); this.onEnv.forEach((f) => f(r.key)); }
     for (const o of d.obs ?? []) this.obs.set(o.id, o); for (const id of d.obsDel ?? []) this.obs.delete(id); if (d.obs || d.obsDel || snap) this.onObs.forEach((f) => f());
     for (const h of d.health ?? []) this.health.set(h.id, h); if (st) this.onStatic.forEach((f) => f());

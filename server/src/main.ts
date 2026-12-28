@@ -18,6 +18,7 @@ import { Runner } from './core/runtime.ts';
 import { Store } from './core/store.ts';
 import { userAgent } from './core/http.ts';
 import { Intelligence } from './intel/engine.ts';
+import { PAST_KINDS } from '../../shared/past.ts';
 
 loadEnv(join(ROOT, '.env.local')); loadEnv(); installLog(); startWatchdog();   // .env.local: this machine's own settings, never deployed (it is read first, so it wins)
 const gz = promisify(gzip);
@@ -157,7 +158,7 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
     }
     case '/api/history/context': {
       const t = Math.floor(num(q.get('t'), Date.now()) / 300e3) * 300e3;
-      return body(res, await cachedBody('ctx' + t, 60000, () => heavy.run(() => gz(JSON.stringify({ env: db?.envAt(t) ?? [], events: [], obs: db?.obsBetween(t - 3600e3, t + 300e3) ?? [] })))), 'public, max-age=60');
+      return body(res, await cachedBody('ctx' + t, 60000, () => heavy.run(() => gz(JSON.stringify({ env: db?.envAt(t) ?? [], events: db?.eventsSeen(t - 60e3, t + 15 * 60e3, [...PAST_KINDS]) ?? [], obs: db?.obsBetween(t - 3600e3, t + 300e3) ?? [] })))), 'public, max-age=60');
     }
     case '/api/predictions': {
       const id = q.get('stop') ?? '';

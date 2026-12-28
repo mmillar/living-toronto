@@ -1,5 +1,6 @@
 import { defineAdapter } from '../../../../server/src/core/adapter.ts';
 import type { CityEvent } from '../../../../shared/model.ts';
+import { carsAt } from '../../../../shared/past.ts';
 import { snapToExpressway, streetsNear } from '../emergency/fire.ts';
 
 /**
@@ -19,6 +20,8 @@ const URL_ = 'https://services.arcgis.com/S9th0jAJ7bqgIRjw/arcgis/rest/services/
 const CELL = 250, ENOUGH = 15, KEEP = 400, LOOKED = 6 * 60e3;
 /** the starting guess for each category's typical length, in minutes, until enough calls are measured */
 const GUESS = [90, 75, 60, 45, 35];
+
+export { carsAt };
 
 export const CATEGORIES = [
   { name: 'Urgent risk to public safety', cars: 5 },
@@ -59,8 +62,6 @@ export function durationFor(id: string, cat: number, measured: Measured): number
   return Math.round(GUESS[cat - 1] * 60e3 * Math.exp((u - 0.5) * 1.2));
 }
 
-/** The cars still at a call this far (ms) into its length: all of them for the first half, then leaving one by one. */
-export const carsAt = (cars: number, age: number, length: number) => (age <= length / 2 ? cars : Math.max(1, Math.ceil(cars * ((length - age) / (length / 2)))));
 
 /** Kinds of call named on the map, being neither distressing nor personal; every other kind (and any new one) shows
  *  only its category. Never for the two most serious categories. */

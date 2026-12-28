@@ -89,6 +89,15 @@ and Seattle are unchanged unless noted.
 
 ## Following things
 
+- **Playback shows the fires, police calls and outages of the time played.** The server already saved each event with
+  when it was first and last seen; the playback context (`/api/history/context`) now returns those seen around the time,
+  and the map, the Events tab and the cars follow the playback clock (`shared/past.ts`). A police call ends at its
+  simulated end and has the cars it had then. Other kinds of event stay live.
+- **Playback bar fixes.** With the light, weather and playback drawer open, the range of the recording was asked for on
+  every redraw, about 4 times a second; the server refused past 2 a second, the refusal was kept as the range and the
+  bar showed "Invalid date, Invalid date" and changed width. It is now asked for at most every 20 s and a refusal keeps
+  the last range. Dragging the bar moves the time shown and seeks on release, and a first seek no longer reads the
+  recording from time zero.
 - **An Events tab** (the pulse button, V) for fires, police calls and power outages: each section's switches (they
   left the Layers drawer) and what is happening now, biggest first (alarm level, category, customers out), each a
   click away. The Places tab's views, saved views, neighbourhoods and tours joined the light, weather and playback
