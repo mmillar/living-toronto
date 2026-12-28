@@ -89,10 +89,13 @@ and Seattle are unchanged unless noted.
 
 ## Following things
 
-- **The cockpit.** A plane's panel has a Cockpit button: the camera sits at the nose and turns with the plane (heading,
-  climb and bank), and a drag looks round from the seat (`cockpitSeat` in `web/src/live/fleet.ts`, `pov` on the camera).
-  The miniature blur is off there, since everything seen from a seat is far. Choosing something else, or the plane leaving
-  the map, ends it.
+- **Ride along from the driver's seat.** Ride along puts the camera at the front of the vehicle at a driver's eye height
+  (a streetcar's or a train's cab, a bus's windscreen, a ferry's bridge, a plane's cockpit), looking the way it goes and
+  turning smoothly as it turns; a drag looks round from the seat (`seat` and `driverSeat` in `web/src/live/fleet.ts`,
+  `pov` on the camera). A train's cab is at the front of its first car on the track. In a tunnel there is nothing to sit
+  in, so the camera follows from behind with the ground opened up, as before, and goes back to the cab when the train
+  comes out. The miniature blur is off in a seat. Choosing something else, Stop riding, or the vehicle leaving the map
+  ends the ride.
 - **Planes from nearly level.** Following a plane in the air, the camera can tilt down to 4° above the horizon instead of
   12°; it goes back to 12° when the plane lands or the camera follows something else.
 - **Playback shows the fires, police calls and outages of the time played.** The server already saved each event with

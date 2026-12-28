@@ -26,7 +26,17 @@ export function cockpitSeat(t: Pick<Track, 'model' | 'x' | 'y' | 'z' | 'hd' | 'p
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(t.pitch ?? 0, (-t.hd * Math.PI) / 180, -(t.roll ?? 0), 'YXZ'));
   return { p: new THREE.Vector3(0, y * sc, (-L / 2 - 3) * sc).applyQuaternion(q).add(new THREE.Vector3(t.x, t.y, t.z)), q };
 }
-export interface Track { /** aircraft: the nose's pitch and the roll as drawn (radians), for the cockpit view */ pitch?: number; roll?: number; /** the stretch of its path a train's cars are drawn on (arc lengths), for picking */ span0?: number; span1?: number; /** aircraft: banked into its turn; ms past its last report, carried on along its course */ bank?: number; coast?: number; e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
+/** A driver's eye above the rails, road or water (m). */
+const EYE: Partial<Record<EntityKind, number>> = { bus: 2.3, shuttle: 2.0, silverline: 2.3, lightrail: 2.5, subway: 2.3, commuter: 3.2, amtrak: 3.2, ferry: 6, vessel: 12 };
+/** Where the driver of a vehicle drawn sc times its size looks from: just ahead of its front (x, y, z: the front's middle at
+ *  rail, road or water level) at eye height, facing (dx, dz). */
+export function driverSeat(kind: EntityKind, x: number, y: number, z: number, dx: number, dz: number, sc: number) {
+  const n = Math.hypot(dx, dz) || 1, fx = dx / n, fz = dz / n, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.atan2(-fx, -fz), 0, 'YXZ'));
+  return { p: new THREE.Vector3(x + fx * 0.6 * sc, y + (EYE[kind] ?? 1.6) * sc, z + fz * 0.6 * sc), q };
+}
+/** The front of a vehicle drawn from its middle (a bus, a boat): half its length ahead, the way it heads. */
+export function frontOf(t: Pick<Track, 'x' | 'z' | 'hd'>, len: number, sc: number): [number, number] { const a = (t.hd * Math.PI) / 180; return [t.x + Math.sin(a) * (len / 2) * sc, t.z - Math.cos(a) * (len / 2) * sc]; }
+export interface Track { /** a train or streetcar: where along its path its front is drawn */ lead?: number; /** aircraft: the nose's pitch and the roll as drawn (radians), for the cockpit view */ pitch?: number; roll?: number; /** the stretch of its path a train's cars are drawn on (arc lengths), for picking */ span0?: number; span1?: number; /** aircraft: banked into its turn; ms past its last report, carried on along its course */ bank?: number; coast?: number; e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
 const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
 /** A parked plane waits while its live self is still drawn (aircraft are drawn 30 s behind, and finish after they drop out). */
 export const parkedHidden = (e: Entity, drawn: (id: string) => boolean) => !!e.props.parked && drawn(String(e.props.live));
@@ -115,7 +125,20 @@ export class Fleet {
   drop(id: string) { if ((this.replays.has(id) || this.flights.has(id)) && this.playback === 1) { this.dying.add(id); return; } this.tracks.delete(id); this.replays.delete(id); this.flights.delete(id); if (this.selected === id) this.selected = null; }
   clear() { this.tracks.clear(); this.replays.clear(); this.flights.clear(); this.dying.clear(); }
   /** The cockpit of an aircraft drawn now, to look from. */
-  seat(id: string) { const t = this.tracks.get(id); return t && (t.kind === 'aircraft' || t.kind === 'helicopter') ? cockpitSeat(t, this.scaleOf(t, this.en.mpp)) : null; }
+  /** Where the driver of a vehicle drawn now sits, to ride along from: the cockpit of a plane, the cab of a train. None in a
+   *  tunnel: there is no tunnel to sit in, so the camera follows from behind with the ground opened up. */
+  seat(id: string) {
+    const t = this.tracks.get(id); if (!t) return null; const sc = this.scaleOf(t, this.en.mpp);
+    if (t.kind === 'aircraft' || t.kind === 'helicopter') return cockpitSeat(t, sc);
+    if (t.path && t.lead != null) { // a train or a streetcar: its front on the track, looking along it
+      const p = t.path, o = { x: 0, y: 0, z: 0, tx: 0, tz: 0, u: 0 }; p.at(t.lead, o); if (o.u === 1) return null; let { x, y, z } = o; if (t.kind === 'subway') { const [dx, dz] = sideOffset(o.tx, o.tz, t.sgn, SUBWAY_SIDE); x += dx; z += dz; }
+      const over = t.lead < 0 ? t.lead : t.lead > p.len ? t.lead - p.len : 0; x += o.tx * over; z += o.tz * over; if (y === -1) y = this.en.city.height(x, z) + 0.25;
+      return driverSeat(t.kind, x, y, z, o.tx * t.sgn, o.tz * t.sgn, sc);
+    }
+    if (t.u === 1) return null;
+    const len = t.kind === 'vessel' ? Math.max(8, Number(t.e.props.length) || 20) : MODELS[t.model]?.len ?? 10, [x, z] = frontOf(t, len, sc), a = (t.hd * Math.PI) / 180;
+    return driverSeat(t.kind, x, t.y, z, Math.sin(a), -Math.cos(a), sc);
+  }
   pos(id: string): THREE.Vector3 | null { const t = this.tracks.get(id); return t ? new THREE.Vector3(t.x, t.y, t.z) : null; }
   private b(k: string, ghost: boolean) { const key = k + (ghost ? '!' : ''); let b = this.batch.get(key); if (!b) this.batch.set(key, (b = new Batch(MODELS[k].geo, ghost, this.group, (o) => this.en.casters.push(o)))); return b; }
   /** visual exaggeration so miniatures stay legible as the view widens */
@@ -164,17 +187,20 @@ export class Fleet {
   private consist(t: Track, sc: number, sel: number, ghost: boolean) {
     t.span0 = Infinity; t.span1 = -Infinity;   // the stretch of track its cars are drawn on, for clicking anywhere on it
     if (t.model === 'flexA') { // five modules of their own lengths, the car's middle at the reported place, each module on the curve
+      t.lead = t.s + t.sgn * (FLEX.len / 2) * sc;
       const p = t.path!, o = this.o; let from = -FLEX.len / 2;
       for (const [k, l] of FLEX.modules) { const s = t.s - t.sgn * (from + l / 2) * sc; from += l; t.span0 = Math.min(t.span0, s); t.span1 = Math.max(t.span1, s); p.at(s, o); let { x, y, z } = o; if (t.kind === 'subway') { const [dx, dz] = sideOffset(o.tx, o.tz, t.sgn, SUBWAY_SIDE); x += dx; z += dz; } const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; if (y === -1) y = this.en.city.height(x, z) + 0.25; this.E.set(0, Math.atan2(-o.tx * t.sgn, -o.tz * t.sgn), 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(k, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
       return;
     }
     const cs = t.kind === 'commuter' || t.kind === 'subway' || t.kind === 'lightrail' ? consistOf(String(t.e.props.route ?? ''), CONSISTS.get(t.e.source)) : undefined;
     if (cs) { // the train as it is made up, front to back; far out, its first cars and the last
+      t.lead = t.s;
       const all = trainOf(cs.model, cs.cars, (k) => k in MODELS) ?? [['coach', false] as [string, boolean]], cars = sc > 3 && all.length > 4 ? [...all.slice(0, 3), all[all.length - 1]] : all, p = t.path!, o = this.o; let from = 0;
       for (const [k, rev] of cars) { const l = MODELS[k].len, s = t.s - t.sgn * (from + l / 2) * sc; from += l + 0.6; t.span0 = Math.min(t.span0, s); t.span1 = Math.max(t.span1, s); p.at(s, o); let { x, y, z } = o; if (t.kind === 'subway') { const [dx, dz] = sideOffset(o.tx, o.tz, t.sgn, SUBWAY_SIDE); x += dx; z += dz; } const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; if (y === -1) y = this.en.city.height(x, z) + 0.25; this.E.set(0, Math.atan2(-o.tx * t.sgn, -o.tz * t.sgn) + (rev ? Math.PI : 0), 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(k, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
       return;
     }
     const p = t.path!, o = this.o, rawCars = Number(t.e.props.cars) || 1, cars = t.kind === 'subway' ? Math.max(rawCars, t.e.props.route === 'Blue' || t.e.props.route === 'Red' || t.e.props.route === 'Orange' ? 6 : 1) : t.kind === 'lightrail' ? Math.min(2, Math.max(1, rawCars)) : 6, shown = sc > 3 ? Math.min(cars, t.kind === 'lightrail' ? 2 : 4) : cars, M = t.kind === 'commuter' || t.kind === 'amtrak' ? 'coach' : t.model, step = (MODELS[M].len + 0.8) * sc;
+    t.lead = t.s + t.sgn * (step * (sc > 3 ? (shown - 1) / 2 : 0) + (MODELS[M].len / 2) * sc);
     for (let i = 0; i < shown; i++) { const s = t.s - t.sgn * step * (i - (sc > 3 ? (shown - 1) / 2 : 0)); t.span0 = Math.min(t.span0, s); t.span1 = Math.max(t.span1, s); p.at(s, o); let { x, y, z } = o; if (t.kind === 'subway') { const [dx, dz] = sideOffset(o.tx, o.tz, t.sgn, SUBWAY_SIDE); x += dx; z += dz; } const over = s < 0 ? s : s > p.len ? s - p.len : 0; x += o.tx * over; z += o.tz * over; const sl = t.sgn; this.E.set(0, Math.atan2(-o.tx * sl, -o.tz * sl) + 0, 0); this.Q.setFromEuler(this.E); this.V.set(x, y, z); this.S.setScalar(sc * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(i === 0 && M === 'coach' ? 'loco' : M, ghost || o.u === 1).add(this.M, t.color, t.seed, sel); }
   }
   /** nearest visible thing to a screen point */

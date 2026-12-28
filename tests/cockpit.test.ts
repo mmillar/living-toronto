@@ -20,3 +20,21 @@ describe('the cockpit view', () => {
     expect(cockpitSeat(plane(90), 3).p.x - 100).toBeCloseTo((cockpitSeat(plane(90), 1).p.x - 100) * 3, 4);
   });
 });
+
+import { driverSeat, frontOf } from '../web/src/live/fleet.ts';
+describe('the driver’s seat', () => {
+  it('is at the front, at a driver’s eye height, looking the way it goes', () => {
+    const { p, q } = driverSeat('lightrail', 50, 0.25, 80, 1, 0, 1), f = ahead(q);
+    expect(p.x).toBeGreaterThan(50); expect(p.x).toBeLessThan(51.5); expect(p.z).toBeCloseTo(80, 5);
+    expect(p.y).toBeGreaterThan(2); expect(p.y).toBeLessThan(3.5);
+    expect(f.x).toBeCloseTo(1, 5); expect(f.z).toBeCloseTo(0, 5);
+    expect(ahead(driverSeat('bus', 0, 0, 0, 0, -3, 1).q).z).toBeCloseTo(-1, 5);   // northward, whatever the length of the direction
+  });
+  it('sits higher on a ferry than on a bus', () => {
+    expect(driverSeat('ferry', 0, 0, 0, 1, 0, 1).p.y).toBeGreaterThan(driverSeat('bus', 0, 0, 0, 1, 0, 1).p.y + 2);
+  });
+  it('a bus drawn from its middle has its front half its length ahead, the way it heads', () => {
+    const [x, z] = frontOf({ x: 10, z: 20, hd: 90 } as any, 12, 1); expect(x).toBeCloseTo(16, 5); expect(z).toBeCloseTo(20, 5);
+    const [nx, nz] = frontOf({ x: 10, z: 20, hd: 0 } as any, 12, 2); expect(nx).toBeCloseTo(10, 5); expect(nz).toBeCloseTo(8, 5);
+  });
+});

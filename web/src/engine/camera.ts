@@ -25,7 +25,7 @@ export class CameraRig {
   minTilt: () => number = () => 12;
   /** a seat to look from instead of orbiting the focus (an aircraft's cockpit): where it is and which way it faces; look is
    *  where the visitor has turned from straight ahead, by dragging (degrees) */
-  pov: (() => { p: THREE.Vector3; q: THREE.Quaternion } | null) | null = null; look = { yaw: 0, pitch: 0 }; private lookQ = new THREE.Quaternion(); private lookE = new THREE.Euler(0, 0, 0, 'YXZ');
+  pov: (() => { p: THREE.Vector3; q: THREE.Quaternion } | null) | null = null; look = { yaw: 0, pitch: 0 }; private lookQ = new THREE.Quaternion(); private lookE = new THREE.Euler(0, 0, 0, 'YXZ'); private seatP = new THREE.Vector3(); private seatQ = new THREE.Quaternion(); private seated = false;
   onUser: (() => void) | null = null; onFollowLost: (() => void) | null = null;
   private fly: { a: Pose; b: Pose; t: number; T: number; hop: number } | null = null;
   private ptr = new Map<number, { x: number; y: number }>(); private mode: 'pan' | 'rot' | null = null; private grab: THREE.Vector3 | null = null; private pinch = 0; private pinchAng = 0; private vel = { x: 0, z: 0 }; private moved = 0;
@@ -69,7 +69,7 @@ export class CameraRig {
     const p = this.pose, t = (p.tilt * Math.PI) / 180, a = (p.az * Math.PI) / 180; this.focus.set(p.x, this.focusY, p.z);
     this.cam.position.set(p.x - Math.sin(a) * Math.cos(t) * p.dist, this.focusY + Math.sin(t) * p.dist, p.z + Math.cos(a) * Math.cos(t) * p.dist); this.cam.up.set(0, 1, 0);
     this.cam.lookAt(this.focus); this.cam.near = Math.max(8, p.dist * 0.12); this.cam.far = Math.max(16000, p.dist * (p.tilt < 25 ? 9 : 5) + 12000);
-    const seat = this.pov?.(); if (seat) { this.lookE.set((this.look.pitch * Math.PI) / 180, (this.look.yaw * Math.PI) / 180, 0); this.cam.position.copy(seat.p); this.cam.quaternion.copy(seat.q).multiply(this.lookQ.setFromEuler(this.lookE)); this.cam.near = 1; this.cam.far = 90000; }
+    if (this.pov && this.seated) { this.lookE.set((this.look.pitch * Math.PI) / 180, (this.look.yaw * Math.PI) / 180, 0); this.cam.position.copy(this.seatP); this.cam.quaternion.copy(this.seatQ).multiply(this.lookQ.setFromEuler(this.lookE)); this.cam.near = 0.5; this.cam.far = 90000; }
     this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(true);
   }
   update(dt: number) {
@@ -89,7 +89,10 @@ export class CameraRig {
       const [lx0, lx1, lz0, lz1] = focusLimits(!!this.follow); g.x = clamp(g.x, lx0, lx1); g.z = clamp(g.z, lz0, lz1);
       const k = 1 - Math.exp(-dt * 9), kp = this.follow ? 1 - Math.exp(-dt * (2 + 10 * this.followBlend)) : this.mode === 'pan' ? 1 : 1 - Math.exp(-dt * 6); p.x += (g.x - p.x) * kp; p.z += (g.z - p.z) * kp; p.dist *= Math.exp((Math.log(g.dist) - Math.log(p.dist)) * k); p.az += (g.az - p.az) * k; p.tilt += (g.tilt - p.tilt) * k;
     }
-    const fy = this.follow?.()?.y ?? Math.max(0, this.h(p.x, p.z)); this.focusY += (fy - this.focusY) * (1 - Math.exp(-dt * 4)); this.place();
+    const fy = this.follow?.()?.y ?? Math.max(0, this.h(p.x, p.z)); this.focusY += (fy - this.focusY) * (1 - Math.exp(-dt * 4));
+    // the seat moves exactly with the vehicle, and turns smoothly: a track's or a heading's corners would jerk the view
+    const seat = this.pov?.(); if (seat) { this.seatP.copy(seat.p); if (this.seated) this.seatQ.slerp(seat.q, 1 - Math.exp(-dt * 5)); else this.seatQ.copy(seat.q); } this.seated = !!seat;
+    this.place();
   }
   resize(w: number, h: number) { this.cam.aspect = w / h; this.place(); }
 }
