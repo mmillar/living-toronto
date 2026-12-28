@@ -97,7 +97,8 @@ and Seattle are unchanged unless noted.
   every redraw, about 4 times a second; the server refused past 2 a second, the refusal was kept as the range and the
   bar showed "Invalid date, Invalid date" and changed width. It is now asked for at most every 20 s and a refusal keeps
   the last range. Dragging the bar moves the time shown and seeks on release, and a first seek no longer reads the
-  recording from time zero.
+  recording from time zero. While the bar is dragged, the redraws four times a second leave it and its time alone (they
+  had made the time shown flick between the one dragged to and the one playing).
 - **An Events tab** (the pulse button, V) for fires, police calls and power outages: each section's switches (they
   left the Layers drawer) and what is happening now, biggest first (alarm level, category, customers out), each a
   click away. The Places tab's views, saved views, neighbourhoods and tours joined the light, weather and playback
